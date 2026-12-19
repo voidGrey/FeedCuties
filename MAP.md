@@ -17,6 +17,8 @@
 | [tests/unit/test_grid_paths.gd](tests/unit/test_grid_paths.gd) | Dört yönlü yürüyüş, teslimat, renk, eşit mesafe ve girdi bütünlüğü |
 | [src/core/box_slots.gd](src/core/box_slots.gd) | BoxSlots.select_column sütunun tepesini ilk boş slota taşır. deliver son teslimatta slotu boşaltır. |
 | [tests/unit/test_box_slots.gd](tests/unit/test_box_slots.gd) | Sütun sırası, geçersiz seçim, dolu slotlar, aynı renkli kutular, teslimat ve slotun yeniden kullanımı |
+| [src/core/target_assignment.gd](src/core/target_assignment.gd) | TargetAssignment.assign_targets ile giriş sırasına göre rezervasyonları ve ortak sınırı gözeterek hedef seçer |
+| [tests/unit/test_target_assignment.gd](tests/unit/test_target_assignment.gd) | Tek hedef için yarış, slot önceliği, erişim, yüklü taşıyıcılar ve kapasite |
 | [tests/unit/test_project.gd](tests/unit/test_project.gd) | Proje adı ve içe aktarılan ikon kontrolü |
 | [addons/gut/](addons/gut/) | GUT test bağımlılığı |
 | [addons/godot_mcp/](addons/godot_mcp/) | Editör bağlantısı, yerel HTTP uç noktası http://localhost:9080/mcp |

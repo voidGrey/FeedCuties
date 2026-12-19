@@ -1,15 +1,15 @@
 # FeedCuties geliştirme planı
 
 **Tamamlandı** — Godot bağlantı kontrolü, GUT ve headless test komutu.
-**Sıradaki oturum** — `$astra 004'ü Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 004'ü uygula`.
+**Sıradaki oturum** — `$astra 005'i Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 005'i uygula`.
 
 | Sıra | Çıktı | Durum | PR |
 |---|---|---|---|
 | [001](tasks/001.md) | Kazanma, devam ve kilitlenme kararı | Kabul edildi · 6/6 test geçti | Yerel inceleme |
 | [002](tasks/002.md) | Dört yönlü erişim ve teslimat yolu | Kabul edildi · 9/9 test geçti | [#1](https://github.com/voidGrey/FeedCuties/pull/1) |
 | [003](tasks/003.md) | Sütun seçimi ve aktif slotların yaşam döngüsü | Kabul edildi · 6/6 test geçti | [#5](https://github.com/voidGrey/FeedCuties/pull/5) |
-| [004](tasks/004.md) | Hedef ayırma ve ortak aktif karakter sınırı | Hazır | — |
-| [005](tasks/005.md) | Ayrılan kaynağı toplama | 004 bekleniyor | — |
+| [004](tasks/004.md) | Hedef ayırma ve ortak aktif karakter sınırı | Kabul edildi · 9/9 test geçti | [#7](https://github.com/voidGrey/FeedCuties/pull/7) |
+| [005](tasks/005.md) | Ayrılan kaynağı toplama | Hazır | — |
 | [006](tasks/006.md) | Yük teslimi ve taşıyıcıyı kaldırma | 005 bekleniyor | — |
 | [007](tasks/007.md) | Seçim, toplama ve teslimattan sonra hedef atama | 006 bekleniyor | — |
 | [008](tasks/008.md) | Güncel bölüm durumundan sonuç belirleme | 007 bekleniyor | — |
