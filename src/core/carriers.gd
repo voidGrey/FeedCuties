@@ -7,20 +7,16 @@ extends RefCounted
 static func collect_source(
 	grid: Array, carriers: Array, slots: Array, carrier_id: Variant
 ) -> bool:
-	var carrier_index := -1
-	if carrier_id == null:
-		return false
-	for index in range(carriers.size()):
-		var candidate: Variant = carriers[index]
-		if candidate is Dictionary and candidate.has("id") and candidate["id"] == carrier_id:
-			carrier_index = index
-			break
+	var carrier_index := _find_carrier_index(carriers, carrier_id)
 	if carrier_index < 0:
 		return false
 	var carrier: Dictionary = carriers[carrier_index]
 	if carrier.get("loaded", false):
 		return false
-	var slot_index := int(carrier.get("slot", -1))
+	var slot_value: Variant = carrier.get("slot", -1)
+	if not slot_value is int:
+		return false
+	var slot_index: int = slot_value
 	if slot_index < 0 or slot_index >= slots.size():
 		return false
 	var box: Variant = slots[slot_index]
@@ -41,3 +37,32 @@ static func collect_source(
 	carrier.erase("source")
 	carrier["loaded"] = true
 	return true
+
+
+## Applies a pit arrival notification and removes the carrier after delivery.
+## The carrier id remains the event identity, even if its slot is reused later.
+static func deliver_to_pit(carriers: Array, slots: BoxSlots, carrier_id: Variant) -> bool:
+	var carrier_index := _find_carrier_index(carriers, carrier_id)
+	if carrier_index < 0:
+		return false
+	var carrier: Dictionary = carriers[carrier_index]
+	if not carrier.get("loaded", false):
+		return false
+	var slot_value: Variant = carrier.get("slot", -1)
+	if not slot_value is int:
+		return false
+	var slot_index: int = slot_value
+	if not slots.deliver(slot_index):
+		return false
+	carriers.remove_at(carrier_index)
+	return true
+
+
+static func _find_carrier_index(carriers: Array, carrier_id: Variant) -> int:
+	if carrier_id == null:
+		return -1
+	for index in range(carriers.size()):
+		var candidate: Variant = carriers[index]
+		if candidate is Dictionary and candidate.has("id") and candidate["id"] == carrier_id:
+			return index
+	return -1
