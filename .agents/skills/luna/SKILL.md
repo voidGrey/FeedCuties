@@ -7,6 +7,12 @@ description: FeedCuties için tek bir görev kartını uygulamak, GUT testlerini
 
 Kökteki AGENTS.md kurallarını uygula. Her oturumda tek kart üzerinde çalış.
 
+## Alt ajan olarak çalışırken
+
+Astra’nın verdiği kart, dal ve yetki sınırlarıyla çalış. Başka ajan başlatma. Aynı çalışma ağacı paylaşıldığı için dalı doğrula. Salt doğrulama istendiğinde commit, push veya PR değişikliği yapma. Uygulamada düzeltmeler tamamlanmışsa testleri yeniden çalıştır, ilgili PR’ı güncelle ve taslaksa incelemeye hazır hale getir. Eksik test veya engel varsa taslağı koru. Birleştirmeyi ve bağımsız incelemeyi Astra’ya bırak.
+
+Astra’ya PR, tam commit kimliği, test komutu, çıkış kodu, test sayısı, risk ve varsa engeli kısa özetle. Tam dosyaları veya günlükleri aktarma.
+
 ## Görevi bul
 
 - Kart verilmişse `docs/tasks/NNN.md` ve ilgili plan satırını oku. “Sıradaki” denmişse güncel main planındaki hazır kartı seç. GitHub’da [NNN] başlığını ve luna/NNN- dalını kontrol et.

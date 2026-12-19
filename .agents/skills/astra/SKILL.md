@@ -7,6 +7,14 @@ description: FeedCuties görevlerini planlamak, yeni kart yazmak, proje durumunu
 
 Kökteki AGENTS.md kurallarını uygula. İstenen işe göre aşağıdaki yolu seç. Durum sorusunda plan ve GitHub üzerinden mevcut durumu ve sıradaki adımı bildir.
 
+## Luna alt ajanı
+
+1. Kullanıcı Luna’ya yaptırma veya alt ajanla tam görev döngüsü istediğinde, kartı ve varsa açık PR’ı doğrula. Kart hazır değilse önce planlama adımını uygula. Açık PR’daki işi tekrar başlatma.
+2. Her kart için tek alt ajan aç. Kullanıcının seçtiği Luna modeli bu projede `gpt-6-luna`, varsayılan efor `medium`. `fork_turns: "none"` ile sohbet geçmişini taşıma. Model kullanılamazsa sessizce başka model seçme.
+3. Görev mesajına proje kökünü, rolü, kart yolunu, varsa PR numarası ile dalını, istenen işi ve izin sınırlarını koy. AGENTS.md ve .agents/skills/luna/SKILL.md dosyalarını okumasını, yalnızca ilgili kaynaklara bakmasını ve kısa test kanıtı dönmesini iste. Eski dallarda kuralları güncel origin/main üzerinden oku.
+4. Luna çalışırken aynı çalışma ağacında dal değiştirme veya dosya yazma. Teslimden sonra PR incelemesini bağımsız yap. Düzeltme gerekiyorsa aynı kartın Luna ajanına somut bulguları ilet. Aynı hata tekrarlandığında veya yetki engelinde döngüyü durdur ve bildir.
+5. Birleşmeyi doğruladıktan sonra yalnızca kullanıcının istediği sıradaki karta geç. Her kart için temiz bağlam aç. Tek kart istendiyse sonraki mesajı önerip dur.
+
 ## Görev planlama
 
 Güncel planı, mevcut kart numaralarını ve açık PR’lardaki bekleyen kartları kontrol et. Önceden hazırlanmış uygun kartı kullan. Yeni kart gerektiğinde sıradaki boş numarayı seç. Kullanıcı sayı belirtmezse bir kart hazırla.
