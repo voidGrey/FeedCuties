@@ -20,4 +20,12 @@ Güncel planı, mevcut kart numaralarını ve açık PR’lardaki bekleyen kartl
 3. Temiz çalışma ağacında HEAD’in PR sürümü olduğunu doğrula. `git diff origin/main...HEAD` ile kodu, yeni dosyaları ve testleri kartla karşılaştır. Davranış hatalarını, kapsam dışı değişiklikleri ve eksik testleri ara. Headless testleri kendin çalıştır.
 4. Düzeltme gerekiyorsa PR’a **Düzeltme gerekli** yorumu yaz. Dosya ve satırı, etkisini, beklenen davranışı ve doğrulama testini belirt. Planı ilerletme. Kullanıcıya aynı PR için `$luna PR #N düzeltmelerini uygula` mesajını ver.
 5. Kabulde MAP.md ve docs/PLAN.md dosyalarını güncelle. PR bağlantısını ekle. Kalıcı teknik karar varsa decisions.md içine gerekçesini yaz. Sonraki kartı kontrol et veya hazırla. Değişen belgeleri aynı PR dalına ayrı commit ile gönder. Dal ilerlediyse değişiklikleri incelemeden kabul verme.
-6. PR yorumuna **Astra — Kabul**, test edilen kod commit’i, son belge commit’i, test kanıtı ve kalan riskleri yaz. Aynı hesap kendi PR’ına resmî onay veremez. Kullanıcıya PR bağlantısını ve birleşme sonrasında kullanılacak gerçek kart numarasıyla `$luna NNN'i uygula` mesajını ver.
+6. PR yorumuna **Astra — Kabul**, test edilen kod commit’i, son belge commit’i, test kanıtı ve kalan riskleri yaz. Aynı hesap kendi PR’ına resmî onay veremez. Kabul yorumu tek başına birleştirme yetkisi vermez.
+
+## Kabul sonrası birleştirme
+
+- Kullanıcının inceleme için seçtiği tek görev PR’ını aynı oturumda tamamla. “Sadece incele” veya “merge etme” denmişse bu adımı atla. Durum sorgusu, kart hazırlama veya PR açma birleştirmeyi tetiklemez.
+- Otomatik kapsam yalnızca voidGrey/FeedCuties içinde main hedefli, kartıyla eşleşen luna/NNN- dallarıdır. Diğer PR’ları ancak kullanıcı o PR için açıkça birleştirme istediğinde birleştir.
+- GitHub’dan son durumu tekrar oku. PR açık, taslak dışı ve çakışmasız olmalı. Bekleyen düzeltme, çözülmemiş inceleme konusu, başarısız veya süren kontrol varsa dur. CI tanımlı değilse yerel test kanıtını kullan. Dal korumalarını atlama.
+- Son belge commit’i dahil değişiklikleri doğrula. Testten sonra main veya PR kodu değiştiyse güncel birleşim üzerinde incelemeyi ve testleri yenile. GitHub merge işleminde `expected_head_sha` olarak doğrulanan son PR commit’ini kullan. Sürüm uyuşmazlığında körlemesine yeniden deneme.
+- GitHub’da birleşmeyi doğrula. Başarılıysa PR bağlantısını, merge commit’ini ve sıradaki hazır kart için gerçek numarayla `$luna NNN'i uygula` mesajını ver. Birleşmemişse engeli bildir ve sonraki görevi başlatma.
