@@ -15,3 +15,7 @@ Windows test süreci APPDATA ve LOCALAPPDATA için .godot/test-data kullanır. O
 ## 004 — Bölüm sonucu ve devam seçenekleri
 
 LevelOutcome sahadaki kaynakları ve taşınan yükleri ayrı değerlendirir. Böylece son kaynak yerden alındığında erken galibiyet verilmez. Joker envanteri kilitlenme kararını değiştirmez. Oyuncuya sunulan kurtarma seçenekleri sonuç hesabının dışında kalır.
+
+## 005 — Kaynağa yaklaşma ve teslimat mesafeleri
+
+GridPaths eşit maliyetli dört yönlü adımlarda en kısa mesafeyi genişlik öncelikli aramayla hesaplar. `distance` çıkıştan kaynağın erişilebilir en yakın komşusuna, `pit_distance` ise boşaldığı varsayılan kaynak hücresinden çukura kadar ölçülür. Böylece alma işlemiyle açılan yollar girdi ızgarası değişmeden sınanır.
