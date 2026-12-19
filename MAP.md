@@ -2,6 +2,7 @@
 
 | Yol | Sorumluluk |
 |---|---|
+| [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
 | [project.godot](project.godot) | Godot 4.7 proje ayarları ve MCPRuntimeProbe. Henüz ana sahne yok. |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
 | [AGENTS.md](AGENTS.md) | Yeni oturum başlangıcı, ortak Git kuralları ve test komutları |
