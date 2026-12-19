@@ -20,6 +20,20 @@ func test_diagonal_opening_is_not_a_route() -> void:
 	assert_eq(Paths.reachable_sources(grid, Vector2i(0, 0), "red", Vector2i(0, 1)).size(), 0)
 
 
+func test_cannot_cross_diagonally_between_two_walls() -> void:
+	var grid := _grid(3, 2)
+	grid[0][1] = "wall"
+	grid[1][0] = "wall"
+	grid[1][2] = _source("red")
+	var pit := Vector2i(2, 0)
+	assert_eq(Paths.reachable_sources(grid, Vector2i(0, 0), "red", pit).size(), 0)
+
+	grid[0][1] = null
+	var found: Array = Paths.reachable_sources(grid, Vector2i(0, 0), "red", pit)
+	assert_eq(found.size(), 1)
+	assert_eq(found[0]["distance"], 2)
+
+
 func test_turning_route_uses_shortest_steps_and_opens_pit_route() -> void:
 	var grid := _grid(4, 4)
 	grid[0][2] = "wall"
@@ -58,12 +72,14 @@ func test_unreachable_pit_disqualifies_source() -> void:
 
 func test_ties_prefer_upper_then_left_source() -> void:
 	var grid := _grid(3, 3)
+	grid[0][0] = _source("red")
 	grid[0][2] = _source("red")
 	grid[2][0] = _source("red")
 	var found: Array = Paths.reachable_sources(grid, Vector2i(1, 1), "red", Vector2i(2, 2))
-	assert_eq(found.size(), 2)
-	assert_eq(found[0]["position"], Vector2i(2, 0))
-	assert_eq(found[1]["position"], Vector2i(0, 2))
+	assert_eq(found.size(), 3)
+	assert_eq(found[0]["position"], Vector2i(0, 0))
+	assert_eq(found[1]["position"], Vector2i(2, 0))
+	assert_eq(found[2]["position"], Vector2i(0, 2))
 
 
 func test_input_grid_is_unchanged() -> void:
