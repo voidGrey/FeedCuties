@@ -20,8 +20,8 @@
 | [tests/unit/test_box_slots.gd](tests/unit/test_box_slots.gd) | Sütun sırası, geçersiz seçim, dolu slotlar, aynı renkli kutular, teslimat ve slotun yeniden kullanımı |
 | [src/core/target_assignment.gd](src/core/target_assignment.gd) | TargetAssignment.assign_targets ile giriş sırasına göre rezervasyonları ve ortak sınırı gözeterek hedef seçer |
 | [tests/unit/test_target_assignment.gd](tests/unit/test_target_assignment.gd) | Tek hedef için yarış, slot önceliği, erişim, yüklü taşıyıcılar ve kapasite |
-| [src/core/carriers.gd](src/core/carriers.gd) | Carriers.collect_source ile ayrılan kaynağı toplar ve taşıyıcıyı yüklü tutar |
-| [tests/unit/test_carriers.gd](tests/unit/test_carriers.gd) | Toplama, açılan yol, rezervasyonlar ve geçersiz bildirimler |
+| [src/core/carriers.gd](src/core/carriers.gd) | Carriers.collect_source ile ayrılan kaynağı toplar, deliver_to_pit ile kutuya teslim edip taşıyıcıyı kaldırır |
+| [tests/unit/test_carriers.gd](tests/unit/test_carriers.gd) | Toplama, açılan yol, rezervasyonlar, ters teslimat sırası ve slot yeniden kullanıldığında eski bildirimler |
 | [tests/unit/test_project.gd](tests/unit/test_project.gd) | Proje adı ve içe aktarılan ikon kontrolü |
 | [addons/gut/](addons/gut/) | GUT test bağımlılığı |
 | [addons/godot_mcp/](addons/godot_mcp/) | Editör bağlantısı, yerel HTTP uç noktası http://localhost:9080/mcp |
