@@ -9,6 +9,12 @@ Godot 4.7, GDScript, Android, dikey ekran. Belgeleri Türkçe yaz. Komutları pr
 - [Plan](docs/PLAN.md) sırayı, [kartlar](docs/tasks/) kapsamı, GitHub PR’ları açık işleri ve son incelemeyi gösterir. `002` kart numarasıdır, `#2` PR numarasıdır. Planın güncel sürümünü origin/main üzerinden kontrol et.
 - Gerektikçe [MAP.md](MAP.md), [decisions.md](decisions.md) ve [GDD](docs/GDD.md) içinden yalnızca ilgili bölümleri oku. Önceki sohbet geçmişine ihtiyaç duyulmamalı.
 
+## Tek sohbetten çalışma
+
+`$astra 003'ü Luna'ya yaptır ve incele` komutunda Astra işi [alt ajan akışıyla](.agents/skills/astra/SKILL.md) yürütür. Kullanıcı yalnızca inceleme istiyorsa Astra doğrudan inceler. `$luna` ayrı sohbette de kullanılabilir. Alt ajan görevlendirmesi ve model seçimi kullanıcının talebiyle sınırlıdır.
+
+Araç çıktılarını kısaltan özetlerdeki `pass` veya `elided` işaretlerini uygulama kanıtı sayma. İlgili satırları tam oku, gerekirse çıktıdaki ccr kaydını caveman_retrieve ile geri al.
+
 ## Ortak sınırlar
 
 - Tek kart, tek PR. Sonraki uygulama önceki kart main’e birleşince başlar. Luna PR açar ve düzeltir, birleştirmez. Astra, kullanıcı inceleme istediğinde kabul ettiği FeedCuties görev PR’ını aynı oturumda [inceleme kurallarına](.agents/skills/astra/SKILL.md) göre birleştirir. “Sadece incele” veya “merge etme” isteğinde birleştirme yapma. Force push veya doğrudan main’e push yapma.
