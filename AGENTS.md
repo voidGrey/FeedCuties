@@ -1,18 +1,28 @@
 # FeedCuties çalışma düzeni
 
-Godot 4.7, GDScript, Android, dikey ekran. Belgeler Türkçe. Proje kökünden çalış.
+Godot 4.7, GDScript, Android, dikey ekran. Belgeleri Türkçe yaz. Komutları proje kökünden çalıştır.
 
-1. **Astra** [plandan](docs/PLAN.md) sıradaki küçük işi seçer. `docs/tasks/NNN.md` içinde hedefi, okunacak kaynakları, değişecek dosyaları, kabul kriterlerini ve testleri yazar. Bir kart tek başına uygulanabilir olmalı.
-2. **Luna** yeni oturumda yalnızca bu kurallar, verilen kart ve ilgili dosyalarla çalışır. Önce `git status --short` ve `git fetch origin` çalıştırır. Önceki kart birleşmiş olmalı. Yeni iş için güncel `origin/main` üzerinden `luna/NNN-kisa-ad` dalını açar. Başkasının değişikliklerini taşımaz. Gerekirse ayrı bir worktree kullanır.
-3. **Luna** tek kartı uygular ve testleri çalıştırır. Yalnız kart dosyalarını ve ilgili .uid dosyalarını seçerek commit eder. Dalı origin’e gönderir ve GitHub üzerinden main hedefli tek PR açar. Başlık `[NNN] Kısa hedef` biçimindedir. [Şablonu](.github/pull_request_template.md) doldurur ve PR bağlantısını verir. Testler başarısızsa PR taslak kalır. Aynı görevin düzeltmeleri aynı dala yeni commit olarak gider.
-4. **Astra** PR hedefini, kaynak dalını ve son commit’i doğrular. Temiz bir çalışma ağacında bu sürümün `git diff origin/main...HEAD` çıktısını kartla karşılaştırır, aşağıdaki import ve test komutunu kendisi çalıştırır. Eksik varsa PR’a dosya, satır, beklenen davranış ve testle birlikte **Düzeltme gerekli** yorumu bırakır. Plan ilerlemez. Luna düzeltince inceleme tekrarlanır.
-5. **Astra** kabulde aynı dala [MAP.md](MAP.md), [plan](docs/PLAN.md) ve gerekiyorsa [decisions.md](decisions.md) ile sonraki kartı ayrı bir belge commit’i olarak ekler. PR’da yeni kod varsa yeniden inceler. PR yorumunda **Kabul**, test edilen commit, komut, çıkış kodu, GUT özeti ve kalan riskleri kaydeder. Aynı GitHub hesabı kendi PR’ına resmî onay veremez. Yorum inceleme kaydıdır.
-6. **Birleştirme** kullanıcıya aittir. Açık izin olmadan merge, force push veya doğrudan main’e push yapılmaz. Astra sıradaki Luna mesajını hazırlar. Sonraki kart ancak PR main’e birleştikten sonra başlar.
+## Yeni oturum
 
-## Test ve inceleme
+- İnceleme ve kart planlama için [$astra](.agents/skills/astra/SKILL.md), tek kartı uygulamak veya düzeltmek için [$luna](.agents/skills/luna/SKILL.md) yönergelerini kullan. İstenen rolün dosyasını otomatik yüklenmediyse aç.
+- Önce `git status -sb` ile yerel durumu kontrol et. Dal veya PR işlemi öncesinde `git fetch origin` çalıştır. Yerel dalın doğru görevde olduğunu varsayma.
+- [Plan](docs/PLAN.md) sırayı, [kartlar](docs/tasks/) kapsamı, GitHub PR’ları açık işleri ve son incelemeyi gösterir. `002` kart numarasıdır, `#2` PR numarasıdır. Planın güncel sürümünü origin/main üzerinden kontrol et.
+- Gerektikçe [MAP.md](MAP.md), [decisions.md](decisions.md) ve [GDD](docs/GDD.md) içinden yalnızca ilgili bölümleri oku. Önceki sohbet geçmişine ihtiyaç duyulmamalı.
 
-- İlk çalışma, yeni script, yeni sınıf veya kaynak sonrası `pwsh -NoProfile -File tools/test.ps1 -Import`.
-- Normal çalışma `pwsh -NoProfile -File tools/test.ps1`. Gerekirse `-Godot 'C:\Godot\Godot.exe'` ekle.
-- Testler `tests/**/test_*.gd` içinde `extends GutTest` ve `test_` metotları kullanır. Çıkış 0 olmalı, beklenen testler özette görünmeli ve script hatası olmamalı.
-- Kart yollarıyla sınırla. `git diff -- <yollar>` ve `git diff --cached -- <yollar>` izlemesiz dosyaları göstermez. Yeni dosyalar için `git diff --no-index -- /dev/null <dosya>` kullan. Fark varsa bu son komut 1 döndürür.
-- Godot’un oluşturduğu ilgili .uid dosyalarını koru. .godot/ üretilen veridir. addons/ bağımlılıklarını görev dışında değiştirme. Kullanıcının açık sahnesini veya değişikliklerini ezme.
+## Tek sohbetten çalışma
+
+`$astra 003'ü Luna'ya yaptır ve incele` komutunda Astra işi [alt ajan akışıyla](.agents/skills/astra/SKILL.md) yürütür. Kullanıcı yalnızca inceleme istiyorsa Astra doğrudan inceler. `$luna` ayrı sohbette de kullanılabilir. Alt ajan görevlendirmesi ve model seçimi kullanıcının talebiyle sınırlıdır.
+
+Araç çıktılarını kısaltan özetlerdeki `pass` veya `elided` işaretlerini uygulama kanıtı sayma. İlgili satırları tam oku, gerekirse çıktıdaki ccr kaydını caveman_retrieve ile geri al.
+
+## Ortak sınırlar
+
+- Tek kart, tek PR. Sonraki uygulama önceki kart main’e birleşince başlar. Luna PR açar ve düzeltir, birleştirmez. Astra, kullanıcı inceleme istediğinde kabul ettiği FeedCuties görev PR’ını aynı oturumda [inceleme kurallarına](.agents/skills/astra/SKILL.md) göre birleştirir. “Sadece incele” veya “merge etme” isteğinde birleştirme yapma. Force push veya doğrudan main’e push yapma.
+- Başkasının değişikliklerini, açık sahneyi ve mevcut index’i koru. Gerekirse ayrı bir worktree kullan. Yalnız görev dosyalarını ve ilgili .uid dosyalarını commit et. .godot/ üretilir, addons/ görev dışıysa değiştirilmez.
+- Salt durum veya danışma isteğinde uzak depoyu değiştirme. GitHub erişimi yoksa yerel doğrulamayı yap, eksik kalan işlemi açıkça belirt.
+
+## Headless doğrulama
+
+İlk çalışma, yeni sınıf, script, kaynak ve PR incelemesinde `pwsh -NoProfile -File tools/test.ps1 -Import` çalıştır. Normal tekrar için `-Import` kaldırılabilir. Gerekirse `-Godot 'C:\Godot\Godot.exe'` ekle.
+
+Testler `tests/**/test_*.gd` içinde `extends GutTest` ve `test_` metotları kullanır. Başarı için çıkış kodu 0 olmalı, beklenen testler çalışmalı ve script hatası bulunmamalı. Komutu, test edilen sürümü, çıkış kodunu, GUT özetini ve varsa uyarıları bildir.
