@@ -19,3 +19,7 @@ LevelOutcome sahadaki kaynakları ve taşınan yükleri ayrı değerlendirir. B�
 ## 005 — Kaynağa yaklaşma ve teslimat mesafeleri
 
 GridPaths eşit maliyetli dört yönlü adımlarda en kısa mesafeyi genişlik öncelikli aramayla hesaplar. `distance` çıkıştan kaynağın erişilebilir en yakın komşusuna, `pit_distance` ise boşaldığı varsayılan kaynak hücresinden çukura kadar ölçülür. Böylece alma işlemiyle açılan yollar girdi ızgarası değişmeden sınanır.
+
+## 006 — Oturum içinde taşıyıcı kimliği ve kutu sırası
+
+LevelSession her yeni taşıyıcıya oturum boyunca artan bir kimlik verir. Böylece boşalan slota başka bir kutu geldiğinde eski bir teslimat bildirimi yeni taşıyıcıyı etkileyemez. Kutu önceliği slota giriş sırasına bağlıdır. Yeniden kullanılan slot sıranın sonuna eklenir.
