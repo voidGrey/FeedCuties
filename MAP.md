@@ -4,7 +4,9 @@
 |---|---|
 | [project.godot](project.godot) | Godot 4.7 proje ayarları ve MCPRuntimeProbe. Henüz ana sahne yok. |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
-| [AGENTS.md](AGENTS.md) | Astra ve Luna görev döngüsü, test ve inceleme komutları |
+| [AGENTS.md](AGENTS.md) | Yeni oturum başlangıcı, ortak Git kuralları ve test komutları |
+| [Astra](.agents/skills/astra/SKILL.md) | Görev planlama, bağımsız PR incelemesi ve sonraki karta geçiş |
+| [Luna](.agents/skills/luna/SKILL.md) | Tek kartın uygulanması, test edilmesi ve PR düzeltmeleri |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | Kart, değişiklik ve test kanıtı için PR şablonu |
 | [docs/PLAN.md](docs/PLAN.md) · [docs/tasks/](docs/tasks/) | Sıra, durum ve oturum başına tek görev |
 | [decisions.md](decisions.md) | Teknik kararlar ve gerekçeleri |
