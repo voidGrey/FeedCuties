@@ -2,6 +2,7 @@ extends GutTest
 
 const CarrierRules = preload("res://src/core/carriers.gd")
 const Paths = preload("res://src/core/grid_paths.gd")
+const BoxSlots = preload("res://src/core/box_slots.gd")
 
 
 func test_pickup_clears_reserved_cell_and_keeps_carrier_loaded_in_slot() -> void:
@@ -99,3 +100,56 @@ func test_collecting_front_source_opens_route_to_source_behind_it() -> void:
 	)
 	assert_eq(after.size(), 1)
 	assert_eq(after[0]["position"], Vector2i(1, 0))
+
+
+func test_delivering_two_carriers_to_same_box_in_reverse_order() -> void:
+	var slots := BoxSlots.new([], 1)
+	slots.slots[0] = {"color": "red", "remaining": 2}
+	var carriers := [
+		{"id": 1, "slot": 0, "loaded": true},
+		{"id": 2, "slot": 0, "loaded": true},
+	]
+
+	assert_true(CarrierRules.deliver_to_pit(carriers, slots, 2))
+	assert_eq(slots.slots[0]["remaining"], 1)
+	assert_true(CarrierRules.deliver_to_pit(carriers, slots, 1))
+	assert_null(slots.slots[0])
+	assert_eq(carriers.size(), 0)
+
+
+func test_unloaded_carrier_and_invalid_slot_do_not_change_state() -> void:
+	var slots := BoxSlots.new([], 1)
+	slots.slots[0] = {"color": "red", "remaining": 1}
+	var carriers := [
+		{"id": 1, "slot": 0},
+		{"id": 2, "slot": 9, "loaded": true},
+	]
+
+	assert_false(CarrierRules.deliver_to_pit(carriers, slots, 1))
+	assert_false(CarrierRules.deliver_to_pit(carriers, slots, 2))
+	assert_eq(carriers.size(), 2)
+	assert_eq(slots.slots[0]["remaining"], 1)
+
+
+func test_repeated_delivery_after_slot_reuse_does_not_affect_new_carrier() -> void:
+	var slots := BoxSlots.new([], 1)
+	slots.slots[0] = {"color": "red", "remaining": 1}
+	var carriers := [{"id": 10, "slot": 0, "loaded": true}]
+
+	assert_true(CarrierRules.deliver_to_pit(carriers, slots, 10))
+	slots.slots[0] = {"color": "blue", "remaining": 1}
+	carriers.append({"id": 11, "slot": 0, "loaded": true})
+	assert_false(CarrierRules.deliver_to_pit(carriers, slots, 10))
+	assert_eq(slots.slots[0]["remaining"], 1)
+	assert_eq(carriers.size(), 1)
+	assert_eq(carriers[0]["id"], 11)
+
+
+func test_non_integer_slot_does_not_deliver_to_slot_zero() -> void:
+	var slots := BoxSlots.new([], 1)
+	slots.slots[0] = {"color": "red", "remaining": 1}
+	var carriers := [{"id": 3, "slot": "invalid", "loaded": true}]
+
+	assert_false(CarrierRules.deliver_to_pit(carriers, slots, 3))
+	assert_eq(slots.slots[0]["remaining"], 1)
+	assert_eq(carriers.size(), 1)
