@@ -1,0 +1,17 @@
+# Teknik kararlar
+
+## 001 — Headless testler için GUT
+
+Godot 4.7.2 ile [GUT v9.6.1](https://github.com/bitwes/Gut/tree/v9.6.1/addons/gut) kullanıyoruz. Resmî addons/gut dizini lisansıyla projede tutulur. CLI çalışması için GUT editör eklentisini etkinleştirmek veya MCP sunucusu başlatmak gerekmez.
+
+## 002 — Test verisi ve içe aktarma
+
+Windows test süreci APPDATA ve LOCALAPPDATA için .godot/test-data kullanır. Oyuncu kayıtları ve editör ayarları testlerden ayrı kalır. Headless import sırasında --recovery-mode editör eklentilerini yüklemez. Test çalışırken proje ayarları korunur.
+
+## 003 — Önce kurallar, sonra sunum
+
+İlk kartlarda ızgara, seçim ve sonuç hesapları sahne ağacından bağımsız GDScript ile sınanır. Oyun ve ilerideki bölüm doğrulayıcı aynı kuralları kullanır. Görsel hareket ayrı ele alınır. Tasarım kurallarının kaynağı docs/GDD.md dosyasıdır.
+
+## 004 — Bölüm sonucu ve devam seçenekleri
+
+LevelOutcome sahadaki kaynakları ve taşınan yükleri ayrı değerlendirir. Böylece son kaynak yerden alındığında erken galibiyet verilmez. Joker envanteri kilitlenme kararını değiştirmez. Oyuncuya sunulan kurtarma seçenekleri sonuç hesabının dışında kalır.

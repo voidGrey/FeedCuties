@@ -1,0 +1,16 @@
+# FeedCuties dosya haritası
+
+| Yol | Sorumluluk |
+|---|---|
+| [project.godot](project.godot) | Godot 4.7 proje ayarları ve MCPRuntimeProbe. Henüz ana sahne yok. |
+| [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
+| [AGENTS.md](AGENTS.md) | Astra ve Luna görev döngüsü, test ve inceleme komutları |
+| [.github/pull_request_template.md](.github/pull_request_template.md) | Kart, değişiklik ve test kanıtı için PR şablonu |
+| [docs/PLAN.md](docs/PLAN.md) · [docs/tasks/](docs/tasks/) | Sıra, durum ve oturum başına tek görev |
+| [decisions.md](decisions.md) | Teknik kararlar ve gerekçeleri |
+| [tools/test.ps1](tools/test.ps1) | Headless import ve tüm GUT testleri |
+| [src/core/level_outcome.gd](src/core/level_outcome.gd) | LevelOutcome.determine ile anlık oyun durumundan WIN, CONTINUE veya LOSS kararı |
+| [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
+| [tests/unit/test_project.gd](tests/unit/test_project.gd) | Proje adı ve içe aktarılan ikon kontrolü |
+| [addons/gut/](addons/gut/) | GUT test bağımlılığı |
+| [addons/godot_mcp/](addons/godot_mcp/) | Editör bağlantısı, yerel HTTP uç noktası http://localhost:9080/mcp |
