@@ -1,13 +1,13 @@
 # FeedCuties geliştirme planı
 
 **Tamamlandı** — Godot bağlantı kontrolü, GUT ve headless test komutu.
-**Sıradaki oturum** — Luna yalnızca [002](tasks/002.md) kartını uygular.
+**Sıradaki oturum** — `$astra 003'ü Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 003'ü uygula`.
 
 | Sıra | Çıktı | Durum | PR |
 |---|---|---|---|
 | [001](tasks/001.md) | Kazanma, devam ve kilitlenme kararı | Kabul edildi · 6/6 test geçti | Yerel inceleme |
-| [002](tasks/002.md) | Dört yönlü erişim ve teslimat yolu | Hazır | — |
-| [003](tasks/003.md) | Sütun seçimi ve aktif slotların yaşam döngüsü | 002 birleşmesini bekliyor | — |
+| [002](tasks/002.md) | Dört yönlü erişim ve teslimat yolu | Kabul edildi · 9/9 test geçti | [#1](https://github.com/voidGrey/FeedCuties/pull/1) |
+| [003](tasks/003.md) | Sütun seçimi ve aktif slotların yaşam döngüsü | Hazır | — |
 
 002 ile birlikte açık işler GitHub Pull Requests sayfasından izlenir. Astra kabul sırasında ilgili PR bağlantısını tabloya ekler. Sonraki kart birleşme ile main üzerinde hazır olur.
 
