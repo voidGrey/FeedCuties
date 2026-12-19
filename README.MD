@@ -4,12 +4,13 @@ FeedCuties, Android için geliştirilen dikey ekranlı bir mobil bulmaca oyunu p
 
 ## Proje durumu
 
-Şu anda sütun seçimi, slot yönetimi, yol bulma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Oynanabilir ana sahne, bölüm üretim aracı, ekonomi ve jokerler henüz geliştirme planında.
+Şu anda sütun seçimi, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Oynanabilir ana sahne, bölüm üretim aracı, ekonomi ve jokerler henüz geliştirme planında.
 
 ## Gereksinimler
 
 - Godot 4.7
 - Git
+- Testler için PowerShell 7 (`pwsh`)
 
 Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyasını içe aktarın. Henüz ana sahne olmadığı için projeyi çalıştırmak oynanabilir bir bölüm açmaz.
 

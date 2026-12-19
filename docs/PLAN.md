@@ -15,7 +15,7 @@
 | [008](tasks/008.md) | Güncel bölüm durumundan sonuç belirleme | 007 bekleniyor | — |
 | [009](tasks/009.md) | Sabit bölümde jokersiz kazanma ve kilitlenme testi | 008 bekleniyor | — |
 
-Bağımsız belge işi · [010](tasks/010.md) Proje README dosyası · Hazır, bağımlılık yok.
+Bağımsız belge işi · [010](tasks/010.md) Proje README dosyası · Kabul edildi · [#8](https://github.com/voidGrey/FeedCuties/pull/8)
 
 002 ile birlikte açık işler GitHub Pull Requests sayfasından izlenir. Astra kabul sırasında ilgili PR bağlantısını tabloya ekler. Sonraki kart birleşme ile main üzerinde hazır olur.
 
