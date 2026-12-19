@@ -8,7 +8,12 @@
 | [001](tasks/001.md) | Kazanma, devam ve kilitlenme kararı | Kabul edildi · 6/6 test geçti | Yerel inceleme |
 | [002](tasks/002.md) | Dört yönlü erişim ve teslimat yolu | Kabul edildi · 9/9 test geçti | [#1](https://github.com/voidGrey/FeedCuties/pull/1) |
 | [003](tasks/003.md) | Sütun seçimi ve aktif slotların yaşam döngüsü | Kabul edildi · 6/6 test geçti | [#5](https://github.com/voidGrey/FeedCuties/pull/5) |
-| [004](tasks/004.md) | Hedef ayırma ve ortak aktif karakter sınırı | 003 birleşince hazır | — |
+| [004](tasks/004.md) | Hedef ayırma ve ortak aktif karakter sınırı | Hazır | — |
+| [005](tasks/005.md) | Ayrılan kaynağı toplama | 004 bekleniyor | — |
+| [006](tasks/006.md) | Yük teslimi ve taşıyıcıyı kaldırma | 005 bekleniyor | — |
+| [007](tasks/007.md) | Seçim, toplama ve teslimattan sonra hedef atama | 006 bekleniyor | — |
+| [008](tasks/008.md) | Güncel bölüm durumundan sonuç belirleme | 007 bekleniyor | — |
+| [009](tasks/009.md) | Sabit bölümde jokersiz kazanma ve kilitlenme testi | 008 bekleniyor | — |
 
 002 ile birlikte açık işler GitHub Pull Requests sayfasından izlenir. Astra kabul sırasında ilgili PR bağlantısını tabloya ekler. Sonraki kart birleşme ile main üzerinde hazır olur.
 
@@ -16,10 +21,9 @@
 
 Astra önceki diff ve testleri gördükten sonra aşağıdaki işleri küçük kartlara böler.
 
-1. Toplama ve teslimatı hedef atamaya bağla. Küçük bir sabit bölümü görsel olmadan baştan sona doğrula.
-2. Dikey oynanabilir sahne, dokunma, karakter hareketi ve sonuç ekranı. Aynı bölümü Android’de kontrol et.
-3. Dört joker, kilitlenmeden devam ve renk dengesi. Normal çözüm ile jokerli çözümü ayrı test et.
-4. Geliştirici aracı için görselden ızgara, kutu sıralaması, jokersiz çözüm doğrulama ve çözüm kaydı.
-5. Kayıt, enerji, gold, XP, kalıcı ve geçici geliştirmeler. Ardından öğretici, reklam ödülleri, ses ve cihaz performansı.
+1. Dikey oynanabilir sahne, dokunma, karakter hareketi ve sonuç ekranı. 009’daki bölümü Android’de kontrol et.
+2. Dört joker, kilitlenmeden devam ve renk dengesi. Normal çözüm ile jokerli çözümü ayrı test et.
+3. Geliştirici aracı için görselden ızgara, kutu sıralaması, jokersiz çözüm doğrulama ve çözüm kaydı.
+4. Kayıt, enerji, gold, XP, kalıcı ve geçici geliştirmeler. Ardından öğretici, reklam ödülleri, ses ve cihaz performansı.
 
 Her kartın kabulü için AGENTS.md içindeki inceleme döngüsü uygulanır. Kartın hazır olması kodun tamamlandığı anlamına gelmez.
