@@ -24,6 +24,7 @@
 | [tests/unit/test_carriers.gd](tests/unit/test_carriers.gd) | Toplama, açılan yol, rezervasyonlar, ters teslimat sırası ve slot yeniden kullanıldığında eski bildirimler |
 | [src/core/level_session.gd](src/core/level_session.gd) | LevelSession ile seçim, toplama ve teslimat sonrasında giriş sırasını koruyarak yeni hedefler atar ve bölüm sonucunu günceller |
 | [tests/unit/test_level_session.gd](tests/unit/test_level_session.gd) | Açılan yollar, ortak sınır, slot önceliği, taşıyıcı kimlikleri, geçersiz işlemler ve bölüm sonucu |
+| [tests/integration/test_fixed_level.gd](tests/integration/test_fixed_level.gd) | Sabit bölümde kırmızıyla başlayan çözümü ve maviyle başlayan kilitlenmeyi sınar |
 | [tests/unit/test_project.gd](tests/unit/test_project.gd) | Proje adı ve içe aktarılan ikon kontrolü |
 | [addons/gut/](addons/gut/) | GUT test bağımlılığı |
 | [addons/godot_mcp/](addons/godot_mcp/) | Editör bağlantısı, yerel HTTP uç noktası http://localhost:9080/mcp |
