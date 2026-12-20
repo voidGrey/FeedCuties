@@ -228,6 +228,27 @@ func test_blue_carrier_finishes_level_after_red() -> void:
 	assert_false(main._carrier_motion.has(blue_id))
 
 
+func test_blue_carrier_keeps_neighbor_target_when_resized_near_source() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	main.size = Vector2(360, 640)
+	await get_tree().process_frame
+	_click_box(main, 0)
+	main._advance_carriers(0.0)
+	main._advance_carriers(5.0)
+	_click_box(main, 1)
+	main._advance_carriers(0.0)
+	main._advance_carriers(1.0)
+	var blue_motion: Dictionary = main._carrier_motion.values()[0]
+	assert_eq(blue_motion["stage"], "source")
+	main.size = Vector2(360, 800)
+	await get_tree().process_frame
+	assert_eq(blue_motion["target"], main._board_cell_center(Vector2i(2, 0)))
+	main._advance_carriers(5.0)
+	assert_eq(main.session.outcome, LevelOutcome.Result.WIN)
+
+
 func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
 	var main = MainScene.instantiate()
 	add_child_autofree(main)

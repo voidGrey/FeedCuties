@@ -12,7 +12,6 @@ var session: LevelSession
 var display_regions: Dictionary = {}
 var _font: Font
 var _carrier_motion: Dictionary = {}
-var _last_layout_size := Vector2.ZERO
 const CARRIER_STEP_SECONDS := 0.35
 
 
@@ -27,16 +26,13 @@ func _ready() -> void:
 	)
 	_font = ThemeDB.fallback_font
 	_layout(size)
-	_last_layout_size = size
 	queue_redraw()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
-		var previous_size := _last_layout_size
 		_layout(size)
-		_reposition_carriers(previous_size, size)
-		_last_layout_size = size
+		_reposition_carriers()
 		queue_redraw()
 
 
@@ -55,9 +51,13 @@ func _advance_carriers(delta: float) -> void:
 		var slot_rect: Rect2 = display_regions["slot"]
 		_carrier_motion[carrier_id] = {
 			"position": slot_rect.get_center(),
+			"segment_start": slot_rect.get_center(),
 			"target": _board_cell_center(exit_cell),
 			"stage": "exit",
-			"source_target": _board_cell_center(neighbor),
+			"from_anchor": "slot",
+			"end_cell": exit_cell,
+			"source_cell": neighbor,
+			"progress": 0.0,
 			"color": session.boxes.slots[int(carrier["slot"])]["color"],
 			"loaded": false,
 		}
@@ -71,14 +71,23 @@ func _advance_carriers(delta: float) -> void:
 			var distance := position.distance_to(target)
 			if distance <= 0.001:
 				if not motion["loaded"]:
-					if motion.has("source_target"):
-						motion["target"] = motion["source_target"]
+					if motion["stage"] == "exit":
+						motion["from_anchor"] = "cell"
+						motion["from_cell"] = motion["end_cell"]
+						motion["end_cell"] = motion["source_cell"]
+						motion["segment_start"] = position
+						motion["target"] = _board_cell_center(motion["end_cell"])
 						motion["stage"] = "source"
-						motion.erase("source_target")
+						motion["progress"] = 0.0
 					elif session.collect_source(carrier_id):
 						motion["loaded"] = true
+						motion["from_anchor"] = "cell"
+						motion["from_cell"] = motion["end_cell"]
+						motion["end_cell"] = session.pit
+						motion["segment_start"] = position
 						motion["stage"] = "pit"
-						motion["target"] = _board_cell_center(session.pit)
+						motion["target"] = _board_cell_center(motion["end_cell"])
+						motion["progress"] = 0.0
 					else:
 						_carrier_motion.erase(carrier_id)
 						break
@@ -91,7 +100,9 @@ func _advance_carriers(delta: float) -> void:
 				break
 			var travel_distance := remaining / CARRIER_STEP_SECONDS * 90.0
 			var moved := minf(travel_distance, distance)
-			motion["position"] = position.move_toward(target, moved)
+			var segment_distance: float = Vector2(motion["segment_start"]).distance_to(target)
+			motion["progress"] = minf(float(motion["progress"]) + moved / maxf(segment_distance, 0.001), 1.0)
+			motion["position"] = Vector2(motion["segment_start"]).lerp(target, float(motion["progress"]))
 			remaining -= moved / 90.0 * CARRIER_STEP_SECONDS
 		queue_redraw()
 
@@ -100,33 +111,13 @@ func _board_cell_center(coordinate: Vector2i) -> Vector2:
 	return _board_cell_rect(coordinate.x).get_center()
 
 
-func _reposition_carriers(previous_size: Vector2, next_size: Vector2) -> void:
-	var scale := Vector2.ONE
-	if previous_size.x > 0.0 and previous_size.y > 0.0:
-		scale = next_size / previous_size
-	for carrier_id in _carrier_motion:
-		var motion: Dictionary = _carrier_motion[carrier_id]
-		motion["position"] = Vector2(motion["position"]) * scale
-		match motion["stage"]:
-			"exit":
-				var carrier: Dictionary = _carrier_for_id(carrier_id)
-				var exit_cell: Vector2i = session.exits[int(carrier["slot"])]
-				motion["target"] = _board_cell_center(exit_cell)
-				var source: Vector2i = carrier["source"]
-				var neighbor := source - Vector2i(signi(source.x - exit_cell.x), signi(source.y - exit_cell.y))
-				motion["source_target"] = _board_cell_center(neighbor)
-			"source":
-				var source_carrier: Dictionary = _carrier_for_id(carrier_id)
-				motion["target"] = _board_cell_center(source_carrier["source"])
-			"pit":
-				motion["target"] = _board_cell_center(session.pit)
-
-
-func _carrier_for_id(carrier_id: int) -> Dictionary:
-	for carrier in session.carriers:
-		if int(carrier["id"]) == carrier_id:
-			return carrier
-	return {}
+func _reposition_carriers() -> void:
+	for motion in _carrier_motion.values():
+		var start: Vector2 = display_regions["slot"].get_center() if motion["from_anchor"] == "slot" else _board_cell_center(motion["from_cell"])
+		var target := _board_cell_center(motion["end_cell"])
+		motion["segment_start"] = start
+		motion["target"] = target
+		motion["position"] = start.lerp(target, float(motion["progress"]))
 
 
 func _board_cell_rect(column_index: int) -> Rect2:
