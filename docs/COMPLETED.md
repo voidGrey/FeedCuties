@@ -21,6 +21,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [013](#013) | Sabit bölümde taşıyıcıyı kaynağa ve çukura götür | Kabul edildi · 60/60 test geçti | [#19](https://github.com/voidGrey/FeedCuties/pull/19) |
 | [015](#015) | Dikey oyun ekranının yerleşimini kur | Kabul edildi · 64/64 test geçti | [#21](https://github.com/voidGrey/FeedCuties/pull/21) |
 | [014](#014) | Sabit bölümün sonucunu göster | Kabul edildi · 65/65 test geçti | [#22](https://github.com/voidGrey/FeedCuties/pull/22) |
+| [016](#016) | Çok satırlı tahtada taşıyıcıları yürüt | Kabul edildi · 69/69 test geçti | [#23](https://github.com/voidGrey/FeedCuties/pull/23) |
 
 ## 001
 
@@ -237,3 +238,19 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — CONTINUE sırasında sonuç görünmez. Kırmızıdan sonra mavi yük çukura ulaşınca “Kazandın”, ilk seçim mavi olduğunda “Kilitlendin” görünür. Sonuç 360×640 ve 360×800 ekranlarda okunur ve yeni kutu seçimi oturumu değiştirmez.
 
 **Testler** — GUT ile iki ekran boyutunda başlangıcı ve iki seçim sırasını dene. Son yük taşınırken sonuç gösterilmediğini, teslimatta doğru metnin göründüğünü ve sonuç alanının ekrana sığdığını doğrula. Kilitlenmeden sonra kırmızıya dokunulduğunda sonuç ve kutular korunsun.
+
+## 016
+
+### Çok satırlı tahtada taşıyıcıları yürüt
+
+**Hedef** — 014 sonrasında [tahta alanında](references/README.md) birden fazla satırı göster. Taşıyıcı atanan kaynağa ve çukura engelleri dolaşarak ulaşsın. Bu kartta çok satırlı örneği test verisiyle çalıştır.
+
+**Oku** — MAP.md içindeki GridPaths, TargetAssignment, LevelSession ve ana sahne satırları, docs/GDD.md §2, decisions.md 005–006, ilgili src/core dosyaları ve tests/unit/test_grid_paths.gd, tests/integration/test_main.gd.
+
+**Değiştir** — src/core/grid_paths.gd içinde rota adımlarını üret, src/main.gd içinde hücre yerleşimi ve hareketi güncelle. İlgili iki test dosyasını ve hareket açıklamasını güncelle.
+
+**Tasarım** — GridPaths mevcut dört yönlü aramadan atanan hedef için sıralı hücreleri çıkarsın. LevelSession hedef ve teslimat kararlarını korur. Sahne çıkıştan erişilebilir komşuya ilerler, toplamayı bildirir ve boşalan kaynak hücresinden çukura döner. Tek sıra için ayrı hareket kodu kalmasın.
+
+**Kabul** — Dikdörtgen tahta kırpılmaz. Yürüyüşte çapraz adım, engel veya dolu kaynak üzerinden geçiş olmaz. Mesafe ve hedef önceliği değişmez. Son yük teslim edilene kadar sonuç görünmez.
+
+**Testler** — GUT ile dönüş gerektiren engelli bir tahta, çıkışa bitişik kaynak ve erişilemeyen hedefi sına. Rota uzunluklarını mevcut mesafelerle karşılaştır. Sahnede süreyi elle ilerletip iki eksendeki ara konumları, toplama ve teslimatı doğrula. 009’un tek satırlı çözümü ve kilitlenmesi korunsun.
