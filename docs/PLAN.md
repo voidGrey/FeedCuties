@@ -1,7 +1,7 @@
 # FeedCuties geliştirme planı
 
 **Tamamlandı** — Godot bağlantı kontrolü, GUT ve headless test komutu.
-**Sıradaki oturum** — `$astra 008'i Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 008'i uygula`.
+**Sıradaki oturum** — `$astra 009'u Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 009'u uygula`.
 
 | Sıra | Çıktı | Durum | PR |
 |---|---|---|---|
@@ -12,8 +12,8 @@
 | [005](tasks/005.md) | Ayrılan kaynağı toplama | Kabul edildi · 7/7 test geçti | [#9](https://github.com/voidGrey/FeedCuties/pull/9) |
 | [006](tasks/006.md) | Yük teslimi ve taşıyıcıyı kaldırma | Kabul edildi · 4/4 test geçti | [#10](https://github.com/voidGrey/FeedCuties/pull/10) |
 | [007](tasks/007.md) | Seçim, toplama ve teslimattan sonra hedef atama | Kabul edildi · 5/5 test geçti | [#11](https://github.com/voidGrey/FeedCuties/pull/11) |
-| [008](tasks/008.md) | Güncel bölüm durumundan sonuç belirleme | Hazır | — |
-| [009](tasks/009.md) | Sabit bölümde jokersiz kazanma ve kilitlenme testi | 008 bekleniyor | — |
+| [008](tasks/008.md) | Güncel bölüm durumundan sonuç belirleme | Kabul edildi · 5/5 test geçti | [#12](https://github.com/voidGrey/FeedCuties/pull/12) |
+| [009](tasks/009.md) | Sabit bölümde jokersiz kazanma ve kilitlenme testi | Hazır | — |
 
 Bağımsız belge işi · [010](tasks/010.md) Proje README dosyası · Kabul edildi · [#8](https://github.com/voidGrey/FeedCuties/pull/8)
 
