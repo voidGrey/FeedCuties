@@ -3,7 +3,9 @@
 | Yol | Sorumluluk |
 |---|---|
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
-| [project.godot](project.godot) | Godot 4.7 proje ayarları ve MCPRuntimeProbe. Henüz ana sahne yok. |
+| [project.godot](project.godot) | Godot 4.7, dikey ekran, başlangıç sahnesi ve MCPRuntimeProbe |
+| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Sabit bölüm için yeni bir LevelSession açar ve başlangıçtaki hücreleri, slotu ve kutuları çizer |
+| [tests/integration/test_main.gd](tests/integration/test_main.gd) | Başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
 | [AGENTS.md](AGENTS.md) | Mühendislik ilkeleri, tamamlanma ölçütleri, ortak Git ve test kuralları |
 | [Astra](.agents/skills/astra/SKILL.md) | Görev planlama, bağımsız PR incelemesi ve sonraki karta geçiş |
