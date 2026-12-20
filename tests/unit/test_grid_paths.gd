@@ -90,6 +90,37 @@ func test_input_grid_is_unchanged() -> void:
 	assert_eq(grid, original)
 
 
+func test_route_returns_shortest_turning_path_on_rectangular_grid() -> void:
+	var grid := _grid(4, 3)
+	grid[0][1] = "wall"
+	var route := Paths.route(grid, Vector2i(0, 0), Vector2i(2, 1))
+	assert_eq(route.size() - 1, 3)
+	assert_eq(route[0], Vector2i(0, 0))
+	assert_eq(route[-1], Vector2i(2, 1))
+	for index in range(1, route.size()):
+		assert_eq(absi(route[index].x - route[index - 1].x) + absi(route[index].y - route[index - 1].y), 1)
+		assert_ne(grid[route[index].y][route[index].x], "wall")
+
+
+func test_route_can_start_at_adjacent_target_or_fail_when_blocked() -> void:
+	var grid := _grid(2, 2)
+	assert_eq(Paths.route(grid, Vector2i(0, 0), Vector2i(0, 0)), [Vector2i(0, 0)])
+	grid[1][0] = "wall"
+	grid[0][1] = "wall"
+	assert_true(Paths.route(grid, Vector2i(0, 0), Vector2i(1, 1)).is_empty())
+
+
+func test_source_neighbor_route_avoids_diagonal_and_selects_accessible_neighbor() -> void:
+	var grid := _grid(3, 3)
+	grid[0][1] = "wall"
+	grid[1][2] = _source("red")
+	var route := Paths.route_to_source_neighbor(grid, Vector2i(0, 0), Vector2i(2, 1))
+	assert_eq(route[-1], Vector2i(1, 1))
+	assert_eq(route.size() - 1, 2)
+	for index in range(1, route.size()):
+		assert_eq(absi(route[index].x - route[index - 1].x) + absi(route[index].y - route[index - 1].y), 1)
+
+
 func _grid(width: int, height: int) -> Array:
 	var grid: Array = []
 	for _y in range(height):

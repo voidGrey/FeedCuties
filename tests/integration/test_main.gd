@@ -1,6 +1,7 @@
 extends GutTest
 
 const MainScene = preload("res://scenes/main.tscn")
+const SessionModel = preload("res://src/core/level_session.gd")
 
 
 func test_main_scene_shows_the_fixed_level_start() -> void:
@@ -308,6 +309,50 @@ func test_outcomes_for_both_orders_and_portrait_sizes_use_fitting_text() -> void
 				assert_eq(main.session.boxes.slots[0], locked_slot)
 			assert_gt(main._outcome_message_width(), 0.0)
 			assert_lte(main._outcome_message_width(), main.display_regions["board"].size.x)
+
+
+func test_rectangular_board_draws_rows_and_carrier_turns_to_source_and_pit() -> void:
+	var main: Control = MainScene.instantiate()
+	add_child_autofree(main)
+	main.session = SessionModel.new(
+		[[null, "wall", null], [null, null, {"color": "red"}], [null, null, null], [null, null, null]],
+		Vector2i(2, 3),
+		[[{"color": "red", "remaining": 1}]],
+		1,
+		[Vector2i(0, 0)],
+		1
+	)
+	main._layout(Vector2(360, 800))
+	var top_cell: Rect2 = main._board_cell_rect(0, 0)
+	var lower_cell: Rect2 = main._board_cell_rect(0, 3)
+	assert_gt(lower_cell.position.y, top_cell.position.y)
+	assert_eq(top_cell.size.x, top_cell.size.y)
+	_click_box(main, 0)
+	main._advance_carriers(0.0)
+	var motion: Dictionary = main._carrier_motion.values()[0]
+	assert_eq(motion["route"][-1], Vector2i(1, 1))
+	var saw_horizontal_step := false
+	var saw_vertical_step := false
+	var saw_loaded_return := false
+	var previous_position: Vector2 = motion["position"]
+	for _step in range(100):
+		main._advance_carriers(0.2)
+		if not main._carrier_motion.is_empty():
+			motion = main._carrier_motion.values()[0]
+			var position: Vector2 = motion["position"]
+			saw_horizontal_step = saw_horizontal_step or absf(position.x - previous_position.x) > 0.1
+			saw_vertical_step = saw_vertical_step or absf(position.y - previous_position.y) > 0.1
+			saw_loaded_return = saw_loaded_return or motion["loaded"]
+			if motion["loaded"]:
+				assert_eq(main.session.outcome, SessionModel.Outcome.Result.CONTINUE)
+			previous_position = position
+	assert_true(saw_horizontal_step)
+	assert_true(saw_vertical_step)
+	assert_true(saw_loaded_return)
+	assert_true(main._carrier_motion.is_empty())
+	assert_null(main.session.grid[1][2])
+	assert_true(main.session.carriers.is_empty())
+	assert_eq(main.session.outcome, SessionModel.Outcome.Result.WIN)
 
 
 func _click_box(main: Control, column_index: int) -> void:

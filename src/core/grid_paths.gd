@@ -32,6 +32,75 @@ static func reachable_sources(
 	return candidates
 
 
+## Returns the shortest four-direction route, including start and goal.
+## `cleared_source` is treated as walkable after its carrier collects it.
+static func route(
+	grid: Array, start: Vector2i, goal: Vector2i, cleared_source: Vector2i = Vector2i(-1, -1)
+) -> Array[Vector2i]:
+	if not _inside(grid, start) or not _inside(grid, goal):
+		return []
+	var queue: Array[Vector2i] = [start]
+	var previous: Dictionary = {start: start}
+	var head := 0
+	while head < queue.size() and not previous.has(goal):
+		var current := queue[head]
+		head += 1
+		for neighbor in _neighbors(current):
+			if not _inside(grid, neighbor) or previous.has(neighbor):
+				continue
+			if neighbor != cleared_source and grid[neighbor.y][neighbor.x] != null:
+				continue
+			previous[neighbor] = current
+			queue.append(neighbor)
+	if not previous.has(goal):
+		return []
+	var result: Array[Vector2i] = []
+	var cell := goal
+	while cell != start:
+		result.push_front(cell)
+		cell = previous[cell]
+	result.push_front(start)
+	return result
+
+
+## Finds one shortest route to a walkable four-direction neighbor of `source`.
+static func route_to_source_neighbor(grid: Array, start: Vector2i, source: Vector2i) -> Array[Vector2i]:
+	if not _inside(grid, start):
+		return []
+	var distances := {start: 0}
+	var previous: Dictionary = {start: start}
+	var queue: Array[Vector2i] = [start]
+	var head := 0
+	while head < queue.size():
+		var current := queue[head]
+		head += 1
+		for neighbor in _neighbors(current):
+			if not _inside(grid, neighbor) or distances.has(neighbor):
+				continue
+			if grid[neighbor.y][neighbor.x] != null:
+				continue
+			distances[neighbor] = int(distances[current]) + 1
+			previous[neighbor] = current
+			queue.append(neighbor)
+	var goal := Vector2i(-1, -1)
+	for neighbor in _neighbors(source):
+		if not distances.has(neighbor):
+			continue
+		if goal.x < 0 or int(distances[neighbor]) < int(distances[goal]) or (
+			int(distances[neighbor]) == int(distances[goal]) and (neighbor.y < goal.y or (neighbor.y == goal.y and neighbor.x < goal.x))
+		):
+			goal = neighbor
+	if goal.x < 0:
+		return []
+	var result: Array[Vector2i] = []
+	var cell := goal
+	while cell != start:
+		result.push_front(cell)
+		cell = previous[cell]
+	result.push_front(start)
+	return result
+
+
 static func _source_precedes(a: Dictionary, b: Dictionary) -> bool:
 	if a["distance"] != b["distance"]:
 		return a["distance"] < b["distance"]
