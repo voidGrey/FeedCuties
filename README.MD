@@ -4,7 +4,7 @@ FeedCuties, Android için geliştirilen dikey ekranlı bir mobil bulmaca oyunu p
 
 ## Proje durumu
 
-Ana sahnede sabit bölümün başlangıç düzeni gösteriliyor. Kutulara dokunarak veya fareyle tıklayarak ilk kutuyu boş slota taşıyabilirsiniz; slotta kutunun rengi, adı ve kalan kişi sayısı görünür. Sütun seçimi, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Bölüm üretim aracı, ekonomi ve jokerler geliştirme planında.
+Ana sahnede sabit bölümün başlangıç düzeni gösteriliyor. Kutulara dokunarak veya fareyle tıklayarak kutuyu slota alabilir, taşıyıcıların kaynaklara ilerleyip yüklerini çukura götürmesini izleyebilirsiniz. Kaynağa ulaşınca kaynak kaybolur; teslimat tamamlanınca slot açılır. Sütun seçimi, hareket, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Bölüm üretim aracı, ekonomi ve jokerler geliştirme planında.
 
 ## Gereksinimler
 

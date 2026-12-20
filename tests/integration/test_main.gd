@@ -126,3 +126,43 @@ func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> 
 	main._input(touch)
 	assert_eq(main.session.boxes.slots[0]["color"], "red")
 	assert_eq(main.session.boxes.columns[1].size(), 1)
+
+
+func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	assert_true(main.session.select_column(0))
+	main._advance_carriers(0.0)
+	assert_eq(main.session.grid[0][2]["color"], "red")
+	for _step in range(20):
+		if main.session.grid[0][2] == null:
+			break
+		main._advance_carriers(0.05)
+	assert_null(main.session.grid[0][2])
+	assert_true(main.session.carriers[0]["loaded"])
+	main._advance_carriers(5.0)
+	assert_true(main.session.carriers.is_empty())
+	assert_null(main.session.boxes.slots[0])
+	assert_true(main.session.select_column(1))
+	assert_eq(main.session.carriers.size(), 1)
+	var blue_id: int = main.session.carriers[0]["id"]
+	assert_eq(main.session.grid[0][3]["color"], "blue")
+	main._advance_carriers(0.0)
+	assert_eq(main.session.grid[0][3]["color"], "blue")
+	assert_eq(main.session.outcome, LevelOutcome.Result.CONTINUE)
+	main._advance_carriers(5.0)
+	assert_true(main.session.carriers.is_empty())
+	assert_eq(main.session.outcome, LevelOutcome.Result.WIN)
+	main._advance_carriers(2.0)
+	assert_false(main._carrier_motion.has(blue_id))
+
+
+func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	assert_true(main.session.select_column(1))
+	main._advance_carriers(1.0)
+	assert_true(main.session.carriers.is_empty())
+	assert_true(main._carrier_motion.is_empty())
