@@ -52,3 +52,8 @@ Böylece sahne kaynağın erişilebilir komşusunda toplar ve boşalan hücreden
 
 Sahne seçimleri sütun indeksiyle iletir, taşıyıcının başlangıcını slot indeksinden bulur.
 Aynı renkteki kutuların sayaçları böylece birbirinden bağımsız kalır.
+
+## Bölüm verileri ve oturum bağımsızlığı
+
+LevelData her bölüm için aynı LevelSession kurucusuna ızgaranın ve kutuların bağımsız kopyalarını verir.
+Böylece bir teslimat sonraki oyunun kaynaklarını veya sayaçlarını değiştirmez.

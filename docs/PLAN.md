@@ -2,13 +2,11 @@
 
 [Tamamlanan görevler](COMPLETED.md) geçmiş kartların tam metinlerini ve inceleme kayıtlarını içerir.
 
-**Sıradaki oturum** — `$astra 018'i Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 018'i uygula`.
+**Sıradaki oturum** — Android cihazda sabit bölümü ve çok satırlı bölümü doğrula.
 
 [Mobil yerleşim ve görsel referans](references/README.md) dikey oyun ekranının alanlarını ve ölçekleme kurallarını tanımlar.
 
-| Sıra | Çıktı | Durum | PR |
-|---|---|---|---|
-| [018](tasks/018.md) | Çok satırlı örnek bölümü oynanabilir hale getir | Hazır | — |
+Aktif kart yok. 014–018 tamamlandı.
 
 Açık işleri [GitHub PR listesinden](https://github.com/voidGrey/FeedCuties/pulls) izle. Bir kartın önkoşulları main'e birleşince uygulamaya başla.
 
