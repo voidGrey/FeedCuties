@@ -9,7 +9,9 @@ Kökteki AGENTS.md kurallarını uygula. Her oturumda tek kart üzerinde çalı�
 
 ## Alt ajan olarak çalışırken
 
-Astra’nın verdiği kart, dal ve yetki sınırlarıyla çalış. Başka ajan başlatma. Aynı çalışma ağacı paylaşıldığı için dalı doğrula. Salt doğrulama istendiğinde commit, push veya PR değişikliği yapma. Uygulamada düzeltmeler tamamlanmışsa testleri yeniden çalıştır, ilgili PR’ı güncelle ve taslaksa incelemeye hazır hale getir. Eksik test veya engel varsa taslağı koru. Birleştirmeyi ve bağımsız incelemeyi Astra’ya bırak.
+Astra’nın verdiği çalışma ağacında proje kökünü ve dalı doğrula. Tüm komutları ve testleri burada çalıştır. Hazır dalı yeniden oluşturma. Başka çalışma ağacına yazma veya ajan başlatma. Başka kartın dosyalarını değiştirmek gerekirse dur ve Astra’ya bildir.
+
+Salt doğrulama istendiğinde commit, push veya PR değişikliği yapma. Uygulamada düzeltmeler tamamlanmışsa testleri yeniden çalıştır, ilgili PR’ı güncelle ve taslaksa incelemeye hazır hale getir. Eksik test veya engel varsa taslağı koru. Birleştirmeyi ve bağımsız incelemeyi Astra’ya bırak.
 
 Astra’ya PR, tam commit kimliği, test komutu, çıkış kodu, test sayısı, risk ve varsa engeli kısa özetle. Tam dosyaları veya günlükleri aktarma.
 
@@ -17,7 +19,7 @@ Astra’ya PR, tam commit kimliği, test komutu, çıkış kodu, test sayısı, 
 
 - Kart verilmişse `docs/tasks/NNN.md` ve ilgili plan satırını oku. “Sıradaki” denmişse güncel main planındaki hazır kartı seç. GitHub’da [NNN] başlığını ve luna/NNN- dalını kontrol et.
 - Açık PR varsa aynı dalın güncel sürümünden devam et. PR numarası verilmişse kartı PR başlığından ve dalından doğrula. Astra’nın son yorumunu ve çözülmemiş bulguları oku. Kabul edilmiş ve birleşmeyi bekleyen bir işi tekrar açma.
-- Yeni işte önceki bağımlılığın main’e birleştiğini doğrula. `git switch --no-track -c luna/NNN-kisa-ad origin/main` ile dal aç. Aynı görev için yerel veya uzak çalışma varsa önce kontrol et.
+- Yeni işte kartın tüm bağımlılıklarının main’e birleştiğini doğrula. Aynı görev için yerel veya uzak çalışma varsa önce kontrol et. Dal henüz yoksa `git switch --no-track -c luna/NNN-kisa-ad origin/main` ile dal aç.
 
 ## Uygula ve teslim et
 
