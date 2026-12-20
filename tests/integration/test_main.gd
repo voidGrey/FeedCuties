@@ -424,6 +424,28 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 	assert_eq(main.session.boxes.slots[1]["remaining"], 3)
 
 
+func test_delivery_decrements_only_the_matching_same_color_slot() -> void:
+	var main: Control = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	main.session = SessionModel.new(
+		[[null]], Vector2i(0, 0),
+		[[{"color": "red", "remaining": 2}], [{"color": "red", "remaining": 5}]],
+		2, [Vector2i(0, 0), Vector2i(0, 0)], 2
+	)
+	main._layout(Vector2(360, 640))
+	assert_true(main.session.select_column(0))
+	assert_true(main.session.select_column(1))
+	var delivered_slot := 0
+	main.session.carriers.append({"id": 900, "slot": delivered_slot, "loaded": true})
+	assert_true(main.session.deliver_to_pit(900))
+	var other_slot := 1 - delivered_slot
+	assert_eq(main.session.boxes.slots[delivered_slot]["remaining"], 1)
+	assert_eq(main.session.boxes.slots[other_slot]["remaining"], 5)
+	assert_eq(main._slot_presentation(delivered_slot)["remaining"], 1)
+	assert_eq(main._slot_presentation(other_slot)["remaining"], 5)
+
+
 func _click_box(main: Control, column_index: int) -> void:
 	var region_name := "boxes"
 	var event := InputEventMouseButton.new()

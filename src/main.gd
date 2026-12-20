@@ -321,11 +321,12 @@ func _draw_box(rect: Rect2, column_index: int, box_index: int = 0) -> void:
 	var color: Color = _presentation_color(presentation["color"])
 	var faded := box_index > 0
 	draw_rect(rect, color.darkened(0.45) if faded else color)
-	draw_circle(Vector2(rect.position.x + rect.size.x * 0.28, rect.get_center().y), 13.0, Color.WHITE)
+	var badge_center := Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.34)
+	draw_circle(badge_center, 12.0, Color.WHITE)
 	var count_color := color.darkened(0.2) if faded else color
-	_draw_text(Vector2(rect.position.x + rect.size.x * 0.28, rect.get_center().y + 5.0), str(presentation["remaining"]), 13, count_color, HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(badge_center.x, badge_center.y + 4.0), str(presentation["remaining"]), 12, count_color, HORIZONTAL_ALIGNMENT_CENTER)
 	var name_color := Color(1, 1, 1, 0.66) if faded else Color.WHITE
-	_draw_text(Vector2(rect.position.x + rect.size.x * 0.56, rect.get_center().y + 4.0), presentation["label"], 9, name_color, HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.84), presentation["label"], 9, name_color, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
