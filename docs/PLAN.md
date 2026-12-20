@@ -2,14 +2,13 @@
 
 [Tamamlanan görevler](COMPLETED.md) geçmiş kartların tam metinlerini ve inceleme kayıtlarını içerir.
 
-**Sıradaki oturum** — `$astra 014'i Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 014'i uygula`.
+**Sıradaki oturum** — `$astra 016'i Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 016'i uygula`.
 
 [Mobil yerleşim ve görsel referans](references/README.md) dikey oyun ekranının alanlarını ve ölçekleme kurallarını tanımlar.
 
 | Sıra | Çıktı | Durum | PR |
 |---|---|---|---|
-| [014](tasks/014.md) | Sabit bölümün sonucunu göster | Hazır | — |
-| [016](tasks/016.md) | Çok satırlı tahtada taşıyıcıları yürüt | 014 bekleniyor | — |
+| [016](tasks/016.md) | Çok satırlı tahtada taşıyıcıları yürüt | Hazır | — |
 | [017](tasks/017.md) | Birden fazla slot ve kutu sütununu göster | 016 bekleniyor | — |
 | [018](tasks/018.md) | Çok satırlı örnek bölümü oynanabilir hale getir | 017 bekleniyor | — |
 

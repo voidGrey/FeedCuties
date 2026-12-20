@@ -37,3 +37,8 @@ Sahne varışları taşıyıcı kimliğiyle LevelSession’a bildirir. Böylece 
 ## Dikey yerleşim ve hareket
 Tahta, slot ve kutular aynı yerleşimden çizilir. Hareketin uçları hücre veya slot üzerinden belirlenir.
 Ekran boyutu değiştiğinde ilerleme oranı korunur, böylece taşıyıcı hedefinden kopmaz.
+
+## Bölüm sonucu görünümü
+
+Sahne yalnızca LevelSession.outcome değerini okur ve sonuçtan sonra kutu girdisini durdurur.
+Böylece kazanma ve kilitlenme kuralları tek yerde kalır.
