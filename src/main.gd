@@ -95,8 +95,10 @@ func _board_cell_center(coordinate: Vector2i) -> Vector2:
 func _board_cell_rect(column_index: int) -> Rect2:
 	var board: Rect2 = display_regions["board"]
 	var columns: int = session.grid[0].size()
-	var cell_width := board.size.x / maxf(float(columns), 1.0)
-	return Rect2(board.position.x + cell_width * column_index + 5.0, board.position.y + 13.0, cell_width - 10.0, board.size.y - 26.0)
+	var cell_size: float = minf((board.size.x - 10.0) / maxf(float(columns), 1.0), board.size.y - 20.0)
+	var row_width := cell_size * columns
+	var left := board.position.x + (board.size.x - row_width) * 0.5
+	return Rect2(left + cell_size * column_index, board.position.y + (board.size.y - cell_size) * 0.5, cell_size, cell_size)
 
 
 func _input(event: InputEvent) -> void:
@@ -120,18 +122,24 @@ func _layout(view_size: Vector2) -> void:
 	var margin := clampf(view_size.x * 0.075, 20.0, 30.0)
 	var width := view_size.x - margin * 2.0
 	var compact := view_size.y < 700.0
-	var header_height := 94.0 if compact else 118.0
-	var board_y := header_height + 24.0
-	var board_h := minf(view_size.y * 0.37, 248.0)
-	var slots_y := board_y + board_h + 18.0
-	var slot_h := 66.0
-	var boxes_y := slots_y + slot_h + 24.0
-	var box_h := minf(106.0, maxf(82.0, view_size.y - boxes_y - 36.0))
+	var header_height := 80.0 if compact else 94.0
+	var board_y := header_height + 12.0
+	var cell_size := minf(width / maxf(float(session.grid[0].size()), 1.0) - 4.0, 84.0 if compact else 96.0)
+	var board_h := cell_size + 20.0
+	var transition_y := board_y + board_h + 8.0
+	var transition_h := 28.0
+	var slots_y := transition_y + transition_h + 8.0
+	var slot_h := 62.0
+	var boxes_y := slots_y + slot_h + 14.0
+	var bottom_h := 40.0
+	var box_h := minf(104.0 if compact else 116.0, maxf(78.0, view_size.y - boxes_y - bottom_h - 20.0))
 	display_regions = {
 		"board": Rect2(margin, board_y, width, board_h),
+		"transition": Rect2(margin, transition_y, width, transition_h),
 		"slot": Rect2(margin, slots_y, width, slot_h),
 		"red_box": Rect2(margin + width * 0.16, boxes_y, width * 0.28, box_h),
 		"blue_box": Rect2(margin + width * 0.56, boxes_y, width * 0.28, box_h),
+		"bottom_strip": Rect2(margin, view_size.y - bottom_h, width, bottom_h),
 	}
 
 
@@ -139,6 +147,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	_draw_header()
 	_draw_board(display_regions.get("board", Rect2()))
+	_draw_transition()
 	_draw_slot(display_regions.get("slot", Rect2()))
 	_draw_box(display_regions.get("red_box", Rect2()), 0)
 	_draw_box(display_regions.get("blue_box", Rect2()), 1)
@@ -177,6 +186,11 @@ func _draw_board(rect: Rect2) -> void:
 			var source_color: Color = RED if cell_value.get("color") == "red" else BLUE
 			draw_circle(Vector2(cell.get_center().x, cell.position.y + cell.size.y * 0.38), minf(cell.size.x, cell.size.y) * 0.14, source_color)
 		_draw_text(Vector2(cell.get_center().x, cell.end.y - 14.0), label, 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _draw_transition() -> void:
+	var rect: Rect2 = display_regions["transition"]
+	_draw_text(Vector2(rect.position.x, rect.position.y + 18.0), "KUTUDAN ÇUKURA TAŞIYICI YOLU", 10, MUTED)
 
 
 func _draw_carriers() -> void:
