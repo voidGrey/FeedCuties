@@ -9,6 +9,21 @@ Godot 4.7, GDScript, Android, dikey ekran. Belgeleri Türkçe yaz. Komutları pr
 - [Plan](docs/PLAN.md) sırayı, [kartlar](docs/tasks/) kapsamı, GitHub PR’ları açık işleri ve son incelemeyi gösterir. `002` kart numarasıdır, `#2` PR numarasıdır. Planın güncel sürümünü origin/main üzerinden kontrol et.
 - Gerektikçe [MAP.md](MAP.md), [decisions.md](decisions.md) ve [GDD](docs/GDD.md) içinden yalnızca ilgili bölümleri oku. Önceki sohbet geçmişine ihtiyaç duyulmamalı.
 
+## Mühendislik ilkeleri
+
+- Kartı tasarlamadan ve kod yazmadan önce [MAP.md](MAP.md) üzerinden ilgili sistemi bul. Mevcut kodu, testleri ve ilgili [teknik kararları](decisions.md) oku. Davranışı zaten sağlayan kodu kullan. Değişiklik gerekiyorsa mevcut sorumlu bileşeni ve proje kalıplarını tercih et.
+- Her sınıf ve dosyanın tek, açık bir sorumluluğu olsun. Bağımsız değişen işler birikiyorsa ayır. Bağımlılıkları az ve tek yönlü tut. Bir sistemin iç yapısı değiştiğinde diğerleri aynı sözleşmeyle çalışabilsin.
+- Sistemler birbirinin iç durumuna veya sahne düzenine bağlanmasın. İletişimde ihtiyaca göre açık bir metot arayüzü, sinyal veya `Resource` kullan. Örneğin sahne seçimleri `LevelSession` üzerinden iletir. Oyun kuralları sahne ağacına bağımlı olmaz.
+- Bölüm ve içerik verisini oyun kurallarından ayır. Aynı kurallarla yeni içerik eklemek için yalnızca veri değişmeli. Uygun yerde `Resource` veya yapılandırma dosyası kullan.
+- Kök nedeni gider. Geçici çözüm zorunluysa `TODO` yorumunda nedenini ve hangi koşulda kaldırılacağını belirt. Bugünkü ihtiyacı karşılayan en basit yapıyı seç. Varsayımsal ihtiyaçlar için katman veya genişletme noktası ekleme.
+
+## Planlama ve tamamlanma
+
+1. Etkilenen dosyaları, değişecek arayüzleri ve riskleri belirle. Birden çok sistemin sorumluluğunu değiştiren veya geri dönüşü zor büyük işlerde uygulamadan önce planı kullanıcıya sun ve onayını bekle. Onaylanmış kapsam için tekrar onay isteme.
+2. Küçük adımlarla uygula. [Headless doğrulamayı](#headless-doğrulama) çalıştır, çıktıyı oku ve hataları gider. Kendi diff’ini gereksiz bağımlılık, yinelenen kod ve mevcut kalıplardan sapma açısından incele.
+3. Luna değişen davranışla ilgili modül README’sini veya yorumları günceller. Görevle geçersiz kalan kodu ve belge satırlarını kaldırır. Astra kabulde [MAP.md](MAP.md) satırlarını günceller ve kalıcı tasarım kararlarını gerekçesiyle 2–3 satırda [decisions.md](decisions.md) içine kaydeder.
+4. Kart ancak kabul ölçütleri karşılandığında, testler ve headless doğrulama geçtiğinde, ilgili belgeler güncel olduğunda tamamlanır.
+
 ## Tek sohbetten çalışma
 
 `$astra 003'ü Luna'ya yaptır ve incele` komutunda Astra işi [alt ajan akışıyla](.agents/skills/astra/SKILL.md) yürütür. Kullanıcı yalnızca inceleme istiyorsa Astra doğrudan inceler. `$luna` ayrı sohbette de kullanılabilir. Alt ajan görevlendirmesi ve model seçimi kullanıcının talebiyle sınırlıdır.

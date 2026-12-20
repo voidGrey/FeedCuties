@@ -23,8 +23,8 @@ Astra’ya PR, tam commit kimliği, test komutu, çıkış kodu, test sayısı, 
 
 ## Uygula ve teslim et
 
-1. Yalnız kartın referanslarını, ilgili kodu ve testleri oku. GDD ile çelişki veya kapsamı aşan ihtiyaç varsa Astra’ya bildir. Plan, harita ve karar kayıtlarını inceleme aşamasına bırak.
-2. Kartı uygula. Düzeltmelerde mümkünse hatayı gösteren bir regresyon testi ekle. Headless testleri çalıştır. Yeni dosyalar dahil commit kapsamını `git diff --cached` ile kontrol et.
+1. [Mühendislik ilkelerine](../../../AGENTS.md#mühendislik-ilkeleri) göre MAP.md üzerinden ilgili sistemi bul. Kartı, ilgili kararları, kodu ve testleri oku. Kartın tasarımını mevcut yapıyla karşılaştır. Etkilenen dosyaları, arayüzleri ve riskleri belirle. GDD çelişkisini veya kapsam aşımını Astra’ya bildir. [Büyük işlerde plan onayını](../../../AGENTS.md#planlama-ve-tamamlanma) doğrula.
+2. Kartı küçük adımlarla uygula. Normal ve sınır durumlarını sına. Düzeltmelerde mümkünse hatayı gösteren bir regresyon testi ekle. İlgili README veya yorumları güncelle. Headless test çıktısını incele ve hataları gider. Yeni dosyalar dahil `git diff --cached` ile kapsamı, bağımlılıkları, kod tekrarını ve proje kalıplarını kontrol et. Plan, harita ve karar kayıtlarını Astra’ya bırak.
 3. Kart numarasıyla commit et ve görev dalını origin’e gönder. Yeni iş için main hedefli `[NNN] Kısa hedef` başlığıyla tek PR aç. .github/pull_request_template.md içindeki kart bağlantısını ve test kanıtını doldur. Testler geçmediyse yeni PR taslak kalır.
 4. Düzeltmede aynı dala yeni commit gönder. PR yorumunda her bulgu için değişikliği ve test sonucunu bildir. Yayımlama sırasında kesinti olursa tekrar denemeden önce uzaktaki commit ve PR durumunu doğrula.
 5. PR bağlantısını, commit’i, test özetini ve sonraki mesajı ver. Örnek mesaj `$astra 002'yi incele`. Gerçek kart numarasını kullan. Sonraki karta geçme.
