@@ -264,6 +264,32 @@ func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
 	assert_true(main.session.carriers.is_empty())
 	assert_eq(main.session.boxes.slots[0]["color"], "blue")
 	assert_eq(main.session.outcome, LevelOutcome.Result.LOSS)
+	assert_eq(main._outcome_message(), "Kilitlendin")
+	var locked_boxes: Array = main.session.boxes.columns.duplicate(true)
+	var locked_slot: Dictionary = main.session.boxes.slots[0].duplicate(true)
+	_click_box(main, 0)
+	assert_eq(main._outcome_message(), "Kilitlendin")
+	assert_eq(main.session.boxes.columns, locked_boxes)
+	assert_eq(main.session.boxes.slots[0], locked_slot)
+
+
+func test_outcome_message_is_hidden_until_delivery_and_fits_both_portrait_sizes() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	assert_eq(main._outcome_message(), "")
+	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
+		main.size = viewport_size
+		await get_tree().process_frame
+		assert_true(main.display_regions["board"].has_point(Vector2(main.size.x * 0.5, main.display_regions["board"].position.y + 32.0)))
+	_click_box(main, 0)
+	main._advance_carriers(0.0)
+	main._advance_carriers(5.0)
+	assert_eq(main._outcome_message(), "")
+	_click_box(main, 1)
+	main._advance_carriers(0.0)
+	main._advance_carriers(5.0)
+	assert_eq(main._outcome_message(), "Kazandın")
 
 
 func _click_box(main: Control, column_index: int) -> void:
