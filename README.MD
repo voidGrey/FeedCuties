@@ -43,3 +43,5 @@ pwsh -NoProfile -File tools/test.ps1 -Import -Godot 'C:\Godot\Godot.exe'
 - [Tamamlanan görevler](docs/COMPLETED.md)
 - [Godot proje ayarları](project.godot)
 - [Test çalıştırıcısı](tools/test.ps1)
+
+Kutular bölümlerdeki sütun ve slot dizilerine göre yerleşir. Sütunlarda üst kutu ve soluk arka katmanlar görünür; seçim her zaman yalnız üst kutuyu alır. Taşıyıcı başlangıçları kendi slotuna bağlıdır, böylece farklı boyuttaki ekranlarda hareket yeniden yerleşirken doğru slotu izler.

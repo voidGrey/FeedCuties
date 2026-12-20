@@ -5,8 +5,7 @@ const GridPathsModel = preload("res://src/core/grid_paths.gd")
 const INK := Color("#252336")
 const MUTED := Color("#817e91")
 const PAPER := Color("#f7f3ec")
-const RED := Color("#ef625f")
-const BLUE := Color("#5289dc")
+const BOX_COLORS := {"red": Color("#ef625f"), "blue": Color("#5289dc")}
 const GOLD := Color("#f2bb55")
 
 var session: LevelSession
@@ -49,7 +48,7 @@ func _advance_carriers(delta: float) -> void:
 		var exit_cell: Vector2i = session.exits[int(carrier["slot"])]
 		var source: Vector2i = carrier["source"]
 		var route: Array[Vector2i] = GridPathsModel.route_to_source_neighbor(session.grid, exit_cell, source)
-		var slot_rect: Rect2 = display_regions["slot"]
+		var slot_rect: Rect2 = display_regions["slots"][int(carrier["slot"])]
 		_carrier_motion[carrier_id] = {
 			"position": slot_rect.get_center(),
 			"segment_start": slot_rect.get_center(),
@@ -59,6 +58,7 @@ func _advance_carriers(delta: float) -> void:
 			"end_cell": exit_cell,
 			"source_cell": source,
 			"progress": 0.0,
+			"slot": int(carrier["slot"]),
 			"color": session.boxes.slots[int(carrier["slot"])]["color"],
 			"loaded": false,
 			"route": route,
@@ -133,7 +133,7 @@ func _board_cell_center(coordinate: Vector2i) -> Vector2:
 
 func _reposition_carriers() -> void:
 	for motion in _carrier_motion.values():
-		var start: Vector2 = display_regions["slot"].get_center() if motion["from_anchor"] == "slot" else _board_cell_center(motion["from_cell"])
+		var start: Vector2 = display_regions["slots"][int(motion["slot"])].get_center() if motion["from_anchor"] == "slot" else _board_cell_center(motion["from_cell"])
 		var target := _board_cell_center(motion["end_cell"])
 		motion["segment_start"] = start
 		motion["target"] = target
@@ -164,8 +164,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	for column_index in range(session.boxes.columns.size()):
-		var region_name := "red_box" if column_index == 0 else "blue_box"
-		var rect: Rect2 = display_regions.get(region_name, Rect2())
+		var rect: Rect2 = display_regions["boxes"][column_index]
 		if rect.has_point(position) and session.select_column(column_index):
 			queue_redraw()
 			return
@@ -185,12 +184,21 @@ func _layout(view_size: Vector2) -> void:
 	var slots_y := boxes_y - 14.0 - slot_h
 	var board_h := maxf(72.0, slots_y - board_y - transition_h - 16.0)
 	var transition_y := board_y + board_h + 8.0
+	var slot_rects: Array[Rect2] = []
+	var slot_gap := 8.0
+	var slot_width := (width - slot_gap * maxi(session.boxes.slots.size() - 1, 0)) / maxf(float(session.boxes.slots.size()), 1.0)
+	for slot_index in range(session.boxes.slots.size()):
+		slot_rects.append(Rect2(margin + slot_index * (slot_width + slot_gap), slots_y, slot_width, slot_h))
+	var box_rects: Array[Rect2] = []
+	var box_gap := 10.0
+	var box_width := (width - box_gap * maxi(session.boxes.columns.size() - 1, 0)) / maxf(float(session.boxes.columns.size()), 1.0)
+	for column_index in range(session.boxes.columns.size()):
+		box_rects.append(Rect2(margin + column_index * (box_width + box_gap), boxes_y, box_width, box_h))
 	display_regions = {
 		"board": Rect2(margin, board_y, width, board_h),
 		"transition": Rect2(margin, transition_y, width, transition_h),
-		"slot": Rect2(margin, slots_y, width, slot_h),
-		"red_box": Rect2(margin + width * 0.16, boxes_y, width * 0.28, box_h),
-		"blue_box": Rect2(margin + width * 0.56, boxes_y, width * 0.28, box_h),
+		"slots": slot_rects,
+		"boxes": box_rects,
 		"bottom_strip": Rect2(margin, view_size.y - bottom_h, width, bottom_h),
 	}
 
@@ -199,9 +207,10 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	_draw_header()
 	_draw_board(display_regions.get("board", Rect2()))
-	_draw_slot(display_regions.get("slot", Rect2()))
-	_draw_box(display_regions.get("red_box", Rect2()), 0)
-	_draw_box(display_regions.get("blue_box", Rect2()), 1)
+	for slot_index in range(session.boxes.slots.size()):
+		_draw_slot(display_regions["slots"][slot_index], slot_index)
+	for column_index in range(session.boxes.columns.size()):
+		_draw_box(display_regions["boxes"][column_index], column_index)
 	_draw_carriers()
 	_draw_outcome()
 
@@ -257,13 +266,13 @@ func _draw_board(rect: Rect2) -> void:
 			draw_rect(cell, color)
 			var label := "ÇUKUR" if coordinate == session.pit else "ÇIKIŞ" if session.exits.has(coordinate) else "BOŞ"
 			if cell_value is Dictionary:
-				label = "KIRMIZI" if cell_value.get("color") == "red" else "MAVİ"
+				label = _color_label(str(cell_value.get("color", "")))
 			elif cell_value != null:
 				label = "ENGEL"
 			if coordinate == session.pit:
 				draw_circle(cell.get_center(), minf(cell.size.x, cell.size.y) * 0.17, Color("#625544"))
 			elif cell_value is Dictionary:
-				var source_color: Color = RED if cell_value.get("color") == "red" else BLUE
+				var source_color: Color = _presentation_color(str(cell_value.get("color", "")))
 				draw_circle(Vector2(cell.get_center().x, cell.position.y + cell.size.y * 0.38), minf(cell.size.x, cell.size.y) * 0.14, source_color)
 			_draw_text(Vector2(cell.get_center().x, cell.end.y - 14.0), label, 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -277,16 +286,18 @@ func _draw_carriers() -> void:
 			draw_circle(motion["position"], cell_size * 0.045, GOLD)
 
 
-func _draw_slot(rect: Rect2) -> void:
-	_draw_text(Vector2(rect.position.x, rect.position.y + 13.0), "BEKLEME YUVASI", 10, MUTED)
+func _draw_slot(rect: Rect2, slot_index: int) -> void:
+	_draw_text(Vector2(rect.position.x, rect.position.y + 13.0), "SLOT %d" % (slot_index + 1), 10, MUTED)
 	var slot_rect := Rect2(rect.position.x, rect.position.y + 20.0, rect.size.x, rect.size.y - 20.0)
 	draw_rect(slot_rect, Color("#fffdfa"))
 	draw_rect(slot_rect, Color("#ded7ce"), false, 1.5)
-	var slot_presentation: Dictionary = _slot_presentation()
+	var slot_presentation: Dictionary = _slot_presentation(slot_index)
 	if slot_presentation["occupied"]:
 		var color: Color = _presentation_color(slot_presentation["color"])
 		draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 7.0, color)
-		_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "%s · %d kişi" % [slot_presentation["label"], slot_presentation["remaining"]], 12, INK)
+		var slot_text := "%s · %d kişi" % [slot_presentation["label"], slot_presentation["remaining"]]
+		var slot_font_size := clampi(int((slot_rect.size.x - 40.0) / 6.0), 8, 12)
+		_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), slot_text, slot_font_size, INK)
 	else:
 		draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 4.0, GOLD)
 		_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "Boş slot", 12, INK)
@@ -298,6 +309,9 @@ func _draw_box(rect: Rect2, column_index: int) -> void:
 		draw_rect(rect, Color("#e9e2d8"))
 		return
 	var color: Color = _presentation_color(presentation["color"])
+	for layer in range(1, session.boxes.columns[column_index].size()):
+		var stack_rect := Rect2(rect.position + Vector2(0.0, -minf(layer * 4.0, 16.0)), rect.size)
+		draw_rect(stack_rect, color.darkened(0.25 + minf(layer * 0.05, 0.2)))
 	draw_rect(rect, color)
 	draw_circle(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36), 17.0, Color.WHITE)
 	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36 + 5.0), str(presentation["remaining"]), 14, color, HORIZONTAL_ALIGNMENT_CENTER)
@@ -312,26 +326,27 @@ func _box_presentation(column_index: int) -> Dictionary:
 	var color: String = box.get("color", "red")
 	return {
 		"color": color,
-		"label": "KIRMIZI" if color == "red" else "MAVİ",
+		"label": _color_label(color),
 		"remaining": int(box.get("remaining", 0)),
 	}
 
 
-func _slot_presentation() -> Dictionary:
-	for box in session.boxes.slots:
-		if box is Dictionary:
-			var color: String = box.get("color", "red")
-			return {
-				"occupied": true,
-				"color": color,
-				"label": "KIRMIZI" if color == "red" else "MAVİ",
-				"remaining": int(box.get("remaining", 0)),
-			}
+func _slot_presentation(slot_index: int = 0) -> Dictionary:
+	if slot_index < 0 or slot_index >= session.boxes.slots.size():
+		return {"occupied": false, "color": "", "label": "", "remaining": 0}
+	var box: Variant = session.boxes.slots[slot_index]
+	if box is Dictionary:
+		var color := str(box.get("color", ""))
+		return {"occupied": true, "color": color, "label": _color_label(color), "remaining": int(box.get("remaining", 0))}
 	return {"occupied": false, "color": "", "label": "", "remaining": 0}
 
 
 func _presentation_color(color: String) -> Color:
-	return RED if color == "red" else BLUE
+	return BOX_COLORS.get(color, MUTED)
+
+
+func _color_label(color: String) -> String:
+	return {"red": "KIRMIZI", "blue": "MAVİ"}.get(color, color.to_upper())
 
 
 func _draw_text(position: Vector2, value: String, font_size: int, color: Color, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
