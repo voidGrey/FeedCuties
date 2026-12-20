@@ -1,6 +1,7 @@
 extends Control
 
 const LevelSessionModel = preload("res://src/core/level_session.gd")
+const GridPathsModel = preload("res://src/core/grid_paths.gd")
 const INK := Color("#252336")
 const MUTED := Color("#817e91")
 const PAPER := Color("#f7f3ec")
@@ -47,7 +48,7 @@ func _advance_carriers(delta: float) -> void:
 			continue
 		var exit_cell: Vector2i = session.exits[int(carrier["slot"])]
 		var source: Vector2i = carrier["source"]
-		var neighbor := source - Vector2i(signi(source.x - exit_cell.x), signi(source.y - exit_cell.y))
+		var route: Array[Vector2i] = GridPathsModel.route_to_source_neighbor(session.grid, exit_cell, source)
 		var slot_rect: Rect2 = display_regions["slot"]
 		_carrier_motion[carrier_id] = {
 			"position": slot_rect.get_center(),
@@ -56,41 +57,49 @@ func _advance_carriers(delta: float) -> void:
 			"stage": "exit",
 			"from_anchor": "slot",
 			"end_cell": exit_cell,
-			"source_cell": neighbor,
+			"source_cell": source,
 			"progress": 0.0,
 			"color": session.boxes.slots[int(carrier["slot"])]["color"],
 			"loaded": false,
+			"route": route,
+			"route_index": 0,
 		}
 
 	for carrier_id in _carrier_motion.keys():
 		var motion: Dictionary = _carrier_motion[carrier_id]
 		var remaining := maxf(delta, 0.0)
 		while _carrier_motion.has(carrier_id):
+			if motion["stage"] == "blocked":
+				break
 			var position: Vector2 = motion["position"]
 			var target: Vector2 = motion["target"]
 			var distance := position.distance_to(target)
 			if distance <= 0.001:
 				if not motion["loaded"]:
 					if motion["stage"] == "exit":
-						motion["from_anchor"] = "cell"
-						motion["from_cell"] = motion["end_cell"]
-						motion["end_cell"] = motion["source_cell"]
-						motion["segment_start"] = position
-						motion["target"] = _board_cell_center(motion["end_cell"])
-						motion["stage"] = "source"
-						motion["progress"] = 0.0
+						motion["route_index"] = 1
+						var next_cell: Vector2i = motion["route"][1] if motion["route"].size() > 1 else motion["end_cell"]
+						_set_motion_destination(motion, next_cell, "source")
+					elif motion["route_index"] < motion["route"].size() - 1:
+						motion["route_index"] += 1
+						_set_motion_destination(motion, motion["route"][motion["route_index"]])
 					elif session.collect_source(carrier_id):
 						motion["loaded"] = true
-						motion["from_anchor"] = "cell"
-						motion["from_cell"] = motion["end_cell"]
-						motion["end_cell"] = session.pit
-						motion["segment_start"] = position
-						motion["stage"] = "pit"
-						motion["target"] = _board_cell_center(motion["end_cell"])
-						motion["progress"] = 0.0
+						var source_cell: Vector2i = motion["source_cell"]
+						motion["route"] = GridPathsModel.route(session.grid, source_cell, session.pit, source_cell)
+						if motion["route"].size() < 2:
+							motion["stage"] = "blocked"
+							continue
+						_set_motion_destination(motion, source_cell, "source_cell")
 					else:
 						_carrier_motion.erase(carrier_id)
 						break
+				elif motion["stage"] == "source_cell":
+					motion["route_index"] = 1
+					_set_motion_destination(motion, motion["route"][1], "pit")
+				elif motion["route_index"] < motion["route"].size() - 1:
+					motion["route_index"] += 1
+					_set_motion_destination(motion, motion["route"][motion["route_index"]])
 				else:
 					session.deliver_to_pit(carrier_id)
 					_carrier_motion.erase(carrier_id)
@@ -107,8 +116,19 @@ func _advance_carriers(delta: float) -> void:
 		queue_redraw()
 
 
+func _set_motion_destination(motion: Dictionary, cell: Vector2i, stage: String = "") -> void:
+	motion["from_anchor"] = "cell"
+	motion["from_cell"] = motion["end_cell"]
+	motion["end_cell"] = cell
+	motion["segment_start"] = motion["position"]
+	motion["target"] = _board_cell_center(cell)
+	motion["progress"] = 0.0
+	if not stage.is_empty():
+		motion["stage"] = stage
+
+
 func _board_cell_center(coordinate: Vector2i) -> Vector2:
-	return _board_cell_rect(coordinate.x).get_center()
+	return _board_cell_rect(coordinate.x, coordinate.y).get_center()
 
 
 func _reposition_carriers() -> void:
@@ -120,13 +140,16 @@ func _reposition_carriers() -> void:
 		motion["position"] = start.lerp(target, float(motion["progress"]))
 
 
-func _board_cell_rect(column_index: int) -> Rect2:
+func _board_cell_rect(column_index: int, row_index: int = 0) -> Rect2:
 	var board: Rect2 = display_regions["board"]
-	var columns: int = session.grid[0].size()
-	var cell_size: float = minf((board.size.x - 10.0) / maxf(float(columns), 1.0), board.size.y - 20.0)
-	var row_width := cell_size * columns
-	var left := board.position.x + (board.size.x - row_width) * 0.5
-	return Rect2(left + cell_size * column_index, board.position.y + (board.size.y - cell_size) * 0.5, cell_size, cell_size)
+	var columns := 0
+	for row in session.grid:
+		columns = maxi(columns, row.size())
+	var rows := session.grid.size()
+	var cell_size: float = minf((board.size.x - 10.0) / maxf(float(columns), 1.0), (board.size.y - 10.0) / maxf(float(rows), 1.0))
+	var left := board.position.x + (board.size.x - cell_size * columns) * 0.5
+	var top := board.position.y + (board.size.y - cell_size * rows) * 0.5
+	return Rect2(left + cell_size * column_index, top + cell_size * row_index, cell_size, cell_size)
 
 
 func _input(event: InputEvent) -> void:
@@ -219,28 +242,30 @@ func _draw_header() -> void:
 
 func _draw_board(rect: Rect2) -> void:
 	draw_rect(rect, Color("#e9e2d8"))
-	var columns: int = session.grid[0].size()
-	for column_index in range(columns):
-		var cell := _board_cell_rect(column_index)
-		var coordinate := Vector2i(column_index, 0)
-		var cell_value: Variant = session.grid[0][column_index]
-		var color := Color("#f8f5f0")
-		if coordinate == session.pit:
-			color = Color("#e0b86a")
-		elif cell_value is Dictionary and cell_value.get("color") == "red":
-			color = Color("#f4cfcb")
-		elif cell_value is Dictionary and cell_value.get("color") == "blue":
-			color = Color("#cad9f0")
-		draw_rect(cell, color)
-		var label := "ÇUKUR" if coordinate == session.pit else "ÇIKIŞ" if session.exits.has(coordinate) else "BOŞ"
-		if cell_value is Dictionary:
-			label = "KIRMIZI" if cell_value.get("color") == "red" else "MAVİ"
-		if coordinate == session.pit:
-			draw_circle(cell.get_center(), minf(cell.size.x, cell.size.y) * 0.17, Color("#625544"))
-		elif cell_value is Dictionary:
-			var source_color: Color = RED if cell_value.get("color") == "red" else BLUE
-			draw_circle(Vector2(cell.get_center().x, cell.position.y + cell.size.y * 0.38), minf(cell.size.x, cell.size.y) * 0.14, source_color)
-		_draw_text(Vector2(cell.get_center().x, cell.end.y - 14.0), label, 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	for row_index in range(session.grid.size()):
+		for column_index in range(session.grid[row_index].size()):
+			var cell := _board_cell_rect(column_index, row_index)
+			var coordinate := Vector2i(column_index, row_index)
+			var cell_value: Variant = session.grid[row_index][column_index]
+			var color := Color("#f8f5f0")
+			if coordinate == session.pit:
+				color = Color("#e0b86a")
+			elif cell_value is Dictionary and cell_value.get("color") == "red":
+				color = Color("#f4cfcb")
+			elif cell_value is Dictionary and cell_value.get("color") == "blue":
+				color = Color("#cad9f0")
+			draw_rect(cell, color)
+			var label := "ÇUKUR" if coordinate == session.pit else "ÇIKIŞ" if session.exits.has(coordinate) else "BOŞ"
+			if cell_value is Dictionary:
+				label = "KIRMIZI" if cell_value.get("color") == "red" else "MAVİ"
+			elif cell_value != null:
+				label = "ENGEL"
+			if coordinate == session.pit:
+				draw_circle(cell.get_center(), minf(cell.size.x, cell.size.y) * 0.17, Color("#625544"))
+			elif cell_value is Dictionary:
+				var source_color: Color = RED if cell_value.get("color") == "red" else BLUE
+				draw_circle(Vector2(cell.get_center().x, cell.position.y + cell.size.y * 0.38), minf(cell.size.x, cell.size.y) * 0.14, source_color)
+			_draw_text(Vector2(cell.get_center().x, cell.end.y - 14.0), label, 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_carriers() -> void:

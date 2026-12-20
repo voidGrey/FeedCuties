@@ -42,3 +42,8 @@ Ekran boyutu değiştiğinde ilerleme oranı korunur, böylece taşıyıcı hede
 
 Sahne yalnızca LevelSession.outcome değerini okur ve sonuçtan sonra kutu girdisini durdurur.
 Böylece kazanma ve kilitlenme kuralları tek yerde kalır.
+
+## Dört yönlü taşıyıcı rotaları
+
+GridPaths en kısa rotayı hedef seçiminde kullanılan mesafelerden çıkarır.
+Böylece sahne kaynağın erişilebilir komşusunda toplar ve boşalan hücreden çukura aynı kurallarla döner.

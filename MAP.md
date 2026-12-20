@@ -4,7 +4,7 @@
 |---|---|
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
 | [project.godot](project.godot) | Godot 4.7, dikey ekran, başlangıç sahnesi ve MCPRuntimeProbe |
-| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Dikey yerleşimi ve taşıyıcı hareketini çizer. Kutu seçimini LevelSession’a iletir, sonuç mesajını gösterir ve bölüm bitince girdiyi durdurur |
+| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Dikdörtgen tahtayı çizer, taşıyıcıları GridPaths rotalarında ilerletir. LevelSession’a seçim ve varışları iletir, bölüm sonunda sonucu gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
 | [AGENTS.md](AGENTS.md) | Mühendislik ilkeleri, tamamlanma ölçütleri, ortak Git ve test kuralları |
@@ -17,7 +17,7 @@
 | [tools/test.ps1](tools/test.ps1) | Headless import, tek dosya veya tam GUT koşusu |
 | [src/core/level_outcome.gd](src/core/level_outcome.gd) | LevelOutcome.determine ile anlık oyun durumundan WIN, CONTINUE veya LOSS kararı |
 | [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
-| [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile erişilebilir kaynakları gidiş mesafesi, satır ve sütuna göre sıralar |
+| [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile kaynakları sıralar, route_to_source_neighbor ve route ile dört yönlü gidiş ve teslimat rotalarını üretir |
 | [tests/unit/test_grid_paths.gd](tests/unit/test_grid_paths.gd) | Dört yönlü yürüyüş, teslimat, renk, eşit mesafe ve girdi bütünlüğü |
 | [src/core/box_slots.gd](src/core/box_slots.gd) | BoxSlots.select_column sütunun tepesini ilk boş slota taşır. deliver son teslimatta slotu boşaltır. |
 | [tests/unit/test_box_slots.gd](tests/unit/test_box_slots.gd) | Sütun sırası, geçersiz seçim, dolu slotlar, aynı renkli kutular, teslimat ve slotun yeniden kullanımı |

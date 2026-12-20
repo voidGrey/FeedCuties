@@ -32,6 +32,49 @@ static func reachable_sources(
 	return candidates
 
 
+## Returns the shortest four-direction route, including start and goal.
+## `cleared_source` is treated as walkable after its carrier collects it.
+static func route(
+	grid: Array, start: Vector2i, goal: Vector2i, cleared_source: Vector2i = Vector2i(-1, -1)
+) -> Array[Vector2i]:
+	if not _inside(grid, start) or not _inside(grid, goal):
+		return []
+	var distances := _distances(grid, start, cleared_source, true)
+	if not distances.has(goal):
+		return []
+	return _route_from_distances(distances, start, goal)
+
+
+## Finds one shortest route to a walkable four-direction neighbor of `source`.
+static func route_to_source_neighbor(grid: Array, start: Vector2i, source: Vector2i) -> Array[Vector2i]:
+	if not _inside(grid, start):
+		return []
+	var distances := _distances(grid, start, Vector2i(-1, -1), false)
+	var goal := Vector2i(-1, -1)
+	for neighbor in _neighbors(source):
+		if not distances.has(neighbor):
+			continue
+		if goal.x < 0 or int(distances[neighbor]) < int(distances[goal]) or (
+			int(distances[neighbor]) == int(distances[goal]) and (neighbor.y < goal.y or (neighbor.y == goal.y and neighbor.x < goal.x))
+		):
+			goal = neighbor
+	if goal.x < 0:
+		return []
+	return _route_from_distances(distances, start, goal)
+
+
+static func _route_from_distances(distances: Dictionary, start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [goal]
+	var cell := goal
+	while cell != start:
+		for neighbor in _neighbors(cell):
+			if distances.get(neighbor, -1) == int(distances[cell]) - 1:
+				cell = neighbor
+				result.push_front(cell)
+				break
+	return result
+
+
 static func _source_precedes(a: Dictionary, b: Dictionary) -> bool:
 	if a["distance"] != b["distance"]:
 		return a["distance"] < b["distance"]
