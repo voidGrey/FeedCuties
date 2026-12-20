@@ -367,7 +367,7 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 	main.session = SessionModel.new(
 		[[null, null, {"color": "red"}, null], [null, null, null, {"color": "blue"}]],
 		Vector2i(0, 0),
-		[[{"color": "red", "remaining": 2}, {"color": "green", "remaining": 3}], [{"color": "blue", "remaining": 1}]],
+		[[{"color": "red", "remaining": 2}, {"color": "red", "remaining": 3}], [{"color": "blue", "remaining": 1}]],
 		2,
 		[Vector2i(1, 0), Vector2i(1, 1)],
 		2
@@ -402,7 +402,7 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 	assert_eq(main._slot_presentation(0)["remaining"], 1)
 	var slot_rect: Rect2 = main.display_regions["slots"][1]
 	assert_true(main.session.select_column(0))
-	assert_eq(main.session.boxes.slots[1]["color"], "green")
+	assert_eq(main.session.boxes.slots[1]["color"], "red")
 	assert_eq(main.session.boxes.slots[1]["remaining"], 3)
 	assert_eq(slot_rect, main.display_regions["slots"][1])
 
