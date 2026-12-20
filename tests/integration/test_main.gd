@@ -54,3 +54,75 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 		assert_false(board.intersects(red_box))
 		assert_false(board.intersects(blue_box))
 		assert_true(board.size.y > 0.0)
+
+
+func test_touch_selects_each_color_at_both_portrait_sizes() -> void:
+	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
+		for column_index in range(2):
+			var main = MainScene.instantiate()
+			add_child_autofree(main)
+			await get_tree().process_frame
+			main.size = viewport_size
+			await get_tree().process_frame
+			var region_name := "red_box" if column_index == 0 else "blue_box"
+			var rect: Rect2 = main.display_regions[region_name]
+			var regions_before: Dictionary = main.display_regions.duplicate()
+			var touch := InputEventScreenTouch.new()
+			touch.position = rect.get_center()
+			touch.pressed = true
+			main._input(touch)
+
+			assert_eq(main.session.boxes.columns[column_index].size(), 0)
+			assert_eq(main._box_presentation(column_index), {"color": "", "label": "", "remaining": 0})
+			var expected_color := "red" if column_index == 0 else "blue"
+			assert_eq(main.session.boxes.slots[0]["color"], expected_color)
+			assert_eq(main.session.boxes.slots[0]["remaining"], 1)
+			assert_eq(main._slot_presentation(), {"occupied": true, "color": expected_color, "label": "KIRMIZI" if column_index == 0 else "MAVİ", "remaining": 1})
+			var remaining_column := 1 - column_index
+			assert_eq(main.session.boxes.columns[remaining_column][0]["color"], "blue" if remaining_column == 1 else "red")
+			assert_eq(main._box_presentation(remaining_column), {"color": "blue" if remaining_column == 1 else "red", "label": "MAVİ" if remaining_column == 1 else "KIRMIZI", "remaining": 1})
+			assert_eq(main.display_regions, regions_before)
+
+
+func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	var blue_column_before: Array = main.session.boxes.columns[1].duplicate(true)
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	mouse.position = Vector2(0.0, 0.0)
+	main._input(mouse)
+	assert_null(main.session.boxes.slots[0])
+	assert_eq(main.session.boxes.columns[1], blue_column_before)
+	var red_rect: Rect2 = main.display_regions["red_box"]
+	mouse.position = red_rect.get_center()
+	main._input(mouse)
+	assert_eq(main.session.boxes.slots[0]["color"], "red")
+	assert_eq(main._slot_presentation()["remaining"], 1)
+
+	mouse.position = Vector2(0.0, 0.0)
+	main._input(mouse)
+	assert_eq(main.session.boxes.columns[1], blue_column_before)
+	assert_eq(main.session.boxes.slots[0]["color"], "red")
+
+	var empty_main = MainScene.instantiate()
+	add_child_autofree(empty_main)
+	await get_tree().process_frame
+	empty_main.session.boxes.columns[0].clear()
+	var empty_red_rect: Rect2 = empty_main.display_regions["red_box"]
+	var touch := InputEventScreenTouch.new()
+	touch.position = empty_red_rect.get_center()
+	touch.pressed = true
+	empty_main._input(touch)
+	assert_null(empty_main.session.boxes.slots[0])
+	assert_eq(empty_main.session.boxes.columns[1].size(), 1)
+
+	var blue_rect: Rect2 = main.display_regions["blue_box"]
+	touch = InputEventScreenTouch.new()
+	touch.position = blue_rect.get_center()
+	touch.pressed = true
+	main._input(touch)
+	assert_eq(main.session.boxes.slots[0]["color"], "red")
+	assert_eq(main.session.boxes.columns[1].size(), 1)

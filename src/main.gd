@@ -33,6 +33,23 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
+func _input(event: InputEvent) -> void:
+	var position := Vector2(-1.0, -1.0)
+	if event is InputEventScreenTouch and event.pressed:
+		position = event.position
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		position = event.position
+	if position.x < 0.0:
+		return
+
+	for column_index in range(session.boxes.columns.size()):
+		var region_name := "red_box" if column_index == 0 else "blue_box"
+		var rect: Rect2 = display_regions.get(region_name, Rect2())
+		if rect.has_point(position) and session.select_column(column_index):
+			queue_redraw()
+			return
+
+
 func _layout(view_size: Vector2) -> void:
 	var margin := clampf(view_size.x * 0.075, 20.0, 30.0)
 	var width := view_size.x - margin * 2.0
@@ -100,14 +117,22 @@ func _draw_slot(rect: Rect2) -> void:
 	var slot_rect := Rect2(rect.position.x, rect.position.y + 20.0, rect.size.x, rect.size.y - 20.0)
 	draw_rect(slot_rect, Color("#fffdfa"))
 	draw_rect(slot_rect, Color("#ded7ce"), false, 1.5)
-	draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 4.0, GOLD)
-	var empty_slots := session.boxes.slots.count(null)
-	_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "%d boş slot" % empty_slots, 12, INK)
+	var slot_presentation: Dictionary = _slot_presentation()
+	if slot_presentation["occupied"]:
+		var color: Color = _presentation_color(slot_presentation["color"])
+		draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 7.0, color)
+		_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "%s · %d kişi" % [slot_presentation["label"], slot_presentation["remaining"]], 12, INK)
+	else:
+		draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 4.0, GOLD)
+		_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "Boş slot", 12, INK)
 
 
 func _draw_box(rect: Rect2, column_index: int) -> void:
 	var presentation: Dictionary = _box_presentation(column_index)
-	var color: Color = RED if presentation["color"] == "red" else BLUE
+	if presentation["color"].is_empty():
+		draw_rect(rect, Color("#e9e2d8"))
+		return
+	var color: Color = _presentation_color(presentation["color"])
 	draw_rect(rect, color)
 	draw_circle(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36), 17.0, Color.WHITE)
 	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36 + 5.0), str(presentation["remaining"]), 14, color, HORIZONTAL_ALIGNMENT_CENTER)
@@ -116,6 +141,8 @@ func _draw_box(rect: Rect2, column_index: int) -> void:
 
 
 func _box_presentation(column_index: int) -> Dictionary:
+	if column_index < 0 or column_index >= session.boxes.columns.size() or session.boxes.columns[column_index].is_empty():
+		return {"color": "", "label": "", "remaining": 0}
 	var box: Dictionary = session.boxes.columns[column_index][0]
 	var color: String = box.get("color", "red")
 	return {
@@ -123,6 +150,23 @@ func _box_presentation(column_index: int) -> Dictionary:
 		"label": "KIRMIZI" if color == "red" else "MAVİ",
 		"remaining": int(box.get("remaining", 0)),
 	}
+
+
+func _slot_presentation() -> Dictionary:
+	for box in session.boxes.slots:
+		if box is Dictionary:
+			var color: String = box.get("color", "red")
+			return {
+				"occupied": true,
+				"color": color,
+				"label": "KIRMIZI" if color == "red" else "MAVİ",
+				"remaining": int(box.get("remaining", 0)),
+			}
+	return {"occupied": false, "color": "", "label": "", "remaining": 0}
+
+
+func _presentation_color(color: String) -> Color:
+	return RED if color == "red" else BLUE
 
 
 func _draw_text(position: Vector2, value: String, font_size: int, color: Color, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
