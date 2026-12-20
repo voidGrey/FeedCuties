@@ -5,11 +5,11 @@
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
 | [project.godot](project.godot) | Godot 4.7 proje ayarları ve MCPRuntimeProbe. Henüz ana sahne yok. |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
-| [AGENTS.md](AGENTS.md) | Yeni oturum başlangıcı, ortak Git kuralları ve test komutları |
+| [AGENTS.md](AGENTS.md) | Mühendislik ilkeleri, tamamlanma ölçütleri, ortak Git ve test kuralları |
 | [Astra](.agents/skills/astra/SKILL.md) | Görev planlama, bağımsız PR incelemesi ve sonraki karta geçiş |
 | [Luna](.agents/skills/luna/SKILL.md) | Tek kartın uygulanması, test edilmesi ve PR düzeltmeleri |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | Kart, değişiklik ve test kanıtı için PR şablonu |
-| [docs/PLAN.md](docs/PLAN.md) · [docs/tasks/](docs/tasks/) | Sıra, durum ve oturum başına tek görev |
+| [docs/PLAN.md](docs/PLAN.md) · [docs/tasks/](docs/tasks/) | Kart sırası, bağımlılıklar, tasarım ve kabul ölçütleri |
 | [decisions.md](decisions.md) | Teknik kararlar ve gerekçeleri |
 | [tools/test.ps1](tools/test.ps1) | Headless import ve tüm GUT testleri |
 | [src/core/level_outcome.gd](src/core/level_outcome.gd) | LevelOutcome.determine ile anlık oyun durumundan WIN, CONTINUE veya LOSS kararı |
