@@ -14,6 +14,7 @@ var boxes: BoxSlots
 var carriers: Array[Dictionary] = []
 var slot_order: Array[int] = []
 var _next_carrier_id: int = 1
+var _can_assign_target: bool = false
 var outcome: Outcome.Result = Outcome.Result.CONTINUE
 
 
@@ -67,6 +68,7 @@ func _reassign_targets() -> void:
 	var assignments := Assignment.assign_targets(
 		grid, pit, boxes.slots, exits, slot_order, carriers, shared_limit
 	)
+	_can_assign_target = not assignments.is_empty()
 	for assignment in assignments:
 		carriers.append({
 			"id": _next_carrier_id,
@@ -80,7 +82,7 @@ func _update_outcome() -> void:
 	var remaining_resources: int = 0
 	for row in grid:
 		for cell in row:
-			if cell != null:
+			if cell is Dictionary and cell.has("color"):
 				remaining_resources += 1
 
 	var loads_in_transit: int = 0
@@ -91,20 +93,21 @@ func _update_outcome() -> void:
 		else:
 			operations_active = true
 
-	var can_assign_target := not Assignment.assign_targets(
-		grid, pit, boxes.slots, exits, slot_order, carriers, shared_limit
-	).is_empty()
-	var selectable_box_available: bool = false
-	for column in boxes.columns:
-		if not column.is_empty():
-			selectable_box_available = true
-			break
-
 	outcome = Outcome.determine(
 		remaining_resources,
 		loads_in_transit,
 		operations_active,
-		can_assign_target,
+		_can_assign_target,
 		boxes.slots.has(null),
-		selectable_box_available
+		_has_selectable_box()
 	)
+
+
+func _has_selectable_box() -> bool:
+	for column in boxes.columns:
+		if column.is_empty():
+			continue
+		var box: Variant = column[0]
+		if box is Dictionary and int(box.get("remaining", 0)) > 0:
+			return true
+	return false
