@@ -365,19 +365,30 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 	add_child_autofree(main)
 	await get_tree().process_frame
 	main.session = SessionModel.new(
-		[[null, null, {"color": "red"}, null], [null, null, null, {"color": "blue"}]],
+		[[null, null, null, {"color": "red"}], [null, null, {"color": "blue"}, null]],
 		Vector2i(0, 0),
-		[[{"color": "red", "remaining": 2}, {"color": "red", "remaining": 3}], [{"color": "blue", "remaining": 1}]],
+		[[{"color": "red", "remaining": 2}, {"color": "blue", "remaining": 3}], [{"color": "blue", "remaining": 1}]],
 		2,
 		[Vector2i(1, 0), Vector2i(1, 1)],
 		2
 	)
-	main.size = Vector2(360, 640)
-	main._layout(main.size)
-	assert_eq(main.display_regions["boxes"].size(), 2)
-	assert_eq(main.display_regions["slots"].size(), 2)
-	assert_eq(main._box_presentation(0)["remaining"], 2)
-	assert_eq(main._box_presentation(1)["color"], "blue")
+	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
+		main.size = viewport_size
+		main._layout(main.size)
+		assert_eq(main.display_regions["boxes"].size(), 2)
+		assert_eq(main.display_regions["slots"].size(), 2)
+		assert_eq(main._box_presentation(0, 0)["remaining"], 2)
+		assert_eq(main._box_presentation(0, 1), {"color": "blue", "label": "MAVİ", "remaining": 3})
+		var top_box: Rect2 = main.display_regions["box_stacks"][0][0]
+		var lower_box: Rect2 = main.display_regions["box_stacks"][0][1]
+		assert_gt(lower_box.position.y, top_box.end.y)
+		assert_lte(lower_box.end.y, viewport_size.y - 52.0)
+		var lower_tap := InputEventScreenTouch.new()
+		lower_tap.position = lower_box.get_center()
+		lower_tap.pressed = true
+		main._input(lower_tap)
+		assert_true(main.session.boxes.slots.all(func(box): return box == null))
+		assert_eq(main.session.boxes.columns[0].size(), 2)
 	_click_box(main, 0)
 	_click_box(main, 1)
 	assert_eq(main.session.boxes.slots[0]["color"], "red")
@@ -385,26 +396,32 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 	main._advance_carriers(0.0)
 	assert_eq(main._carrier_motion[main.session.carriers[0]["id"]]["position"], main.display_regions["slots"][0].get_center())
 	assert_eq(main._carrier_motion[main.session.carriers[1]["id"]]["position"], main.display_regions["slots"][1].get_center())
+	var red_id: int = main.session.carriers[0]["id"]
+	var blue_id: int = main.session.carriers[1]["id"]
+	var full_slot_tap := InputEventScreenTouch.new()
+	full_slot_tap.position = main.display_regions["boxes"][0].get_center()
+	full_slot_tap.pressed = true
+	main._input(full_slot_tap)
+	assert_eq(main.session.boxes.columns[0].size(), 1)
 	main._advance_carriers(0.1)
-	var blue_motion: Dictionary = main._carrier_motion[main.session.carriers[1]["id"]]
+	var blue_motion: Dictionary = main._carrier_motion[blue_id]
 	main.size = Vector2(360, 800)
 	main._layout(main.size)
 	main._reposition_carriers()
 	assert_eq(blue_motion["position"], blue_motion["segment_start"].lerp(blue_motion["target"], blue_motion["progress"]))
 	assert_eq(blue_motion["segment_start"], main.display_regions["slots"][1].get_center())
-	main.size = Vector2(360, 640)
-	main._layout(main.size)
-	main._reposition_carriers()
-	assert_false(main.session.select_column(0))
-	main._advance_carriers(5.0)
+	var blue_delivered_first := false
+	for _step in range(100):
+		main._advance_carriers(0.1)
+		if not main._carrier_motion.has(blue_id):
+			blue_delivered_first = main._carrier_motion.has(red_id)
+			break
+	assert_true(blue_delivered_first)
 	assert_null(main.session.boxes.slots[1])
-	assert_eq(main.session.boxes.slots[0]["remaining"], 1)
-	assert_eq(main._slot_presentation(0)["remaining"], 1)
-	var slot_rect: Rect2 = main.display_regions["slots"][1]
+	assert_eq(main.session.boxes.slots[0]["color"], "red")
 	assert_true(main.session.select_column(0))
-	assert_eq(main.session.boxes.slots[1]["color"], "red")
+	assert_eq(main.session.boxes.slots[1]["color"], "blue")
 	assert_eq(main.session.boxes.slots[1]["remaining"], 3)
-	assert_eq(slot_rect, main.display_regions["slots"][1])
 
 
 func _click_box(main: Control, column_index: int) -> void:

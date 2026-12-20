@@ -179,8 +179,13 @@ func _layout(view_size: Vector2) -> void:
 	var transition_h := 28.0
 	var slot_h := 62.0
 	var bottom_h := 40.0
-	var box_h := 104.0 if compact else 116.0
-	var boxes_y := view_size.y - bottom_h - 12.0 - box_h
+	var box_h := 62.0 if compact else 70.0
+	var box_gap_y := 4.0
+	var max_column_depth := 1
+	for column in session.boxes.columns:
+		max_column_depth = maxi(max_column_depth, column.size())
+	var stack_height := max_column_depth * box_h + maxi(max_column_depth - 1, 0) * box_gap_y
+	var boxes_y := view_size.y - bottom_h - 12.0 - stack_height
 	var slots_y := boxes_y - 14.0 - slot_h
 	var board_h := maxf(72.0, slots_y - board_y - transition_h - 16.0)
 	var transition_y := board_y + board_h + 8.0
@@ -190,15 +195,22 @@ func _layout(view_size: Vector2) -> void:
 	for slot_index in range(session.boxes.slots.size()):
 		slot_rects.append(Rect2(margin + slot_index * (slot_width + slot_gap), slots_y, slot_width, slot_h))
 	var box_rects: Array[Rect2] = []
+	var box_stacks: Array[Array] = []
 	var box_gap := 10.0
 	var box_width := (width - box_gap * maxi(session.boxes.columns.size() - 1, 0)) / maxf(float(session.boxes.columns.size()), 1.0)
 	for column_index in range(session.boxes.columns.size()):
-		box_rects.append(Rect2(margin + column_index * (box_width + box_gap), boxes_y, box_width, box_h))
+		var top_rect := Rect2(margin + column_index * (box_width + box_gap), boxes_y, box_width, box_h)
+		box_rects.append(top_rect)
+		var stack_rects: Array[Rect2] = []
+		for box_index in range(session.boxes.columns[column_index].size()):
+			stack_rects.append(Rect2(top_rect.position + Vector2(0.0, box_index * (box_h + box_gap_y)), top_rect.size))
+		box_stacks.append(stack_rects)
 	display_regions = {
 		"board": Rect2(margin, board_y, width, board_h),
 		"transition": Rect2(margin, transition_y, width, transition_h),
 		"slots": slot_rects,
 		"boxes": box_rects,
+		"box_stacks": box_stacks,
 		"bottom_strip": Rect2(margin, view_size.y - bottom_h, width, bottom_h),
 	}
 
@@ -210,7 +222,8 @@ func _draw() -> void:
 	for slot_index in range(session.boxes.slots.size()):
 		_draw_slot(display_regions["slots"][slot_index], slot_index)
 	for column_index in range(session.boxes.columns.size()):
-		_draw_box(display_regions["boxes"][column_index], column_index)
+		for box_index in range(session.boxes.columns[column_index].size()):
+			_draw_box(display_regions["box_stacks"][column_index][box_index], column_index, box_index)
 	_draw_carriers()
 	_draw_outcome()
 
@@ -294,35 +307,31 @@ func _draw_slot(rect: Rect2, slot_index: int) -> void:
 	var slot_presentation: Dictionary = _slot_presentation(slot_index)
 	if slot_presentation["occupied"]:
 		var color: Color = _presentation_color(slot_presentation["color"])
-		draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 7.0, color)
-		var slot_text := "%s · %d kişi" % [slot_presentation["label"], slot_presentation["remaining"]]
-		var slot_font_size := clampi(int((slot_rect.size.x - 40.0) / 6.0), 8, 12)
-		_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), slot_text, slot_font_size, INK)
+		draw_circle(Vector2(slot_rect.position.x + slot_rect.size.x * 0.3, slot_rect.get_center().y), 7.0, color)
+		_draw_text(Vector2(slot_rect.position.x + slot_rect.size.x * 0.66, slot_rect.get_center().y + 4.0), str(slot_presentation["remaining"]), 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 4.0, GOLD)
-		_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "Boş slot", 12, INK)
+		draw_circle(slot_rect.get_center(), 4.0, GOLD)
 
 
-func _draw_box(rect: Rect2, column_index: int) -> void:
-	var presentation: Dictionary = _box_presentation(column_index)
+func _draw_box(rect: Rect2, column_index: int, box_index: int = 0) -> void:
+	var presentation: Dictionary = _box_presentation(column_index, box_index)
 	if presentation["color"].is_empty():
 		draw_rect(rect, Color("#e9e2d8"))
 		return
 	var color: Color = _presentation_color(presentation["color"])
-	for layer in range(1, session.boxes.columns[column_index].size()):
-		var stack_rect := Rect2(rect.position + Vector2(0.0, -minf(layer * 4.0, 16.0)), rect.size)
-		draw_rect(stack_rect, color.darkened(0.25 + minf(layer * 0.05, 0.2)))
-	draw_rect(rect, color)
-	draw_circle(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36), 17.0, Color.WHITE)
-	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36 + 5.0), str(presentation["remaining"]), 14, color, HORIZONTAL_ALIGNMENT_CENTER)
-	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.70), presentation["label"], 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.88), "%d kişi" % int(presentation["remaining"]), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var faded := box_index > 0
+	draw_rect(rect, color.darkened(0.45) if faded else color)
+	draw_circle(Vector2(rect.position.x + rect.size.x * 0.28, rect.get_center().y), 13.0, Color.WHITE)
+	var count_color := color.darkened(0.2) if faded else color
+	_draw_text(Vector2(rect.position.x + rect.size.x * 0.28, rect.get_center().y + 5.0), str(presentation["remaining"]), 13, count_color, HORIZONTAL_ALIGNMENT_CENTER)
+	var name_color := Color(1, 1, 1, 0.66) if faded else Color.WHITE
+	_draw_text(Vector2(rect.position.x + rect.size.x * 0.56, rect.get_center().y + 4.0), presentation["label"], 9, name_color, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _box_presentation(column_index: int) -> Dictionary:
-	if column_index < 0 or column_index >= session.boxes.columns.size() or session.boxes.columns[column_index].is_empty():
+func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
+	if column_index < 0 or column_index >= session.boxes.columns.size() or box_index < 0 or box_index >= session.boxes.columns[column_index].size():
 		return {"color": "", "label": "", "remaining": 0}
-	var box: Dictionary = session.boxes.columns[column_index][0]
+	var box: Dictionary = session.boxes.columns[column_index][box_index]
 	var color: String = box.get("color", "red")
 	return {
 		"color": color,
