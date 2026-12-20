@@ -1,0 +1,45 @@
+extends GutTest
+
+const MainScene = preload("res://scenes/main.tscn")
+
+
+func test_main_scene_shows_the_fixed_level_start() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+
+	assert_eq(main.session.grid[0].size(), 4)
+	assert_null(main.session.grid[0][0])
+	assert_null(main.session.grid[0][1])
+	assert_eq(main.session.grid[0][2]["color"], "red")
+	assert_eq(main.session.grid[0][3]["color"], "blue")
+	assert_eq(main.session.pit, Vector2i(0, 0))
+	assert_eq(main.session.exits, [Vector2i(1, 0)])
+	assert_eq(main.session.boxes.slots.size(), 1)
+	assert_null(main.session.boxes.slots[0])
+	assert_eq(main.session.boxes.columns.size(), 2)
+	assert_eq(main.session.boxes.columns[0][0], {"color": "red", "remaining": 1})
+	assert_eq(main.session.boxes.columns[1][0], {"color": "blue", "remaining": 1})
+
+
+func test_portrait_layout_fits_at_both_requested_sizes() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
+		main.size = viewport_size
+		main._layout(viewport_size)
+		var regions: Dictionary = main.display_regions
+		var board: Rect2 = regions["board"]
+		var slot: Rect2 = regions["slot"]
+		var red_box: Rect2 = regions["red_box"]
+		var blue_box: Rect2 = regions["blue_box"]
+		for region in [board, slot, red_box, blue_box]:
+			assert_true(region.position.x >= 0.0 and region.position.y >= 0.0)
+			assert_true(region.end.x <= viewport_size.x and region.end.y <= viewport_size.y)
+		assert_false(board.intersects(slot))
+		assert_false(slot.intersects(red_box))
+		assert_false(slot.intersects(blue_box))
+		assert_false(red_box.intersects(blue_box))
+		assert_false(board.intersects(red_box))
+		assert_false(board.intersects(blue_box))

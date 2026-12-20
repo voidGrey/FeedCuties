@@ -13,12 +13,17 @@ config_version=5
 config/name="FeedCuties"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+run/main_scene="res://scenes/main.tscn"
 
 [autoload]
 
 MCPRuntimeProbe="*uid://bsg12huaf1u5i"
 
 [display]
+window/size/viewport_width=360
+window/size/viewport_height=640
+window/size/window_width_override=360
+window/size/window_height_override=640
 
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
