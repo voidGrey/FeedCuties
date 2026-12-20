@@ -17,7 +17,8 @@ Araç çıktılarını kısaltan özetlerdeki `pass` veya `elided` işaretlerini
 
 ## Ortak sınırlar
 
-- Tek kart, tek PR. Sonraki uygulama önceki kart main’e birleşince başlar. Luna PR açar ve düzeltir, birleştirmez. Astra, kullanıcı inceleme istediğinde kabul ettiği FeedCuties görev PR’ını aynı oturumda [inceleme kurallarına](.agents/skills/astra/SKILL.md) göre birleştirir. “Sadece incele” veya “merge etme” isteğinde birleştirme yapma. Force push veya doğrudan main’e push yapma.
+- Tek kart, tek PR. Kullanıcı birden fazla kartı Luna’ya verdiğinde Astra bağımsız ve hazır kartları en fazla iki Luna ile paralel yürütür. Her Luna ayrı dal ve çalışma ağacı kullanır. Bağımlı kartlar, önkoşulları main’e birleşince başlar. Tek kart isteğinde kapsamı genişletme.
+- Luna PR açar ve düzeltir, birleştirmez. Astra, kullanıcı inceleme istediğinde kabul ettiği FeedCuties görev PR’larını aynı oturumda [inceleme kurallarına](.agents/skills/astra/SKILL.md) göre tek tek birleştirir. “Sadece incele” veya “merge etme” isteğinde birleştirme yapma. Force push veya doğrudan main’e push yapma.
 - Başkasının değişikliklerini, açık sahneyi ve mevcut index’i koru. Gerekirse ayrı bir worktree kullan. Yalnız görev dosyalarını ve ilgili .uid dosyalarını commit et. .godot/ üretilir, addons/ görev dışıysa değiştirilmez.
 - Salt durum veya danışma isteğinde uzak depoyu değiştirme. GitHub erişimi yoksa yerel doğrulamayı yap, eksik kalan işlemi açıkça belirt.
 

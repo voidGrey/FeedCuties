@@ -9,11 +9,12 @@ Kökteki AGENTS.md kurallarını uygula. İstenen işe göre aşağıdaki yolu s
 
 ## Luna alt ajanı
 
-1. Kullanıcı Luna’ya yaptırma veya alt ajanla tam görev döngüsü istediğinde, kartı ve varsa açık PR’ı doğrula. Kart hazır değilse önce planlama adımını uygula. Açık PR’daki işi tekrar başlatma.
-2. Her kart için tek alt ajan aç. Kullanıcının seçtiği Luna modeli bu projede `gpt-6-luna`, varsayılan efor `medium`. `fork_turns: "none"` ile sohbet geçmişini taşıma. Model kullanılamazsa sessizce başka model seçme.
-3. Görev mesajına proje kökünü, rolü, kart yolunu, varsa PR numarası ile dalını, istenen işi ve izin sınırlarını koy. AGENTS.md ve .agents/skills/luna/SKILL.md dosyalarını okumasını, yalnızca ilgili kaynaklara bakmasını ve kısa test kanıtı dönmesini iste. Eski dallarda kuralları güncel origin/main üzerinden oku.
-4. Luna çalışırken aynı çalışma ağacında dal değiştirme veya dosya yazma. Teslimden sonra PR incelemesini bağımsız yap. Düzeltme gerekiyorsa aynı kartın Luna ajanına somut bulguları ilet. Aynı hata tekrarlandığında veya yetki engelinde döngüyü durdur ve bildir.
-5. Birleşmeyi doğruladıktan sonra yalnızca kullanıcının istediği sıradaki karta geç. Her kart için temiz bağlam aç. Tek kart istendiyse sonraki mesajı önerip dur.
+1. Kullanıcı Luna’ya yaptırma veya alt ajanla tam görev döngüsü istediğinde yalnızca istediği kartları, bağımlılıklarını ve varsa açık PR’larını doğrula. Hazır olmayan kart için planlama adımını uygula. Açık PR’daki işi tekrar başlatma.
+2. Eşzamanlı çalışacak Luna sayısını kendin seç. İki kartın da önkoşulları origin/main’de tamamlanmışsa, değiştirecekleri dosyalar ayrıysa ve biri diğerinin davranışına veya arayüzüne bağlı değilse iki Luna’yı paralel çalıştır. Belirsizlikte veya çakışmada plan sırasını izle. Düzeltmeler dahil aynı anda en fazla iki Luna çalışsın.
+3. Paralel işte her karta ayrı Git worktree ve dal ayır. Yeni dalı güncel origin/main’den oluştur. Mevcut işte doğru dalın çalışma ağacını doğrula. Ayrı dizin sağlanamıyorsa sırayla çalış. Her kart için tek alt ajan aç. Kullanıcının seçtiği Luna modeli bu projede `gpt-6-luna`, varsayılan efor `medium`. `fork_turns: "none"` ile sohbet geçmişini taşıma. Model kullanılamazsa sessizce başka model seçme.
+4. Görev mesajına kartın çalışma ağacının mutlak yolunu, rolü, kart yolunu, dalı, varsa PR numarasını, istenen işi ve izin sınırlarını koy. AGENTS.md ve .agents/skills/luna/SKILL.md dosyalarını okumasını, yalnızca ilgili kaynaklara bakmasını ve kısa test kanıtı dönmesini iste. Eski dallarda kuralları güncel origin/main üzerinden oku.
+5. Luna çalışırken onun çalışma ağacında dal değiştirme veya dosya yazma. Teslimden sonra her PR’ı bağımsız incele. Düzeltme gerekiyorsa aynı kartın Luna ajanına somut bulguları ilet. Aynı hata tekrarlandığında veya yetki engelinde ilgili kartı durdur ve bildir.
+6. Kabul ve birleştirme işlemlerini sırayla yürüt. Her birleşmeden sonra git fetch origin çalıştır, planı ve kalan kartların bağımlılıklarını yeniden kontrol et. Bekleyen PR’larda güncel main ile birleşim üzerinde diff ve testleri yenile. Tek kart istendiyse sonraki mesajı önerip dur.
 
 ## Görev planlama
 
@@ -32,7 +33,7 @@ Güncel planı, mevcut kart numaralarını ve açık PR’lardaki bekleyen kartl
 
 ## Kabul sonrası birleştirme
 
-- Kullanıcının inceleme için seçtiği tek görev PR’ını aynı oturumda tamamla. “Sadece incele” veya “merge etme” denmişse bu adımı atla. Durum sorgusu, kart hazırlama veya PR açma birleştirmeyi tetiklemez.
+- Kullanıcının incelemeye dahil ettiği her görev PR’ı için aşağıdaki adımları ayrı ayrı uygula. “Sadece incele” veya “merge etme” denmişse bu adımı atla. Durum sorgusu, kart hazırlama veya PR açma birleştirmeyi tetiklemez.
 - Otomatik kapsam yalnızca voidGrey/FeedCuties içinde main hedefli, kartıyla eşleşen luna/NNN- dallarıdır. Diğer PR’ları ancak kullanıcı o PR için açıkça birleştirme istediğinde birleştir.
 - GitHub’dan son durumu tekrar oku. PR açık, taslak dışı ve çakışmasız olmalı. Bekleyen düzeltme, çözülmemiş inceleme konusu, başarısız veya süren kontrol varsa dur. CI tanımlı değilse yerel test kanıtını kullan. Dal korumalarını atlama.
 - Son belge commit’i dahil değişiklikleri doğrula. Testten sonra main veya PR kodu değiştiyse güncel birleşim üzerinde incelemeyi ve testleri yenile. GitHub merge işleminde `expected_head_sha` olarak doğrulanan son PR commit’ini kullan. Sürüm uyuşmazlığında körlemesine yeniden deneme.
