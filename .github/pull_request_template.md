@@ -1,6 +1,6 @@
 ## Luna · Görev
 
-- Kart [NNN](https://github.com/voidGrey/FeedCuties/blob/main/docs/tasks/NNN.md) (NNN yerine kart numarasını yaz)
+- Kart [NNN](https://github.com/voidGrey/FeedCuties/blob/KART_SHA/docs/tasks/NNN.md) (NNN yerine kart numarasını, KART_SHA yerine kartın bulunduğu origin/main commit kimliğini yaz)
 - Değişiklik ve karşılanan kabul kriterleri
 
 ## Test kanıtı

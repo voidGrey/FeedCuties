@@ -16,13 +16,19 @@ Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyası
 
 ## Testleri çalıştırma
 
-Proje kökünde PowerShell ile tüm GUT testlerini ilk içe aktarmayla birlikte çalıştırın:
+İlk içe aktarma ve tüm GUT testleri için proje kökünde şu komutu çalıştırın.
 
 ```powershell
 pwsh -NoProfile -File tools/test.ps1 -Import
 ```
 
-Godot çalıştırılabilir dosyanız PATH üzerinde değilse yolu belirtin:
+Ara kontrollerde tek dosya seçebilirsiniz. Özet yerine tüm çıktıyı görmek için `-Detailed` ekleyin.
+
+```powershell
+pwsh -NoProfile -File tools/test.ps1 -TestFile tests/integration/test_main.gd
+```
+
+Godot PATH üzerinde yoksa çalıştırılabilir dosyanın yolunu belirtin.
 
 ```powershell
 pwsh -NoProfile -File tools/test.ps1 -Import -Godot 'C:\Godot\Godot.exe'
@@ -33,6 +39,7 @@ pwsh -NoProfile -File tools/test.ps1 -Import -Godot 'C:\Godot\Godot.exe'
 - [Oyun tasarım belgesi](docs/GDD.md)
 - [Dosya haritası](MAP.md)
 - [Görev planı](docs/PLAN.md)
-- [Görev kartları](docs/tasks/)
+- [Aktif kartlar](docs/tasks/)
+- [Tamamlanan görevler](docs/COMPLETED.md)
 - [Godot proje ayarları](project.godot)
 - [Test çalıştırıcısı](tools/test.ps1)
