@@ -4,6 +4,7 @@ extends RefCounted
 const SlotModel = preload("res://src/core/box_slots.gd")
 const Assignment = preload("res://src/core/target_assignment.gd")
 const CarrierRules = preload("res://src/core/carriers.gd")
+const Outcome = preload("res://src/core/level_outcome.gd")
 
 var grid: Array
 var pit: Vector2i
@@ -13,6 +14,8 @@ var boxes: BoxSlots
 var carriers: Array[Dictionary] = []
 var slot_order: Array[int] = []
 var _next_carrier_id: int = 1
+var _can_assign_target: bool = false
+var outcome: Outcome.Result = Outcome.Result.CONTINUE
 
 
 func _init(
@@ -28,6 +31,7 @@ func _init(
 	boxes = SlotModel.new(box_columns, slot_count)
 	exits = slot_exits.duplicate()
 	shared_limit = maxi(carrier_limit, 0)
+	_update_outcome()
 
 
 func select_column(column_index: int) -> bool:
@@ -37,6 +41,7 @@ func select_column(column_index: int) -> bool:
 	slot_order.erase(empty_slot)
 	slot_order.append(empty_slot)
 	_reassign_targets()
+	_update_outcome()
 	return true
 
 
@@ -44,6 +49,7 @@ func collect_source(carrier_id: Variant) -> bool:
 	if not CarrierRules.collect_source(grid, carriers, boxes.slots, carrier_id):
 		return false
 	_reassign_targets()
+	_update_outcome()
 	return true
 
 
@@ -54,6 +60,7 @@ func deliver_to_pit(carrier_id: Variant) -> bool:
 		if boxes.slots[slot_index] == null:
 			slot_order.erase(slot_index)
 	_reassign_targets()
+	_update_outcome()
 	return true
 
 
@@ -61,6 +68,7 @@ func _reassign_targets() -> void:
 	var assignments := Assignment.assign_targets(
 		grid, pit, boxes.slots, exits, slot_order, carriers, shared_limit
 	)
+	_can_assign_target = not assignments.is_empty()
 	for assignment in assignments:
 		carriers.append({
 			"id": _next_carrier_id,
@@ -68,3 +76,38 @@ func _reassign_targets() -> void:
 			"source": assignment["source"],
 		})
 		_next_carrier_id += 1
+
+
+func _update_outcome() -> void:
+	var remaining_resources: int = 0
+	for row in grid:
+		for cell in row:
+			if cell is Dictionary and cell.has("color"):
+				remaining_resources += 1
+
+	var loads_in_transit: int = 0
+	var operations_active: bool = false
+	for carrier in carriers:
+		if carrier.get("loaded", false):
+			loads_in_transit += 1
+		else:
+			operations_active = true
+
+	outcome = Outcome.determine(
+		remaining_resources,
+		loads_in_transit,
+		operations_active,
+		_can_assign_target,
+		boxes.slots.has(null),
+		_has_selectable_box()
+	)
+
+
+func _has_selectable_box() -> bool:
+	for column in boxes.columns:
+		if column.is_empty():
+			continue
+		var box: Variant = column[0]
+		if box is Dictionary and int(box.get("remaining", 0)) > 0:
+			return true
+	return false

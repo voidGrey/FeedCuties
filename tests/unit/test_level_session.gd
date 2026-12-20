@@ -105,3 +105,63 @@ func test_selecting_into_full_slot_does_not_reassign() -> void:
 	assert_eq(session.boxes.columns[1].size(), 1)
 	assert_eq(session.boxes.slots[0]["color"], "blue")
 	assert_eq(session.slot_order, [0])
+
+
+func test_outcome_tracks_initial_choice_and_last_delivery() -> void:
+	var grid := [[null, {"color": "red"}]]
+	var session = Session.new(grid, Vector2i(0, 0),
+		[[{"color": "red", "remaining": 1}]], 1, [Vector2i(0, 0)], 1)
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+	assert_true(session.select_column(0))
+	var carrier_id: int = session.carriers[0]["id"]
+	assert_true(session.collect_source(carrier_id))
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+	assert_true(session.deliver_to_pit(carrier_id))
+	assert_eq(session.outcome, LevelOutcome.Result.WIN)
+
+
+func test_outcome_ignores_walls_when_counting_resources() -> void:
+	var session = Session.new([[null, {"color": "red"}, "wall"]], Vector2i(0, 0),
+		[[{"color": "red", "remaining": 1}]], 1, [Vector2i(0, 0)], 1)
+	assert_true(session.select_column(0))
+	var carrier_id: int = session.carriers[0]["id"]
+	assert_true(session.collect_source(carrier_id))
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+	assert_true(session.deliver_to_pit(carrier_id))
+	assert_eq(session.outcome, LevelOutcome.Result.WIN)
+
+	var wall_only_session = Session.new([["wall"]])
+	assert_eq(wall_only_session.outcome, LevelOutcome.Result.WIN)
+
+
+func test_outcome_is_continue_when_waiting_box_can_fill_empty_slot() -> void:
+	var session = Session.new([[null, {"color": "red"}]], Vector2i(0, 0),
+		[[{"color": "blue", "remaining": 1}], [{"color": "red", "remaining": 1}]], 2,
+		[Vector2i(0, 0), Vector2i(0, 0)], 1)
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+	assert_true(session.select_column(0))
+	assert_true(session.carriers.is_empty())
+	assert_eq(session.boxes.slots.count(null), 1)
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+
+
+func test_outcome_is_loss_when_full_or_no_selectable_column() -> void:
+	var full_session = Session.new([[null, {"color": "red"}]], Vector2i(0, 0),
+		[[{"color": "blue", "remaining": 1}], [{"color": "green", "remaining": 1}]],
+		1, [Vector2i(0, 0)], 0)
+	assert_true(full_session.select_column(0))
+	assert_eq(full_session.outcome, LevelOutcome.Result.LOSS)
+
+	var exhausted_session = Session.new([[null, {"color": "red"}]], Vector2i(0, 0),
+		[[{"color": "blue", "remaining": 1}]], 2,
+		[Vector2i(0, 0), Vector2i(0, 0)], 0)
+	assert_true(exhausted_session.select_column(0))
+	assert_eq(exhausted_session.outcome, LevelOutcome.Result.LOSS)
+
+
+func test_outcome_is_loss_when_only_top_box_is_invalid() -> void:
+	var session = Session.new([[null, {"color": "red"}]], Vector2i(0, 0),
+		[[{"color": "blue", "remaining": 0}]], 1, [Vector2i(0, 0)], 1)
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+	assert_false(session.select_column(0))
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
