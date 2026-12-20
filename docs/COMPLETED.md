@@ -18,6 +18,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [010](#010) | Proje README dosyası | Kabul edildi | [#8](https://github.com/voidGrey/FeedCuties/pull/8) |
 | [011](#011) | 009’daki sabit bölümün dikey başlangıç sahnesi | Kabul edildi · 2/2 test geçti | [#16](https://github.com/voidGrey/FeedCuties/pull/16) |
 | [012](#012) | Dokunarak kutuyu boş slota taşı | Kabul edildi · 58/58 test geçti | [#18](https://github.com/voidGrey/FeedCuties/pull/18) |
+| [013](#013) | Sabit bölümde taşıyıcıyı kaynağa ve çukura götür | Kabul edildi · 60/60 test geçti | [#19](https://github.com/voidGrey/FeedCuties/pull/19) |
 
 ## 001
 
@@ -186,3 +187,19 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — Kutuya dokununca veya fareyle tıklayınca ilgili sütunu LevelSession.select_column ile seç. Kabul edilen kutunun rengini, adını ve kalan sayısını slotta göster. Boşalan sütun yerini korusun. Diğer kutu yerinde kalsın. Kutu dışına, boş sütuna veya slot doluyken diğer kutuya dokunmak durumu değiştirmesin. Seçim ve sonuç kurallarını sahnede tekrarlama.
 
 **Testler** — GUT ile 360×640 ve 360×800 boyutlarında sahneye giriş olayı gönder. Yeni oturumlarda kırmızı ve mavi ilk seçimi ayrı ayrı dene. Slotu, boşalan sütunu ve kalan kutuyu ekrandaki karşılıklarıyla doğrula. Kutu dışı dokunuşu, boş sütunu ve dolu slota ikinci seçimi sına.
+
+## 013
+
+### Sabit bölümde taşıyıcıyı kaynağa ve çukura götür
+
+**Hedef** — 012’deki seçimden sonra taşıyıcı hareketini göster ve teslimatla slotu yeniden kullanılabilir hale getir. Sonuç ekranı ve genel amaçlı rota üretimi kapsam dışı.
+
+**Oku** — MAP.md içindeki ana sahne ve LevelSession satırları, docs/GDD.md §2, src/main.gd, src/core/level_session.gd, tests/integration/test_fixed_level.gd ve tests/integration/test_main.gd.
+
+**Değiştir** — src/main.gd içinde hareketi ve çizimi, tests/integration/test_main.gd içinde sahne akışını, README.MD içinde oynanış bilgisini güncelle.
+
+**Tasarım** — Sahne tek sıradaki hücrelerin konumlarını mevcut yerleşimden alır. LevelSession tarafından atanan taşıyıcının kimliğini, çıkışını, hedefini ve çukuru kullanır. Toplama ve teslimatı oturuma bildirir. Hedef seçimini, slotu veya sonucu kendisi yönetmez.
+
+**Kabul** — Taşıyıcı kutudan çıkışa, oradan kaynağın komşusuna ilerler. Toplama anında kaynak kaybolur. Yük çukura ulaştığında taşıyıcı kaybolur ve slot boşalır. Kırmızıdan sonra mavi seçilebilsin. Önce mavi seçilirse taşıyıcı çıkmasın.
+
+**Testler** — GUT ile sahnede hareketi gerçek zaman beklemeden ilerlet. Kırmızı ve ardından mavi için toplama öncesini, yükle dönüşü, teslimatı ve son oturum sonucunu doğrula. Teslimattan sonra geçen ek süre durumu değiştirmesin. Yeni oturumda önce mavi seçilince kaynaklar ve dolu slot korunsun.

@@ -28,3 +28,8 @@ LevelSession her yeni taşıyıcıya oturum boyunca artan bir kimlik verir. Böy
 
 Ana sahne çizdiği kutu bölgelerini dokunma ve fare için de kullanır. Böylece ekran boyutu değiştiğinde seçim alanları kutularla birlikte taşınır.
 Seçimi LevelSession değerlendirir. Sahne slotu ve sütunları oturumdan çizdiği için ikinci bir oyun durumu tutmaz.
+
+## Sabit bölümde taşıyıcı hareketi
+
+Ana sahne tek sıralı bölümde taşıyıcıyı hücre çizimiyle aynı yerleşim hesabını kullanarak ilerletir.
+Sahne varışları taşıyıcı kimliğiyle LevelSession’a bildirir. Böylece kaynak, slot ve sonuç kuralları kare hızından bağımsız kalır.
