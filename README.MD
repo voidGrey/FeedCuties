@@ -4,7 +4,7 @@ FeedCuties, Android için geliştirilen dikey ekranlı bir mobil bulmaca oyunu p
 
 ## Proje durumu
 
-Ana sahnede sabit bölümün başlangıç düzeni gösteriliyor. Sütun seçimi, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor; etkileşim, bölüm üretim aracı, ekonomi ve jokerler geliştirme planında.
+Ana sahnede sabit bölümün başlangıç düzeni gösteriliyor. Sütun seçimi, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Etkileşim, bölüm üretim aracı, ekonomi ve jokerler geliştirme planında.
 
 ## Gereksinimler
 

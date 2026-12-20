@@ -57,16 +57,16 @@ func _draw() -> void:
 	_draw_header()
 	_draw_board(display_regions.get("board", Rect2()))
 	_draw_slot(display_regions.get("slot", Rect2()))
-	_draw_box(display_regions.get("red_box", Rect2()), "red")
-	_draw_box(display_regions.get("blue_box", Rect2()), "blue")
+	_draw_box(display_regions.get("red_box", Rect2()), 0)
+	_draw_box(display_regions.get("blue_box", Rect2()), 1)
 
 
 func _draw_header() -> void:
 	var margin := clampf(size.x * 0.075, 20.0, 30.0)
-	_draw_text(Vector2(margin, 37), "FEED CUTIES", 12, MUTED, true)
-	_draw_text(Vector2(margin, 70), "İlk lokma", 28, INK, true)
+	_draw_text(Vector2(margin, 37), "FEED CUTIES", 12, MUTED)
+	_draw_text(Vector2(margin, 70), "İlk lokma", 28, INK)
 	draw_circle(Vector2(size.x - margin - 8, 46), 7, GOLD)
-	_draw_text(Vector2(size.x - margin - 29, 76), "01", 11, MUTED, true)
+	_draw_text(Vector2(size.x - margin - 29, 76), "01", 11, MUTED)
 
 
 func _draw_board(rect: Rect2) -> void:
@@ -92,31 +92,40 @@ func _draw_board(rect: Rect2) -> void:
 		elif cell_value is Dictionary:
 			var source_color: Color = RED if cell_value.get("color") == "red" else BLUE
 			draw_circle(Vector2(cell.get_center().x, cell.position.y + cell.size.y * 0.38), minf(cell.size.x, cell.size.y) * 0.14, source_color)
-		_draw_text(Vector2(cell.position.x + 4.0, cell.end.y - 14.0), label, 9, INK, true)
+		_draw_text(Vector2(cell.get_center().x, cell.end.y - 14.0), label, 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_slot(rect: Rect2) -> void:
-	_draw_text(Vector2(rect.position.x, rect.position.y + 13.0), "BEKLEME YUVASI", 10, MUTED, true)
+	_draw_text(Vector2(rect.position.x, rect.position.y + 13.0), "BEKLEME YUVASI", 10, MUTED)
 	var slot_rect := Rect2(rect.position.x, rect.position.y + 20.0, rect.size.x, rect.size.y - 20.0)
 	draw_rect(slot_rect, Color("#fffdfa"))
 	draw_rect(slot_rect, Color("#ded7ce"), false, 1.5)
 	draw_circle(Vector2(slot_rect.position.x + 19.0, slot_rect.get_center().y), 4.0, GOLD)
 	var empty_slots := session.boxes.slots.count(null)
-	_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "%d boş slot" % empty_slots, 12, INK, true)
+	_draw_text(Vector2(slot_rect.position.x + 34.0, slot_rect.get_center().y + 4.0), "%d boş slot" % empty_slots, 12, INK)
 
 
-func _draw_box(rect: Rect2, box_color: String) -> void:
-	var color: Color = RED if box_color == "red" else BLUE
-	var box: Dictionary = session.boxes.columns[0 if box_color == "red" else 1][0]
-	var name := "KIRMIZI" if box_color == "red" else "MAVİ"
+func _draw_box(rect: Rect2, column_index: int) -> void:
+	var presentation: Dictionary = _box_presentation(column_index)
+	var color: Color = RED if presentation["color"] == "red" else BLUE
 	draw_rect(rect, color)
 	draw_circle(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36), 17.0, Color.WHITE)
-	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36 + 5.0), str(box.get("remaining", 0)), 14, color, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.70), name, 10, Color.WHITE, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.88), "%d kişi" % int(box.get("remaining", 0)), 10, Color.WHITE, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36 + 5.0), str(presentation["remaining"]), 14, color, HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.70), presentation["label"], 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_text(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.88), "%d kişi" % int(presentation["remaining"]), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _draw_text(position: Vector2, value: String, font_size: int, color: Color, bold: bool, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+func _box_presentation(column_index: int) -> Dictionary:
+	var box: Dictionary = session.boxes.columns[column_index][0]
+	var color: String = box.get("color", "red")
+	return {
+		"color": color,
+		"label": "KIRMIZI" if color == "red" else "MAVİ",
+		"remaining": int(box.get("remaining", 0)),
+	}
+
+
+func _draw_text(position: Vector2, value: String, font_size: int, color: Color, alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	if _font != null:
 		var width := 0.0
 		if alignment == HORIZONTAL_ALIGNMENT_CENTER:

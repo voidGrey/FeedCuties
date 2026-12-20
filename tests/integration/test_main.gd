@@ -4,6 +4,8 @@ const MainScene = preload("res://scenes/main.tscn")
 
 
 func test_main_scene_shows_the_fixed_level_start() -> void:
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/main.tscn")
+	assert_eq(ProjectSettings.get_setting("display/window/handheld/orientation"), 1)
 	var main = MainScene.instantiate()
 	add_child_autofree(main)
 	await get_tree().process_frame
@@ -20,15 +22,23 @@ func test_main_scene_shows_the_fixed_level_start() -> void:
 	assert_eq(main.session.boxes.columns.size(), 2)
 	assert_eq(main.session.boxes.columns[0][0], {"color": "red", "remaining": 1})
 	assert_eq(main.session.boxes.columns[1][0], {"color": "blue", "remaining": 1})
+	assert_eq(main._box_presentation(0), {"color": "red", "label": "KIRMIZI", "remaining": 1})
+	assert_eq(main._box_presentation(1), {"color": "blue", "label": "MAVİ", "remaining": 1})
+
+	main.session.boxes.columns[0] = [{"color": "blue", "remaining": 2}]
+	main.session.boxes.columns[1] = [{"color": "red", "remaining": 3}]
+	assert_eq(main._box_presentation(0), {"color": "blue", "label": "MAVİ", "remaining": 2})
+	assert_eq(main._box_presentation(1), {"color": "red", "label": "KIRMIZI", "remaining": 3})
 
 
 func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 	var main = MainScene.instantiate()
 	add_child_autofree(main)
 	await get_tree().process_frame
-	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
+	var viewport_sizes := [Vector2(360, 640), Vector2(360, 800)]
+	for viewport_size in viewport_sizes:
 		main.size = viewport_size
-		main._layout(viewport_size)
+		await get_tree().process_frame
 		var regions: Dictionary = main.display_regions
 		var board: Rect2 = regions["board"]
 		var slot: Rect2 = regions["slot"]
@@ -43,3 +53,4 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 		assert_false(red_box.intersects(blue_box))
 		assert_false(board.intersects(red_box))
 		assert_false(board.intersects(blue_box))
+		assert_true(board.size.y > 0.0)
