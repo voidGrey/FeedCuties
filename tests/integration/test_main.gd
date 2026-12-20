@@ -264,6 +264,50 @@ func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
 	assert_true(main.session.carriers.is_empty())
 	assert_eq(main.session.boxes.slots[0]["color"], "blue")
 	assert_eq(main.session.outcome, LevelOutcome.Result.LOSS)
+	assert_eq(main._outcome_message(), "Kilitlendin")
+	var locked_boxes: Array = main.session.boxes.columns.duplicate(true)
+	var locked_slot: Dictionary = main.session.boxes.slots[0].duplicate(true)
+	_click_box(main, 0)
+	assert_eq(main._outcome_message(), "Kilitlendin")
+	assert_eq(main.session.boxes.columns, locked_boxes)
+	assert_eq(main.session.boxes.slots[0], locked_slot)
+
+
+func test_outcomes_for_both_orders_and_portrait_sizes_use_fitting_text() -> void:
+	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
+		for red_first in [true, false]:
+			var main = MainScene.instantiate()
+			add_child_autofree(main)
+			await get_tree().process_frame
+			main.size = viewport_size
+			await get_tree().process_frame
+			assert_eq(main._outcome_message(), "")
+			if red_first:
+				_click_box(main, 0)
+				main._advance_carriers(0.0)
+				main._advance_carriers(5.0)
+				assert_eq(main._outcome_message(), "")
+				_click_box(main, 1)
+				main._advance_carriers(0.0)
+				for _step in range(30):
+					if not main._carrier_motion.is_empty() and main._carrier_motion.values()[0]["loaded"]:
+						break
+					main._advance_carriers(0.1)
+				assert_true(main._carrier_motion.values()[0]["loaded"])
+				assert_eq(main._outcome_message(), "")
+				main._advance_carriers(5.0)
+				assert_eq(main._outcome_message(), "Kazandın")
+			else:
+				_click_box(main, 1)
+				main._advance_carriers(1.0)
+				assert_eq(main._outcome_message(), "Kilitlendin")
+				var locked_boxes: Array = main.session.boxes.columns.duplicate(true)
+				var locked_slot = main.session.boxes.slots[0].duplicate(true)
+				_click_box(main, 0)
+				assert_eq(main.session.boxes.columns, locked_boxes)
+				assert_eq(main.session.boxes.slots[0], locked_slot)
+			assert_gt(main._outcome_message_width(), 0.0)
+			assert_lte(main._outcome_message_width(), main.display_regions["board"].size.x)
 
 
 func _click_box(main: Control, column_index: int) -> void:

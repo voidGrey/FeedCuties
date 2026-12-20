@@ -130,6 +130,8 @@ func _board_cell_rect(column_index: int) -> Rect2:
 
 
 func _input(event: InputEvent) -> void:
+	if session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
+		return
 	var position := Vector2(-1.0, -1.0)
 	if event is InputEventScreenTouch and event.pressed:
 		position = event.position
@@ -178,6 +180,33 @@ func _draw() -> void:
 	_draw_box(display_regions.get("red_box", Rect2()), 0)
 	_draw_box(display_regions.get("blue_box", Rect2()), 1)
 	_draw_carriers()
+	_draw_outcome()
+
+
+func _draw_outcome() -> void:
+	var message := _outcome_message()
+	if message.is_empty():
+		return
+	var board: Rect2 = display_regions.get("board", Rect2())
+	var font_size := clampi(int(size.x * 0.07), 20, 26)
+	draw_rect(Rect2(board.position.x, board.position.y, board.size.x, 48.0), Color("#f7f3ec", 0.92))
+	_draw_text(Vector2(board.get_center().x, board.position.y + 32.0), message, font_size, INK, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _outcome_message() -> String:
+	if session.outcome == LevelSessionModel.Outcome.Result.WIN:
+		return "Kazandın"
+	if session.outcome == LevelSessionModel.Outcome.Result.LOSS:
+		return "Kilitlendin"
+	return ""
+
+
+func _outcome_message_width() -> float:
+	var message := _outcome_message()
+	if message.is_empty() or _font == null:
+		return 0.0
+	var font_size := clampi(int(size.x * 0.07), 20, 26)
+	return _font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
 
 
 func _draw_header() -> void:

@@ -20,6 +20,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [012](#012) | Dokunarak kutuyu boş slota taşı | Kabul edildi · 58/58 test geçti | [#18](https://github.com/voidGrey/FeedCuties/pull/18) |
 | [013](#013) | Sabit bölümde taşıyıcıyı kaynağa ve çukura götür | Kabul edildi · 60/60 test geçti | [#19](https://github.com/voidGrey/FeedCuties/pull/19) |
 | [015](#015) | Dikey oyun ekranının yerleşimini kur | Kabul edildi · 64/64 test geçti | [#21](https://github.com/voidGrey/FeedCuties/pull/21) |
+| [014](#014) | Sabit bölümün sonucunu göster | Kabul edildi · 65/65 test geçti | [#22](https://github.com/voidGrey/FeedCuties/pull/22) |
 
 ## 001
 
@@ -220,3 +221,19 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — Tahta en büyük alanı kaplar. Slot, kutular ve sayaçlar birbirini örtmez. Çukur mevcut hücresinde kalır. Taşıyıcı kutudan çıkarken görünür ve boyut değişiminde hedefinden kopmaz. Alt şerit kutu seçimi tetiklemez.
 
 **Testler** — GUT ile 360×640 ve 360×800’de alan sırasını, sınırları ve kare hücreleri doğrula. Dokunma ve fareyle seçim, kutu dışına dokunma, hareket sırasında yeniden boyutlandırma, kırmızı ardından mavi teslimatı ve önce mavi kilitlenmesi geçsin. İki boyutta görünümü referansla karşılaştır.
+
+## 014
+
+### Sabit bölümün sonucunu göster
+
+**Hedef** — 015’in [mobil yerleşiminde](references/README.md) sabit bölüm bittiğinde oyuncuya kazandığını veya kilitlendiğini göster. Yeniden başlatma, joker ve devam işlemleri kapsam dışı.
+
+**Oku** — MAP.md içindeki ana sahne ve LevelSession satırları, docs/GDD.md §1, decisions.md 004, scenes/main.tscn, src/main.gd, src/core/level_session.gd, src/core/level_outcome.gd ve tests/integration/test_main.gd.
+
+**Değiştir** — scenes/main.tscn ve src/main.gd içinde sonuç görünümünü, tests/integration/test_main.gd içinde sahne testlerini ve README.MD içinde oynanış bilgisini güncelle.
+
+**Tasarım** — Ana sahne LevelSession.outcome değerini tahta üzerinde Türkçe bir mesajla gösterir. Mesaj tahtayı veya dokunma alanlarını kaydırmaz. Oyun kuralları ve sonuç kararı oturumda kalır. Görünüm hem seçim hem teslimat sonrasında güncellenir.
+
+**Kabul** — CONTINUE sırasında sonuç görünmez. Kırmızıdan sonra mavi yük çukura ulaşınca “Kazandın”, ilk seçim mavi olduğunda “Kilitlendin” görünür. Sonuç 360×640 ve 360×800 ekranlarda okunur ve yeni kutu seçimi oturumu değiştirmez.
+
+**Testler** — GUT ile iki ekran boyutunda başlangıcı ve iki seçim sırasını dene. Son yük taşınırken sonuç gösterilmediğini, teslimatta doğru metnin göründüğünü ve sonuç alanının ekrana sığdığını doğrula. Kilitlenmeden sonra kırmızıya dokunulduğunda sonuç ve kutular korunsun.

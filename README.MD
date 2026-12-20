@@ -12,7 +12,7 @@ Ana sahnede sabit bölümün başlangıç düzeni gösteriliyor. Kutulara dokuna
 - Git
 - Testler için PowerShell 7 (`pwsh`)
 
-Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyasını içe aktarın. Projeyi çalıştırınca dikey ana sahnede sabit bölümün çukuru, çıkış yolu, kaynakları ve bekleme slotu görünür. 360×640 ve 360×800 ekranlarda üst bilgi, tahta, taşıyıcı geçişi, slot, kutular ve işlevsiz alt şerit bu sırayı korur; ek dikey alan tahtaya ayrılır. Taşıyıcı hareket ederken pencere boyutu değişirse çizim yeni tahta ve slot konumlarına uyarlanır. Kutuyu slota taşımak için renkli kutuya dokunun veya tıklayın.
+Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyasını içe aktarın. Projeyi çalıştırınca dikey ana sahnede sabit bölümün çukuru, çıkış yolu, kaynakları ve bekleme slotu görünür. 360×640 ve 360×800 ekranlarda üst bilgi, tahta, taşıyıcı geçişi, slot, kutular ve işlevsiz alt şerit bu sırayı korur; ek dikey alan tahtaya ayrılır. Taşıyıcı hareket ederken pencere boyutu değişirse çizim yeni tahta ve slot konumlarına uyarlanır. Kutuyu slota taşımak için renkli kutuya dokunun veya tıklayın. Sabit bölüm tamamlandığında tahta üzerinde “Kazandın” veya “Kilitlendin” sonucu görünür; sonuçtan sonra kutu seçimi oturumu değiştirmez.
 
 ## Testleri çalıştırma
 
