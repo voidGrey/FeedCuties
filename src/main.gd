@@ -1,6 +1,7 @@
 extends Control
 
 const LevelSessionModel = preload("res://src/core/level_session.gd")
+const LevelDataModel = preload("res://src/core/level_data.gd")
 const GridPathsModel = preload("res://src/core/grid_paths.gd")
 const INK := Color("#252336")
 const MUTED := Color("#817e91")
@@ -9,6 +10,8 @@ const BOX_COLORS := {"red": Color("#ef625f"), "blue": Color("#5289dc")}
 const GOLD := Color("#f2bb55")
 
 var session: LevelSession
+var level_name := ""
+var starting_level: Dictionary = LevelDataModel.PLAYABLE_EXAMPLE
 var display_regions: Dictionary = {}
 var _font: Font
 var _carrier_motion: Dictionary = {}
@@ -16,15 +19,14 @@ const CARRIER_STEP_SECONDS := 0.35
 
 
 func _ready() -> void:
-	session = LevelSessionModel.new(
-		[[null, null, {"color": "red"}, {"color": "blue"}]],
-		Vector2i(0, 0),
-		[[{"color": "red", "remaining": 1}], [{"color": "blue", "remaining": 1}]],
-		1,
-		[Vector2i(1, 0)],
-		1
-	)
+	load_level(starting_level)
 	_font = ThemeDB.fallback_font
+
+
+func load_level(level: Dictionary) -> void:
+	level_name = str(level["name"])
+	session = LevelDataModel.create_session(level)
+	_carrier_motion.clear()
 	_layout(size)
 	queue_redraw()
 
@@ -146,9 +148,11 @@ func _board_cell_rect(column_index: int, row_index: int = 0) -> Rect2:
 	for row in session.grid:
 		columns = maxi(columns, row.size())
 	var rows := session.grid.size()
-	var cell_size: float = minf((board.size.x - 10.0) / maxf(float(columns), 1.0), (board.size.y - 10.0) / maxf(float(rows), 1.0))
+	var board_content_top := board.position.y + 58.0
+	var board_content_height := maxf(board.end.y - board_content_top - 5.0, 1.0)
+	var cell_size: float = minf((board.size.x - 10.0) / maxf(float(columns), 1.0), board_content_height / maxf(float(rows), 1.0))
 	var left := board.position.x + (board.size.x - cell_size * columns) * 0.5
-	var top := board.position.y + (board.size.y - cell_size * rows) * 0.5
+	var top := board_content_top + (board_content_height - cell_size * rows) * 0.5
 	return Rect2(left + cell_size * column_index, top + cell_size * row_index, cell_size, cell_size)
 
 
@@ -257,7 +261,7 @@ func _outcome_message_width() -> float:
 func _draw_header() -> void:
 	var margin := clampf(size.x * 0.075, 20.0, 30.0)
 	_draw_text(Vector2(margin, 37), "FEED CUTIES", 12, MUTED)
-	_draw_text(Vector2(margin, 70), "İlk lokma", 28, INK)
+	_draw_text(Vector2(margin, 70), level_name, 28, INK)
 	draw_circle(Vector2(size.x - margin - 8, 46), 7, GOLD)
 	_draw_text(Vector2(size.x - margin - 29, 76), "01", 11, MUTED)
 

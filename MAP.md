@@ -4,7 +4,7 @@
 |---|---|
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
 | [project.godot](project.godot) | Godot 4.7, dikey ekran, başlangıç sahnesi ve MCPRuntimeProbe |
-| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Tahtayı, slotları ve kutu sıralarını çizer. Üst kutu seçimini LevelSession’a iletir, taşıyıcıları kendi slotlarından GridPaths rotalarına yönlendirir ve sonucu gösterir |
+| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. Tahtayı, slotları ve kutuları çizer, seçimleri ve taşıyıcı varışlarını LevelSession’a iletir, sonucu gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
 | [AGENTS.md](AGENTS.md) | Mühendislik ilkeleri, tamamlanma ölçütleri, ortak Git ve test kuralları |
@@ -25,9 +25,10 @@
 | [tests/unit/test_target_assignment.gd](tests/unit/test_target_assignment.gd) | Tek hedef için yarış, slot önceliği, erişim, yüklü taşıyıcılar ve kapasite |
 | [src/core/carriers.gd](src/core/carriers.gd) | Carriers.collect_source ile ayrılan kaynağı toplar, deliver_to_pit ile kutuya teslim edip taşıyıcıyı kaldırır |
 | [tests/unit/test_carriers.gd](tests/unit/test_carriers.gd) | Toplama, açılan yol, rezervasyonlar, ters teslimat sırası ve slot yeniden kullanıldığında eski bildirimler |
+| [src/core/level_data.gd](src/core/level_data.gd) | İlk lokma ve Renkli kavşak verilerini tutar, create_session ile bağımsız oturum açar |
 | [src/core/level_session.gd](src/core/level_session.gd) | LevelSession ile seçim, toplama ve teslimat sonrasında giriş sırasını koruyarak yeni hedefler atar ve bölüm sonucunu günceller |
 | [tests/unit/test_level_session.gd](tests/unit/test_level_session.gd) | Açılan yollar, ortak sınır, slot önceliği, taşıyıcı kimlikleri, geçersiz işlemler ve bölüm sonucu |
-| [tests/integration/test_fixed_level.gd](tests/integration/test_fixed_level.gd) | Sabit bölümde kırmızıyla başlayan çözümü ve maviyle başlayan kilitlenmeyi sınar |
+| [tests/integration/test_fixed_level.gd](tests/integration/test_fixed_level.gd) | İki bölümün çözüm ve kilitlenme sıralarını, renk dengesini ve oturum bağımsızlığını sınar |
 | [tests/unit/test_project.gd](tests/unit/test_project.gd) | Proje adı ve içe aktarılan ikon kontrolü |
 | [addons/gut/](addons/gut/) | GUT test bağımlılığı |
 | [addons/godot_mcp/](addons/godot_mcp/) | Editör bağlantısı, yerel HTTP uç noktası http://localhost:9080/mcp |

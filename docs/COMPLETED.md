@@ -23,6 +23,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [014](#014) | Sabit bölümün sonucunu göster | Kabul edildi · 65/65 test geçti | [#22](https://github.com/voidGrey/FeedCuties/pull/22) |
 | [016](#016) | Çok satırlı tahtada taşıyıcıları yürüt | Kabul edildi · 69/69 test geçti | [#23](https://github.com/voidGrey/FeedCuties/pull/23) |
 | [017](#017) | Birden fazla slot ve kutu sütununu göster | Kabul edildi · 71/71 test geçti | [#24](https://github.com/voidGrey/FeedCuties/pull/24) |
+| [018](#018) | Çok satırlı örnek bölümü oynanabilir hale getir | Kabul edildi · 74/74 test geçti | [#25](https://github.com/voidGrey/FeedCuties/pull/25) |
 
 ## 001
 
@@ -271,3 +272,19 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — Bekleyen kutuların sırası görünür. Yalnız tepedeki kutu seçilir. Boş sütun yerini korur. Dolu slotlarda seçim etkisizdir. Aynı renkli kutuların sayaçları karışmaz ve boşalan slot yeniden kullanılabilir.
 
 **Testler** — GUT ile iki dikey boyutta tek slotlu örneği ve en az iki slotlu, farklı derinlikte sütunları dene. Alt kutuya dokunma, iki hızlı seçim, dolu slot, ters sırada teslimat ve aynı slotu tekrar kullanma durumlarını doğrula. Eşzamanlı taşıyıcıların kendi kutularından çıktığını kontrol et.
+
+## 018
+
+### Çok satırlı örnek bölümü oynanabilir hale getir
+
+**Hedef** — 017 sonrasında oyun [mobil düzende](references/README.md) birden fazla slot, renk ve sütun içeren çözülebilir bir bölümle açılsın. Bölüm seçici, üretim aracı, jokerler ve final çizimler kapsam dışı.
+
+**Oku** — MAP.md ana sahne ve LevelSession satırları, docs/GDD.md §1–3, decisions.md 002–003, src/main.gd, src/core/level_session.gd, tests/integration/test_fixed_level.gd ve tests/integration/test_main.gd.
+
+**Değiştir** — Sabit örneği ve yeni bölümü ayrı bölüm verileri olarak tanımla. src/main.gd içinde başlangıç verisini bağla. tests/integration/test_fixed_level.gd, tests/integration/test_main.gd ve README.MD dosyalarını güncelle.
+
+**Tasarım** — Mevcut LevelSession kurucu girdilerini kullan. Izgara, çukur, sütunlar, slotlar, çıkışlar ve aktif sınır veriden gelsin. Her oturum bağımsız başlasın. 009’un örneği aynı yükleme yoluyla testlerde çalışsın.
+
+**Kabul** — Yeni bölümde en az iki slot, üç sütun ve birden fazla derinlikte kutu bulunur. Her renk için kaynak ve karakter toplamları eşittir. En az bir seçim sırası yeni yol açarak kazandırır, başka bir sıra kilitlenir. İki sırayı da README.MD içinde sütun numaralarıyla belirt.
+
+**Testler** — GUT ile renk toplamlarını ve iki seçim sırasını doğrula. Sahnede gerçek kutu girdileri ve elle ilerletilen süreyle WIN ve LOSS sonuçlarını gör. Yeniden yüklemede kaynak ve sayaçların sıfırlandığını, eski örneğin korunduğunu sına. 360×640 ve 360×800’de tahta, sayaçlar ve sonuç görünümü ekrana sığsın.

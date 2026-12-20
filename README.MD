@@ -4,9 +4,11 @@ FeedCuties, Android için geliştirilen dikey ekranlı bir mobil bulmaca oyunu p
 
 ## Proje durumu
 
-Ana sahnede sabit bölümün başlangıç düzeni gösteriliyor. Kutulara dokunarak veya fareyle tıklayarak kutuyu slota alabilir, taşıyıcıların engellerin çevresinden kaynaklara ilerleyip yüklerini çukura götürmesini izleyebilirsiniz. Tahta dikdörtgen ve birden fazla satırlı olabilir. Kaynağa ulaşınca kaynak kaybolur; teslimat tamamlanınca slot açılır. Sütun seçimi, hücre hücre hareket, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Bölüm üretim aracı, ekonomi ve jokerler geliştirme planında.
+Ana sahne "Renkli kavşak" bölümüyle açılıyor. Kutulara dokunarak veya fareyle tıklayarak kutuyu slota alabilir, taşıyıcıların kaynakları çukura götürmesini izleyebilirsiniz. Bölümde iki slot, üç kutu sütunu ve iki derinlikte kırmızı kutular bulunur. Tahta dikdörtgen ve birden fazla satırlı olabilir. Kaynağa ulaşınca kaynak kaybolur; teslimat tamamlanınca slot açılır. Sütun seçimi, hücre hücre hareket, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Bölüm üretim aracı, ekonomi ve jokerler geliştirme planında.
 
 Kutular her sütunda ayrı kartlar halinde dikey sıralanır. Soluk alt kartlar kendi renk ve adetlerini gösterir; yalnızca tepedeki kart dokunmayla seçilebilir. Slotlarda renk işareti ve kısa adet sayacı, dar telefonlarda da taşmadan gösterilir.
+
+Çözüm için 1 → 1 → 2 → 3 sırasını seçin; her teslimattan sonra sonraki kutuyu seçin. 2 → 3 sırası mavi kaynaklara giden yolu açmadan önce kırmızı kaynakları geride bırakır ve kilitlenir. Numaralar soldan sağa kutu sütunlarını gösterir.
 
 ## Gereksinimler
 
@@ -14,7 +16,7 @@ Kutular her sütunda ayrı kartlar halinde dikey sıralanır. Soluk alt kartlar 
 - Git
 - Testler için PowerShell 7 (`pwsh`)
 
-Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyasını içe aktarın. Projeyi çalıştırınca dikey ana sahnede sabit bölümün çukuru, çıkış yolu, kaynakları ve bekleme slotu görünür. 360×640 ve 360×800 ekranlarda üst bilgi, tahta, taşıyıcı geçişi, slot, kutular ve işlevsiz alt şerit bu sırayı korur; ek dikey alan tahtaya ayrılır. Taşıyıcılar dikdörtgen tahtada dört yönlü en kısa rotayı hücre hücre izler; pencere boyutu değişirse mevcut adım yeni hücre yerleşimine uyarlanır. Kutuyu slota taşımak için renkli kutuya dokunun veya tıklayın. Sabit bölüm tamamlandığında tahta üzerinde “Kazandın” veya “Kilitlendin” sonucu görünür; sonuçtan sonra kutu seçimi oturumu değiştirmez.
+Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyasını içe aktarın. Projeyi çalıştırınca dikey ana sahnede Renkli kavşak bölümünün çukuru, çıkış yolları, kaynakları ve iki bekleme slotu görünür. 360×640 ve 360×800 ekranlarda üst bilgi, tahta, taşıyıcı geçişi, slot, kutular ve işlevsiz alt şerit bu sırayı korur; ek dikey alan tahtaya ayrılır. Taşıyıcılar dikdörtgen tahtada dört yönlü en kısa rotayı hücre hücre izler; pencere boyutu değişirse mevcut adım yeni hücre yerleşimine uyarlanır. Kutuyu slota taşımak için renkli kutuya dokunun veya tıklayın. Bölüm tamamlandığında tahta üzerinde “Kazandın” veya “Kilitlendin” sonucu görünür; sonuçtan sonra kutu seçimi oturumu değiştirmez.
 
 ## Testleri çalıştırma
 

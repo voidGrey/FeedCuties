@@ -7,7 +7,7 @@ const SessionModel = preload("res://src/core/level_session.gd")
 func test_main_scene_shows_the_fixed_level_start() -> void:
 	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/main.tscn")
 	assert_eq(ProjectSettings.get_setting("display/window/handheld/orientation"), 1)
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 
@@ -33,7 +33,7 @@ func test_main_scene_shows_the_fixed_level_start() -> void:
 
 
 func test_portrait_layout_fits_at_both_requested_sizes() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	var viewport_sizes := [Vector2(360, 640), Vector2(360, 800)]
@@ -71,7 +71,7 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 func test_touch_selects_each_color_at_both_portrait_sizes() -> void:
 	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
 		for column_index in range(2):
-			var main = MainScene.instantiate()
+			var main = _fixed_scene()
 			add_child_autofree(main)
 			await get_tree().process_frame
 			main.size = viewport_size
@@ -96,7 +96,7 @@ func test_touch_selects_each_color_at_both_portrait_sizes() -> void:
 
 
 func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	var blue_column_before: Array = main.session.boxes.columns[1].duplicate(true)
@@ -118,7 +118,7 @@ func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> 
 	assert_eq(main.session.boxes.columns[1], blue_column_before)
 	assert_eq(main.session.boxes.slots[0]["color"], "red")
 
-	var empty_main = MainScene.instantiate()
+	var empty_main = _fixed_scene()
 	add_child_autofree(empty_main)
 	await get_tree().process_frame
 	empty_main.session.boxes.columns[0].clear()
@@ -140,7 +140,7 @@ func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> 
 
 
 func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	_click_box(main, 0)
@@ -165,7 +165,7 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 
 
 func test_resize_during_carrier_motion_retargets_exit_and_pit() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	main.size = Vector2(360, 640)
@@ -189,7 +189,7 @@ func test_resize_during_carrier_motion_retargets_exit_and_pit() -> void:
 
 
 func test_bottom_strip_tap_does_not_select_or_change_level() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	main.size = Vector2(360, 640)
@@ -204,7 +204,7 @@ func test_bottom_strip_tap_does_not_select_or_change_level() -> void:
 
 
 func test_blue_carrier_finishes_level_after_red() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	_click_box(main, 0)
@@ -229,7 +229,7 @@ func test_blue_carrier_finishes_level_after_red() -> void:
 
 
 func test_blue_carrier_keeps_neighbor_target_when_resized_near_source() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	main.size = Vector2(360, 640)
@@ -250,7 +250,7 @@ func test_blue_carrier_keeps_neighbor_target_when_resized_near_source() -> void:
 
 
 func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
-	var main = MainScene.instantiate()
+	var main = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	_click_box(main, 1)
@@ -276,7 +276,7 @@ func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
 func test_outcomes_for_both_orders_and_portrait_sizes_use_fitting_text() -> void:
 	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
 		for red_first in [true, false]:
-			var main = MainScene.instantiate()
+			var main = _fixed_scene()
 			add_child_autofree(main)
 			await get_tree().process_frame
 			main.size = viewport_size
@@ -311,7 +311,7 @@ func test_outcomes_for_both_orders_and_portrait_sizes_use_fitting_text() -> void
 
 
 func test_rectangular_board_draws_rows_and_carrier_turns_to_source_and_pit() -> void:
-	var main: Control = MainScene.instantiate()
+	var main: Control = _fixed_scene()
 	add_child_autofree(main)
 	main.session = SessionModel.new(
 		[[null, "wall", null], [null, null, {"color": "red"}], [null, null, null], [null, null, null]],
@@ -361,7 +361,7 @@ func test_rectangular_board_draws_rows_and_carrier_turns_to_source_and_pit() -> 
 
 
 func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
-	var main: Control = MainScene.instantiate()
+	var main: Control = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	main.session = SessionModel.new(
@@ -425,7 +425,7 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 
 
 func test_delivery_decrements_only_the_matching_same_color_slot() -> void:
-	var main: Control = MainScene.instantiate()
+	var main: Control = _fixed_scene()
 	add_child_autofree(main)
 	await get_tree().process_frame
 	main.session = SessionModel.new(
@@ -453,3 +453,9 @@ func _click_box(main: Control, column_index: int) -> void:
 	event.pressed = true
 	event.position = main.display_regions[region_name][column_index].get_center()
 	main._input(event)
+
+
+func _fixed_scene() -> Control:
+	var main: Control = MainScene.instantiate()
+	main.starting_level = preload("res://src/core/level_data.gd").FIXED_EXAMPLE
+	return main
