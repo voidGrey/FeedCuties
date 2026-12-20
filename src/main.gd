@@ -11,6 +11,8 @@ const GOLD := Color("#f2bb55")
 var session: LevelSession
 var display_regions: Dictionary = {}
 var _font: Font
+var _carrier_motion: Dictionary = {}
+const CARRIER_STEP_SECONDS := 0.35
 
 
 func _ready() -> void:
@@ -31,6 +33,70 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_layout(size)
 		queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_advance_carriers(delta)
+
+
+func _advance_carriers(delta: float) -> void:
+	for carrier in session.carriers:
+		var carrier_id: int = carrier["id"]
+		if _carrier_motion.has(carrier_id):
+			continue
+		var exit_cell: Vector2i = session.exits[int(carrier["slot"])]
+		var source: Vector2i = carrier["source"]
+		var neighbor := source - Vector2i(signi(source.x - exit_cell.x), signi(source.y - exit_cell.y))
+		var slot_rect: Rect2 = display_regions["slot"]
+		_carrier_motion[carrier_id] = {
+			"position": slot_rect.get_center(),
+			"target": _board_cell_center(exit_cell),
+			"source_target": _board_cell_center(neighbor),
+			"color": session.boxes.slots[int(carrier["slot"])]["color"],
+			"loaded": false,
+		}
+
+	for carrier_id in _carrier_motion.keys():
+		var motion: Dictionary = _carrier_motion[carrier_id]
+		var remaining := maxf(delta, 0.0)
+		while _carrier_motion.has(carrier_id):
+			var position: Vector2 = motion["position"]
+			var target: Vector2 = motion["target"]
+			var distance := position.distance_to(target)
+			if distance <= 0.001:
+				if not motion["loaded"]:
+					if motion.has("source_target"):
+						motion["target"] = motion["source_target"]
+						motion.erase("source_target")
+					elif session.collect_source(carrier_id):
+						motion["loaded"] = true
+						motion["target"] = _board_cell_center(session.pit)
+					else:
+						_carrier_motion.erase(carrier_id)
+						break
+				else:
+					session.deliver_to_pit(carrier_id)
+					_carrier_motion.erase(carrier_id)
+					break
+				continue
+			if remaining <= 0.0:
+				break
+			var travel_distance := remaining / CARRIER_STEP_SECONDS * 90.0
+			var moved := minf(travel_distance, distance)
+			motion["position"] = position.move_toward(target, moved)
+			remaining -= moved / 90.0 * CARRIER_STEP_SECONDS
+		queue_redraw()
+
+
+func _board_cell_center(coordinate: Vector2i) -> Vector2:
+	return _board_cell_rect(coordinate.x).get_center()
+
+
+func _board_cell_rect(column_index: int) -> Rect2:
+	var board: Rect2 = display_regions["board"]
+	var columns: int = session.grid[0].size()
+	var cell_width := board.size.x / maxf(float(columns), 1.0)
+	return Rect2(board.position.x + cell_width * column_index + 5.0, board.position.y + 13.0, cell_width - 10.0, board.size.y - 26.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -76,6 +142,7 @@ func _draw() -> void:
 	_draw_slot(display_regions.get("slot", Rect2()))
 	_draw_box(display_regions.get("red_box", Rect2()), 0)
 	_draw_box(display_regions.get("blue_box", Rect2()), 1)
+	_draw_carriers()
 
 
 func _draw_header() -> void:
@@ -88,12 +155,12 @@ func _draw_header() -> void:
 
 func _draw_board(rect: Rect2) -> void:
 	draw_rect(rect, Color("#e9e2d8"))
-	var cell_width := rect.size.x / 4.0
-	for index in range(4):
-		var cell := Rect2(rect.position.x + cell_width * index + 5.0, rect.position.y + 13.0, cell_width - 10.0, rect.size.y - 26.0)
+	var columns: int = session.grid[0].size()
+	for column_index in range(columns):
+		var cell := _board_cell_rect(column_index)
+		var coordinate := Vector2i(column_index, 0)
+		var cell_value: Variant = session.grid[0][column_index]
 		var color := Color("#f8f5f0")
-		var cell_value: Variant = session.grid[0][index]
-		var coordinate := Vector2i(index, 0)
 		if coordinate == session.pit:
 			color = Color("#e0b86a")
 		elif cell_value is Dictionary and cell_value.get("color") == "red":
@@ -110,6 +177,15 @@ func _draw_board(rect: Rect2) -> void:
 			var source_color: Color = RED if cell_value.get("color") == "red" else BLUE
 			draw_circle(Vector2(cell.get_center().x, cell.position.y + cell.size.y * 0.38), minf(cell.size.x, cell.size.y) * 0.14, source_color)
 		_draw_text(Vector2(cell.get_center().x, cell.end.y - 14.0), label, 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _draw_carriers() -> void:
+	var cell_size: float = minf(_board_cell_rect(0).size.x, _board_cell_rect(0).size.y)
+	for motion in _carrier_motion.values():
+		var carrier_color: Color = _presentation_color(motion["color"])
+		draw_circle(motion["position"], cell_size * 0.12, carrier_color)
+		if motion["loaded"]:
+			draw_circle(motion["position"], cell_size * 0.045, GOLD)
 
 
 func _draw_slot(rect: Rect2) -> void:
