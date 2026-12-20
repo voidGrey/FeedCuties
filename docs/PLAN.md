@@ -2,14 +2,13 @@
 
 [Tamamlanan görevler](COMPLETED.md) geçmiş kartların tam metinlerini ve inceleme kayıtlarını içerir.
 
-**Sıradaki oturum** — `$astra 017'i Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 017'i uygula`.
+**Sıradaki oturum** — `$astra 018'i Luna'ya yaptır ve incele` veya ayrı Luna oturumunda `$luna 018'i uygula`.
 
 [Mobil yerleşim ve görsel referans](references/README.md) dikey oyun ekranının alanlarını ve ölçekleme kurallarını tanımlar.
 
 | Sıra | Çıktı | Durum | PR |
 |---|---|---|---|
-| [017](tasks/017.md) | Birden fazla slot ve kutu sütununu göster | Hazır | — |
-| [018](tasks/018.md) | Çok satırlı örnek bölümü oynanabilir hale getir | 017 bekleniyor | — |
+| [018](tasks/018.md) | Çok satırlı örnek bölümü oynanabilir hale getir | Hazır | — |
 
 Açık işleri [GitHub PR listesinden](https://github.com/voidGrey/FeedCuties/pulls) izle. Bir kartın önkoşulları main'e birleşince uygulamaya başla.
 

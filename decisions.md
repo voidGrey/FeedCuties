@@ -47,3 +47,8 @@ Böylece kazanma ve kilitlenme kuralları tek yerde kalır.
 
 GridPaths en kısa rotayı hedef seçiminde kullanılan mesafelerden çıkarır.
 Böylece sahne kaynağın erişilebilir komşusunda toplar ve boşalan hücreden çukura aynı kurallarla döner.
+
+## Slot ve sütun görünümü
+
+Sahne seçimleri sütun indeksiyle iletir, taşıyıcının başlangıcını slot indeksinden bulur.
+Aynı renkteki kutuların sayaçları böylece birbirinden bağımsız kalır.
