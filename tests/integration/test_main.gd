@@ -73,6 +73,7 @@ func test_touch_selects_each_color_at_both_portrait_sizes() -> void:
 			main._input(touch)
 
 			assert_eq(main.session.boxes.columns[column_index].size(), 0)
+			assert_eq(main._box_presentation(column_index), {"color": "", "label": "", "remaining": 0})
 			var expected_color := "red" if column_index == 0 else "blue"
 			assert_eq(main.session.boxes.slots[0]["color"], expected_color)
 			assert_eq(main.session.boxes.slots[0]["remaining"], 1)
@@ -118,14 +119,10 @@ func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> 
 	assert_null(empty_main.session.boxes.slots[0])
 	assert_eq(empty_main.session.boxes.columns[1].size(), 1)
 
-	var full_main = MainScene.instantiate()
-	add_child_autofree(full_main)
-	await get_tree().process_frame
-	full_main.session.boxes.slots[0] = {"color": "red", "remaining": 1}
-	var blue_rect: Rect2 = full_main.display_regions["blue_box"]
+	var blue_rect: Rect2 = main.display_regions["blue_box"]
 	touch = InputEventScreenTouch.new()
 	touch.position = blue_rect.get_center()
 	touch.pressed = true
-	full_main._input(touch)
-	assert_eq(full_main.session.boxes.slots[0]["color"], "red")
-	assert_eq(full_main.session.boxes.columns[1].size(), 1)
+	main._input(touch)
+	assert_eq(main.session.boxes.slots[0]["color"], "red")
+	assert_eq(main.session.boxes.columns[1].size(), 1)

@@ -128,10 +128,10 @@ func _draw_slot(rect: Rect2) -> void:
 
 
 func _draw_box(rect: Rect2, column_index: int) -> void:
-	if session.boxes.columns[column_index].is_empty():
+	var presentation: Dictionary = _box_presentation(column_index)
+	if presentation["color"].is_empty():
 		draw_rect(rect, Color("#e9e2d8"))
 		return
-	var presentation: Dictionary = _box_presentation(column_index)
 	var color: Color = _presentation_color(presentation["color"])
 	draw_rect(rect, color)
 	draw_circle(Vector2(rect.get_center().x, rect.position.y + rect.size.y * 0.36), 17.0, Color.WHITE)
