@@ -201,6 +201,14 @@ func _outcome_message() -> String:
 	return ""
 
 
+func _outcome_message_width() -> float:
+	var message := _outcome_message()
+	if message.is_empty() or _font == null:
+		return 0.0
+	var font_size := clampi(int(size.x * 0.07), 20, 26)
+	return _font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+
+
 func _draw_header() -> void:
 	var margin := clampf(size.x * 0.075, 20.0, 30.0)
 	_draw_text(Vector2(margin, 37), "FEED CUTIES", 12, MUTED)
