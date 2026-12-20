@@ -180,6 +180,9 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 	assert_eq(main.session.outcome, LevelOutcome.Result.WIN)
 	main._advance_carriers(2.0)
 	assert_false(main._carrier_motion.has(blue_id))
+	assert_eq(main.session.outcome, LevelOutcome.Result.WIN)
+	assert_null(main.session.boxes.slots[0])
+	assert_true(main.session.carriers.is_empty())
 
 
 func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
@@ -196,6 +199,7 @@ func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
 	_click_box(main, 0)
 	assert_true(main.session.carriers.is_empty())
 	assert_eq(main.session.boxes.slots[0]["color"], "blue")
+	assert_eq(main.session.outcome, LevelOutcome.Result.LOSS)
 
 
 func _click_box(main: Control, column_index: int) -> void:
