@@ -8,8 +8,8 @@
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
 | [AGENTS.md](AGENTS.md) | Mühendislik ilkeleri, tamamlanma ölçütleri, ortak Git ve test kuralları |
-| [Astra](.agents/skills/astra/SKILL.md) | Görev planlama, bağımsız PR incelemesi ve sonraki karta geçiş |
-| [Luna](.agents/skills/luna/SKILL.md) | Tek kartın uygulanması, test edilmesi ve PR düzeltmeleri |
+| [Astra](.agents/skills/astra/SKILL.md) | Planlama, sahne tasarımı, tüm Godot editörü işlemleri, görsel doğrulama, belgeler, PR incelemesi ve birleştirme |
+| [Luna](.agents/skills/luna/SKILL.md) | GDScript ve GUT test kodu, ilgili headless testler, görev PR'ı açma ve güncelleme |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | Kart, değişiklik ve test kanıtı için PR şablonu |
 | [docs/PLAN.md](docs/PLAN.md) · [docs/tasks/](docs/tasks/) | Aktif kartlar, sıra, bağımlılıklar ve kabul ölçütleri |
 | [docs/COMPLETED.md](docs/COMPLETED.md) | Tamamlanan kartların metinleri, kabul ve PR kayıtları |
