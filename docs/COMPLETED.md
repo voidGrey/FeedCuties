@@ -1,0 +1,173 @@
+# Tamamlanan görevler
+
+Geçmiş bir kararın kapsamını veya testlerini ararken ilgili kart numarasına git. Güncel işler [planda](PLAN.md) yer alır.
+
+Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
+
+| Kart | Çıktı | Kabul | İnceleme |
+|---|---|---|---|
+| [001](#001) | Kazanma, devam ve kilitlenme kararı | Kabul edildi · 6/6 test geçti | Yerel inceleme |
+| [002](#002) | Dört yönlü erişim ve teslimat yolu | Kabul edildi · 9/9 test geçti | [#1](https://github.com/voidGrey/FeedCuties/pull/1) |
+| [003](#003) | Sütun seçimi ve aktif slotların yaşam döngüsü | Kabul edildi · 6/6 test geçti | [#5](https://github.com/voidGrey/FeedCuties/pull/5) |
+| [004](#004) | Hedef ayırma ve ortak aktif karakter sınırı | Kabul edildi · 9/9 test geçti | [#7](https://github.com/voidGrey/FeedCuties/pull/7) |
+| [005](#005) | Ayrılan kaynağı toplama | Kabul edildi · 7/7 test geçti | [#9](https://github.com/voidGrey/FeedCuties/pull/9) |
+| [006](#006) | Yük teslimi ve taşıyıcıyı kaldırma | Kabul edildi · 4/4 test geçti | [#10](https://github.com/voidGrey/FeedCuties/pull/10) |
+| [007](#007) | Seçim, toplama ve teslimattan sonra hedef atama | Kabul edildi · 5/5 test geçti | [#11](https://github.com/voidGrey/FeedCuties/pull/11) |
+| [008](#008) | Güncel bölüm durumundan sonuç belirleme | Kabul edildi · 5/5 test geçti | [#12](https://github.com/voidGrey/FeedCuties/pull/12) |
+| [009](#009) | Sabit bölümde jokersiz kazanma ve kilitlenme testi | Kabul edildi · 2/2 test geçti | [#14](https://github.com/voidGrey/FeedCuties/pull/14) |
+| [010](#010) | Proje README dosyası | Kabul edildi | [#8](https://github.com/voidGrey/FeedCuties/pull/8) |
+| [011](#011) | 009’daki sabit bölümün dikey başlangıç sahnesi | Kabul edildi · 2/2 test geçti | [#16](https://github.com/voidGrey/FeedCuties/pull/16) |
+
+## 001
+
+### Bölüm sonucunu belirle
+
+**Hedef** — Verilen anlık durumdan devam, galibiyet veya kayıp kararı üret. Sahne veya taşıyıcı kodu yazma.
+
+**Oku** — docs/GDD.md §1, özellikle “Sonuç kontrolü”.
+
+**Değiştir** — src/core/level_outcome.gd ve tests/unit/test_level_outcome.gd (yeni).
+
+**Kabul** — Sahada kaynak ve taşınan yük kalmayınca kazanılır. Taşıma, hedefe gidiş veya yeni hedef atama olanağı varken oyun sürer. Aktif karakter sınırı kayıp sayılmaz. İşlemler durmuş ve kaynak kalmışsa yalnızca boş slot **ve** seçilebilir kutu birlikte varsa oyun sürer. Joker varlığı sonucu değiştirmez.
+
+**Testler** — Son yük yolda, son teslimat, jokerle son kaynağın silinmesi, dolu slotta çalışan kutu, hedef atanabilir bekleyen kutu ve durmuş oyunda boş slot × seçilebilir kutunun dört birleşimi. GUT özetini bildir.
+
+## 002
+
+### Erişilebilir kaynakları bul
+
+**Hedef** — Verilen ızgara, kutu çıkışı, renk ve çukur için uygun kaynakları ve yürüme mesafelerini hesapla.
+
+**Oku** — docs/GDD.md §2.
+
+**Değiştir** — src/core/grid_paths.gd ve tests/unit/test_grid_paths.gd (yeni).
+
+**Kabul** — Yalnızca dört yönde boş hücrelerden yürü. Kendi rengindeki hedefin komşusuna ulaş ve hedef alındıktan sonra çukura yol olduğunu doğrula. Gidişte en kısa adım sayısını kullan. Eşitlikte üst, ardından sol öncelikli. Girdi ızgarasını değiştirme.
+
+**Testler** — Kapalı merkez, yalnızca çapraz açıklık, dönüşlü yol, yanlış renk, hedef alınca açılan dönüş yolu, ulaşılamayan çukur ve eşit mesafe. GUT özetini bildir.
+
+## 003
+
+### Sütunlardan aktif slotlara geçiş
+
+**Hedef** — Verilen kutu sütunlarını ve slot sayısını yöneten sahneden bağımsız bir model ekle. Jokerleri ve animasyonu kapsam dışında tut.
+
+**Oku** — docs/GDD.md §1 ve §3’ün renk dengesi kuralları.
+
+**Değiştir** — src/core/box_slots.gd ve tests/unit/test_box_slots.gd (yeni).
+
+**Kabul** — Seçilen sütunun yalnızca tepesini ilk boş slota taşı. Aynı renkli kutular bağımsız çalışır. Geçersiz seçim durumu değiştirmez. Hedef bekleyen kutu yerinde kalır. Normal akışta slot ancak kutunun son teslimatıyla boşalır.
+
+**Testler** — Sütunun ilerlemesi, boş sütun, dolu slotlar, aynı renkli iki kutu, kısmi ve son teslimat, boşalan ilk slotun yeniden kullanılması. GUT özetini bildir.
+
+## 004
+
+### Hedef ayırma ve ortak aktif karakter sınırı
+
+**Hedef** — Aktif kutulardan çıkacak taşıyıcılar için bir turda yeni hedefleri belirle. Hareket, toplama ve teslimat kapsam dışı.
+
+**Oku** — docs/GDD.md §1–3, decisions.md §005, src/core/grid_paths.gd ve src/core/box_slots.gd.
+
+**Değiştir** — src/core/target_assignment.gd ve tests/unit/test_target_assignment.gd (yeni).
+
+**Kabul** — Izgara, çukur, slota giriş sırasındaki aktif kutular ve çıkış hücreleri, mevcut taşıyıcılar ve ortak sınır verildiğinde yeni slot ve kaynak eşleşmelerini döndür. Her kutu için GridPaths sırasındaki en yakın uygun kaynakları seç. Önceden ayrılmış veya bu turda seçilmiş bir kaynağı tekrar atama. Hedef bulamayan kutuyu atlayıp diğerlerine devam et. Yük taşıyanlar dahil mevcut taşıyıcıları hem ortak sınırdan hem kendi kutularının kalan sayısından düşerek yeni atama kapasitesini hesapla. Girdileri değiştirme.
+
+**Testler** — Aynı renkli iki kutuda daha yüksek slot indeksine önce giren kutunun önceliği, tek hedef için yarış, erişemeyen ilk kutu, mevcut rezervasyon, farklı renklerin ortak sınırı, teslimat yolundaki taşıyıcı, dolu sınır ve girdi bütünlüğü.
+
+## 005
+
+### Ayrılan kaynağı toplama
+
+**Hedef** — Toplama noktasına varış bildirildiğinde taşıyıcıya tek yük ver. Hareketi simüle etme.
+
+**Oku** — docs/GDD.md §2–3, decisions.md §005, src/core/target_assignment.gd ve src/core/grid_paths.gd.
+
+**Değiştir** — src/core/carriers.gd ve tests/unit/test_carriers.gd (yeni).
+
+**Kabul** — 004 eşleşmesinden oluşturulan taşıyıcı, yalnızca kendi ayırdığı aynı renkli kaynağı alır. Hücre hemen boşalır, rezervasyon kalkar. Taşıyıcı slotuyla ilişkisini korur ve yüklü olarak aktif kalır. Kutunun kalan sayısı değişmez. Geçersiz veya tekrarlanan toplama durumu değiştirmez.
+
+**Testler** — Toplamayla arka kaynağa yol açılması, başka taşıyıcının rezervasyonunun korunması, kayıp veya yanlış renkli hedef ve aynı bildirimin tekrarı.
+
+## 006
+
+### Çukura teslimat
+
+**Hedef** — Çukura varış bildirildiğinde tek taşıyıcının teslimatını tamamla.
+
+**Oku** — docs/GDD.md §1–2, src/core/carriers.gd ve src/core/box_slots.gd.
+
+**Değiştir** — src/core/carriers.gd ve tests/unit/test_carriers.gd.
+
+**Kabul** — Yüklü taşıyıcının kendi slotuna BoxSlots.deliver ile bir teslimat işle. Başarıda taşıyıcı ve yükü kalkar, ortak sınırda bir yer açılır. Slot yalnızca son teslimatta boşalır. Başarısız teslimat hiçbir durumu değiştirmez.
+
+**Testler** — Aynı kutudan iki yükün ters sırada teslimi, yüksüz taşıyıcı, geçersiz slot ve slot yeniden kullanıldıktan sonra eski teslimatın tekrarı.
+
+## 007
+
+### Bölüm boyunca hedefleri yeniden ata
+
+**Hedef** — Sütun seçimi ve taşıyıcı olaylarını sahnesiz tek bir bölüm oturumunda birleştir.
+
+**Oku** — docs/GDD.md §1–2, src/core/box_slots.gd, src/core/target_assignment.gd ve src/core/carriers.gd.
+
+**Değiştir** — src/core/level_session.gd ve tests/unit/test_level_session.gd (yeni).
+
+**Kabul** — Her başarılı seçim, toplama ve teslimattan sonra tüm aktif kutuları slota giriş sırasıyla 004’e ver. Yeni eşleşmelerden taşıyıcı oluştur. Mevcut rezervasyonları ve ortak sınırı koru. Taşıyıcılar çalışırken boş slota seçim yapılabilsin. Geçersiz işlem yeni atama başlatmaz.
+
+**Testler** — Toplamada açılan yoldan bekleyen kutunun çıkışı, dolu sınırda teslimata kadar bekleme, yeniden kullanılan düşük indeksli slotun en son değerlendirilmesi ve dolu slota seçim.
+
+## 008
+
+### Bölüm sonucunu güncelle
+
+**Hedef** — Oturumun güncel sonucunu LevelOutcome.determine ile hesapla.
+
+**Oku** — docs/GDD.md §1, decisions.md §004, src/core/level_outcome.gd ve src/core/level_session.gd.
+
+**Değiştir** — src/core/level_session.gd ve tests/unit/test_level_session.gd.
+
+**Kabul** — Başlangıçta ve her başarılı işlemden sonra hedef ataması tamamlanınca sonucu bildir. Kaynakları, yüklü ve aktif taşıyıcıları, atama ve seçim imkânını oturumdan türet. Son kaynağın alınmasıyla teslimi arasında CONTINUE, son teslimatta WIN ver. Kaynak varken işlem, atama ve seçim kalmadığında LOSS ver.
+
+**Testler** — İlk seçim öncesi, son yük yoldayken ve teslimden sonra, bekleyen kutuyla boş slota seçim mümkünken, dolu slotlarla kilitlenme ve boş slota rağmen tükenmiş sütunlar.
+
+## 009
+
+### Sabit bölümü baştan sona doğrula
+
+**Hedef** — Aynı dengeli bölümde iki seçim sırasının sonucunu jokersiz ve sahnesiz sınamak.
+
+**Oku** — docs/GDD.md §1–4, src/core/level_session.gd ve tests/unit/test_level_session.gd.
+
+**Değiştir** — tests/integration/test_fixed_level.gd (yeni).
+
+**Kabul** — Tek satırda soldan sağa çukur, boş çıkış, kırmızı ve mavi kaynak kullan. Tek slot, bir taşıyıcı sınırı ve ayrı sütunlarda birer kişilik kırmızı ve mavi kutu ver. Her denemeyi temiz oturumla başlat. Yalnızca sütun seçimi ve atanan taşıyıcıların varış bildirimleriyle ilerle.
+
+**Testler** — Kırmızı önce seçilirse ilk teslimatta slot açılır. Maviyi seçip toplayınca CONTINUE, teslim edince WIN bekle. Mavi önce seçilirse kırmızı yolu kapatır, taşıyıcı çıkmaz ve iki kaynak da yerindeyken LOSS oluşur.
+
+## 010
+
+### Proje README dosyası
+
+**Hedef** Yeni gelen biri oyunun amacını, mevcut durumu ve ilk testi anlayabilsin.
+
+**Oku** docs/GDD.md oyun döngüsü, MAP.md, project.godot ve tools/test.ps1.
+
+**Değiştir** Kökte README.MD.
+
+**Kabul** Türkçe tanıtım, kurulum, test komutu ve çalışan belge bağlantıları yer alır. Planlanan özellikler mevcutmuş gibi sunulmaz.
+
+**Testler** İlk içe aktarmayla testleri çalıştır. Bağlantıları ve oynanabilir sahne durumunu doğrula.
+
+## 011
+
+### Sabit bölümü dikey ana sahnede göster
+
+**Hedef** — 009’daki bölümün başlangıç durumunu dikey ekranda göster. Dokunma, hareket ve sonuç ekranı sonraki kartlarda ele alınacak.
+
+**Oku** — docs/GDD.md §1–4, tests/integration/test_fixed_level.gd, src/core/level_session.gd ve project.godot.
+
+**Değiştir** — project.godot, scenes/main.tscn, src/main.gd, tests/integration/test_main.gd ve README.MD içindeki ana sahne bilgisi.
+
+**Kabul** — Proje açıldığında yeni bir LevelSession üzerinden soldan sağa çukur, boş çıkış, kırmızı ve mavi kaynak göster. Tek boş slot ve ayrı sütunlardaki birer kişilik kırmızı ve mavi kutular ayırt edilsin. Renkleri metinle de belirt. Oyun kurallarını sahnede tekrar yazma.
+
+**Testler** — GUT ile ana sahneyi yükle, başlangıçtaki hücreleri, slotu ve kutuları doğrula. 360×640 ve 360×800 dikey görünümlerde öğelerin kırpılmadığını ve üst üste binmediğini kontrol et.

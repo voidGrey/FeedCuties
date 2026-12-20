@@ -6,7 +6,7 @@ Godot 4.7, GDScript, Android, dikey ekran. Belgeleri Türkçe yaz. Komutları pr
 
 - İnceleme ve kart planlama için [$astra](.agents/skills/astra/SKILL.md), tek kartı uygulamak veya düzeltmek için [$luna](.agents/skills/luna/SKILL.md) yönergelerini kullan. İstenen rolün dosyasını otomatik yüklenmediyse aç.
 - Önce `git status -sb` ile yerel durumu kontrol et. Dal veya PR işlemi öncesinde `git fetch origin` çalıştır. Yerel dalın doğru görevde olduğunu varsayma.
-- [Plan](docs/PLAN.md) sırayı, [kartlar](docs/tasks/) kapsamı, GitHub PR’ları açık işleri ve son incelemeyi gösterir. `002` kart numarasıdır, `#2` PR numarasıdır. Planın güncel sürümünü origin/main üzerinden kontrol et.
+- Güncel `origin/main` üzerinden [planı](docs/PLAN.md) ve [aktif kartı](docs/tasks/) kontrol et. Açık işleri GitHub PR’larından izle. `002` kart, `#2` PR numarasıdır. [Tamamlanan görevlerden](docs/COMPLETED.md) yalnızca gerektiğinde ilgili kartı oku. Arşivdeki numaraları yeniden kullanma.
 - Gerektikçe [MAP.md](MAP.md), [decisions.md](decisions.md) ve [GDD](docs/GDD.md) içinden yalnızca ilgili bölümleri oku. Önceki sohbet geçmişine ihtiyaç duyulmamalı.
 
 ## Mühendislik ilkeleri
@@ -32,13 +32,14 @@ Araç çıktılarını kısaltan özetlerdeki `pass` veya `elided` işaretlerini
 
 ## Ortak sınırlar
 
-- Tek kart, tek PR. Kullanıcı birden fazla kartı Luna’ya verdiğinde Astra bağımsız ve hazır kartları en fazla iki Luna ile paralel yürütür. Her Luna ayrı dal ve çalışma ağacı kullanır. Bağımlı kartlar, önkoşulları main’e birleşince başlar. Tek kart isteğinde kapsamı genişletme.
+- Tek kart, tek dal, tek PR. Tüm işleri ana FeedCuties dizininde sırayla yürüt. Ek proje dizini, klon veya worktree oluşturma. Birden fazla kart istenirse her kart için önce bağımlılıkların main’e birleştiğini doğrula.
 - Luna PR açar ve düzeltir, birleştirmez. Astra, kullanıcı inceleme istediğinde kabul ettiği FeedCuties görev PR’larını aynı oturumda [inceleme kurallarına](.agents/skills/astra/SKILL.md) göre tek tek birleştirir. “Sadece incele” veya “merge etme” isteğinde birleştirme yapma. Force push veya doğrudan main’e push yapma.
-- Başkasının değişikliklerini, açık sahneyi ve mevcut index’i koru. Gerekirse ayrı bir worktree kullan. Yalnız görev dosyalarını ve ilgili .uid dosyalarını commit et. .godot/ üretilir, addons/ görev dışıysa değiştirilmez.
+- Başkasının değişikliklerini, açık sahneyi ve mevcut index’i koru. Dal geçişi bunları riske atarsa dur ve engeli bildir. Yalnız görev dosyalarını ve ilgili .uid dosyalarını commit et. .godot/ üretilir, addons/ görev dışıysa değiştirilmez.
+- Birleşme doğrulanınca `git fetch origin` çalıştır. Güvenliyse ana dizinde `git switch main` ve `git merge --ff-only origin/main` ile güncelle. Yalnız bu işe ait, başka açık PR’da kullanılmayan ve uç commit’leri güncel main geçmişinde olan yerel ve uzak geçici dalları temizle. Dal ilerlediyse veya çalışma kaybı riski varsa silme.
 - Salt durum veya danışma isteğinde uzak depoyu değiştirme. GitHub erişimi yoksa yerel doğrulamayı yap, eksik kalan işlemi açıkça belirt.
 
 ## Headless doğrulama
 
-İlk çalışma, yeni sınıf, script, kaynak ve PR incelemesinde `pwsh -NoProfile -File tools/test.ps1 -Import` çalıştır. Normal tekrar için `-Import` kaldırılabilir. Gerekirse `-Godot 'C:\Godot\Godot.exe'` ekle.
+İlk çalışma, yeni sınıf, script veya kaynak için `-Import` kullan. Ara kontrollerde yalnızca etkilenen test dosyasını çalıştır. Örneğin `pwsh -NoProfile -File tools/test.ps1 -TestFile tests/integration/test_main.gd`. Luna kartın testlerini, Astra PR incelemesinde `pwsh -NoProfile -File tools/test.ps1 -Import` ile tam paketi çalıştırır. Aynı kod ve taban için başarılı tam koşuyu yalnızca belge değiştiğinde tekrarlama. Gerektiğinde `-Godot 'C:\Godot\Godot.exe'` veya ayrıntılı çıktı için `-Detailed` ekle.
 
 Testler `tests/**/test_*.gd` içinde `extends GutTest` ve `test_` metotları kullanır. Başarı için çıkış kodu 0 olmalı, beklenen testler çalışmalı ve script hatası bulunmamalı. Komutu, test edilen sürümü, çıkış kodunu, GUT özetini ve varsa uyarıları bildir.

@@ -17,7 +17,7 @@ Astra’ya PR, tam commit kimliği, test komutu, çıkış kodu, test sayısı, 
 
 ## Görevi bul
 
-- Kart verilmişse `docs/tasks/NNN.md` ve ilgili plan satırını oku. “Sıradaki” denmişse güncel main planındaki hazır kartı seç. GitHub’da [NNN] başlığını ve luna/NNN- dalını kontrol et.
+- Ana proje dizininde çalış. Ek worktree veya klon oluşturma. Güncel origin/main üzerinde `docs/tasks/NNN.md` ve plan satırını oku. “Sıradaki” için hazır kartı seç. GitHub’da [NNN] başlığını ve luna/NNN- dalını kontrol et. `docs/COMPLETED.md` içindeki tamamlanmış işi yeniden başlatma. Arşivi yalnız gerektiğinde ilgili kart için aç.
 - Açık PR varsa aynı dalın güncel sürümünden devam et. PR numarası verilmişse kartı PR başlığından ve dalından doğrula. Astra’nın son yorumunu ve çözülmemiş bulguları oku. Kabul edilmiş ve birleşmeyi bekleyen bir işi tekrar açma.
 - Yeni işte kartın tüm bağımlılıklarının main’e birleştiğini doğrula. Aynı görev için yerel veya uzak çalışma varsa önce kontrol et. Dal henüz yoksa `git switch --no-track -c luna/NNN-kisa-ad origin/main` ile dal aç.
 

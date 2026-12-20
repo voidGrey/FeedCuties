@@ -11,9 +11,10 @@
 | [Astra](.agents/skills/astra/SKILL.md) | Görev planlama, bağımsız PR incelemesi ve sonraki karta geçiş |
 | [Luna](.agents/skills/luna/SKILL.md) | Tek kartın uygulanması, test edilmesi ve PR düzeltmeleri |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | Kart, değişiklik ve test kanıtı için PR şablonu |
-| [docs/PLAN.md](docs/PLAN.md) · [docs/tasks/](docs/tasks/) | Kart sırası, bağımlılıklar, tasarım ve kabul ölçütleri |
+| [docs/PLAN.md](docs/PLAN.md) · [docs/tasks/](docs/tasks/) | Aktif kartlar, sıra, bağımlılıklar ve kabul ölçütleri |
+| [docs/COMPLETED.md](docs/COMPLETED.md) | Tamamlanan kartların metinleri, kabul ve PR kayıtları |
 | [decisions.md](decisions.md) | Teknik kararlar ve gerekçeleri |
-| [tools/test.ps1](tools/test.ps1) | Headless import ve tüm GUT testleri |
+| [tools/test.ps1](tools/test.ps1) | Headless import, tek dosya veya tam GUT koşusu |
 | [src/core/level_outcome.gd](src/core/level_outcome.gd) | LevelOutcome.determine ile anlık oyun durumundan WIN, CONTINUE veya LOSS kararı |
 | [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
 | [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile erişilebilir kaynakları gidiş mesafesi, satır ve sütuna göre sıralar |
