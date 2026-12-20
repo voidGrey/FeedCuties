@@ -19,6 +19,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [011](#011) | 009’daki sabit bölümün dikey başlangıç sahnesi | Kabul edildi · 2/2 test geçti | [#16](https://github.com/voidGrey/FeedCuties/pull/16) |
 | [012](#012) | Dokunarak kutuyu boş slota taşı | Kabul edildi · 58/58 test geçti | [#18](https://github.com/voidGrey/FeedCuties/pull/18) |
 | [013](#013) | Sabit bölümde taşıyıcıyı kaynağa ve çukura götür | Kabul edildi · 60/60 test geçti | [#19](https://github.com/voidGrey/FeedCuties/pull/19) |
+| [015](#015) | Dikey oyun ekranının yerleşimini kur | Kabul edildi · 64/64 test geçti | [#21](https://github.com/voidGrey/FeedCuties/pull/21) |
 
 ## 001
 
@@ -203,3 +204,19 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — Taşıyıcı kutudan çıkışa, oradan kaynağın komşusuna ilerler. Toplama anında kaynak kaybolur. Yük çukura ulaştığında taşıyıcı kaybolur ve slot boşalır. Kırmızıdan sonra mavi seçilebilsin. Önce mavi seçilirse taşıyıcı çıkmasın.
 
 **Testler** — GUT ile sahnede hareketi gerçek zaman beklemeden ilerlet. Kırmızı ve ardından mavi için toplama öncesini, yükle dönüşü, teslimatı ve son oturum sonucunu doğrula. Teslimattan sonra geçen ek süre durumu değiştirmesin. Yeni oturumda önce mavi seçilince kaynaklar ve dolu slot korunsun.
+
+## 015
+
+### Dikey oyun ekranının yerleşimini kur
+
+**Hedef** — 013’teki oynanışı [referanstaki](references/README.md) dikey düzene taşı. Mevcut tek sıra, tek slot ve iki kutuyla çalış. Sonuç mesajı, yeni oyun işlevleri ve final grafikler kapsam dışı.
+
+**Oku** — MAP.md ana sahne satırları, docs/GDD.md §1–2, decisions.md içindeki kutu seçimi ve sabit bölüm hareketi, scenes/main.tscn, src/main.gd, tests/integration/test_main.gd.
+
+**Değiştir** — scenes/main.tscn ve src/main.gd içinde yerleşim, çizim ve girdi alanlarını, tests/integration/test_main.gd içinde görünüm testlerini ve README.MD içindeki ekran tarifini güncelle.
+
+**Tasarım** — Control ve uygun Godot kapsayıcılarıyla üst bilgi, tahta, geçiş alanı, slot sırası, kutu sütunları ve alt şeridi düzenle. Hücreleri tahta içinde ortala. Çizim, dokunma ve hareket aynı yerleşimden konum alsın. Oturum ve kurallar değişmesin.
+
+**Kabul** — Tahta en büyük alanı kaplar. Slot, kutular ve sayaçlar birbirini örtmez. Çukur mevcut hücresinde kalır. Taşıyıcı kutudan çıkarken görünür ve boyut değişiminde hedefinden kopmaz. Alt şerit kutu seçimi tetiklemez.
+
+**Testler** — GUT ile 360×640 ve 360×800’de alan sırasını, sınırları ve kare hücreleri doğrula. Dokunma ve fareyle seçim, kutu dışına dokunma, hareket sırasında yeniden boyutlandırma, kırmızı ardından mavi teslimatı ve önce mavi kilitlenmesi geçsin. İki boyutta görünümü referansla karşılaştır.

@@ -32,6 +32,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_layout(size)
+		_reposition_carriers()
 		queue_redraw()
 
 
@@ -50,8 +51,13 @@ func _advance_carriers(delta: float) -> void:
 		var slot_rect: Rect2 = display_regions["slot"]
 		_carrier_motion[carrier_id] = {
 			"position": slot_rect.get_center(),
+			"segment_start": slot_rect.get_center(),
 			"target": _board_cell_center(exit_cell),
-			"source_target": _board_cell_center(neighbor),
+			"stage": "exit",
+			"from_anchor": "slot",
+			"end_cell": exit_cell,
+			"source_cell": neighbor,
+			"progress": 0.0,
 			"color": session.boxes.slots[int(carrier["slot"])]["color"],
 			"loaded": false,
 		}
@@ -65,12 +71,23 @@ func _advance_carriers(delta: float) -> void:
 			var distance := position.distance_to(target)
 			if distance <= 0.001:
 				if not motion["loaded"]:
-					if motion.has("source_target"):
-						motion["target"] = motion["source_target"]
-						motion.erase("source_target")
+					if motion["stage"] == "exit":
+						motion["from_anchor"] = "cell"
+						motion["from_cell"] = motion["end_cell"]
+						motion["end_cell"] = motion["source_cell"]
+						motion["segment_start"] = position
+						motion["target"] = _board_cell_center(motion["end_cell"])
+						motion["stage"] = "source"
+						motion["progress"] = 0.0
 					elif session.collect_source(carrier_id):
 						motion["loaded"] = true
-						motion["target"] = _board_cell_center(session.pit)
+						motion["from_anchor"] = "cell"
+						motion["from_cell"] = motion["end_cell"]
+						motion["end_cell"] = session.pit
+						motion["segment_start"] = position
+						motion["stage"] = "pit"
+						motion["target"] = _board_cell_center(motion["end_cell"])
+						motion["progress"] = 0.0
 					else:
 						_carrier_motion.erase(carrier_id)
 						break
@@ -83,7 +100,9 @@ func _advance_carriers(delta: float) -> void:
 				break
 			var travel_distance := remaining / CARRIER_STEP_SECONDS * 90.0
 			var moved := minf(travel_distance, distance)
-			motion["position"] = position.move_toward(target, moved)
+			var segment_distance: float = Vector2(motion["segment_start"]).distance_to(target)
+			motion["progress"] = minf(float(motion["progress"]) + moved / maxf(segment_distance, 0.001), 1.0)
+			motion["position"] = Vector2(motion["segment_start"]).lerp(target, float(motion["progress"]))
 			remaining -= moved / 90.0 * CARRIER_STEP_SECONDS
 		queue_redraw()
 
@@ -92,11 +111,22 @@ func _board_cell_center(coordinate: Vector2i) -> Vector2:
 	return _board_cell_rect(coordinate.x).get_center()
 
 
+func _reposition_carriers() -> void:
+	for motion in _carrier_motion.values():
+		var start: Vector2 = display_regions["slot"].get_center() if motion["from_anchor"] == "slot" else _board_cell_center(motion["from_cell"])
+		var target := _board_cell_center(motion["end_cell"])
+		motion["segment_start"] = start
+		motion["target"] = target
+		motion["position"] = start.lerp(target, float(motion["progress"]))
+
+
 func _board_cell_rect(column_index: int) -> Rect2:
 	var board: Rect2 = display_regions["board"]
 	var columns: int = session.grid[0].size()
-	var cell_width := board.size.x / maxf(float(columns), 1.0)
-	return Rect2(board.position.x + cell_width * column_index + 5.0, board.position.y + 13.0, cell_width - 10.0, board.size.y - 26.0)
+	var cell_size: float = minf((board.size.x - 10.0) / maxf(float(columns), 1.0), board.size.y - 20.0)
+	var row_width := cell_size * columns
+	var left := board.position.x + (board.size.x - row_width) * 0.5
+	return Rect2(left + cell_size * column_index, board.position.y + (board.size.y - cell_size) * 0.5, cell_size, cell_size)
 
 
 func _input(event: InputEvent) -> void:
@@ -120,18 +150,23 @@ func _layout(view_size: Vector2) -> void:
 	var margin := clampf(view_size.x * 0.075, 20.0, 30.0)
 	var width := view_size.x - margin * 2.0
 	var compact := view_size.y < 700.0
-	var header_height := 94.0 if compact else 118.0
-	var board_y := header_height + 24.0
-	var board_h := minf(view_size.y * 0.37, 248.0)
-	var slots_y := board_y + board_h + 18.0
-	var slot_h := 66.0
-	var boxes_y := slots_y + slot_h + 24.0
-	var box_h := minf(106.0, maxf(82.0, view_size.y - boxes_y - 36.0))
+	var header_height := 80.0 if compact else 94.0
+	var board_y := header_height + 12.0
+	var transition_h := 28.0
+	var slot_h := 62.0
+	var bottom_h := 40.0
+	var box_h := 104.0 if compact else 116.0
+	var boxes_y := view_size.y - bottom_h - 12.0 - box_h
+	var slots_y := boxes_y - 14.0 - slot_h
+	var board_h := maxf(72.0, slots_y - board_y - transition_h - 16.0)
+	var transition_y := board_y + board_h + 8.0
 	display_regions = {
 		"board": Rect2(margin, board_y, width, board_h),
+		"transition": Rect2(margin, transition_y, width, transition_h),
 		"slot": Rect2(margin, slots_y, width, slot_h),
 		"red_box": Rect2(margin + width * 0.16, boxes_y, width * 0.28, box_h),
 		"blue_box": Rect2(margin + width * 0.56, boxes_y, width * 0.28, box_h),
+		"bottom_strip": Rect2(margin, view_size.y - bottom_h, width, bottom_h),
 	}
 
 

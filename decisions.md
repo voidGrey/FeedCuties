@@ -33,3 +33,7 @@ Seçimi LevelSession değerlendirir. Sahne slotu ve sütunları oturumdan çizdi
 
 Ana sahne tek sıralı bölümde taşıyıcıyı hücre çizimiyle aynı yerleşim hesabını kullanarak ilerletir.
 Sahne varışları taşıyıcı kimliğiyle LevelSession’a bildirir. Böylece kaynak, slot ve sonuç kuralları kare hızından bağımsız kalır.
+
+## Dikey yerleşim ve hareket
+Tahta, slot ve kutular aynı yerleşimden çizilir. Hareketin uçları hücre veya slot üzerinden belirlenir.
+Ekran boyutu değiştiğinde ilerleme oranı korunur, böylece taşıyıcı hedefinden kopmaz.
