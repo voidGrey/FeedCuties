@@ -57,6 +57,7 @@ func _advance_carriers(delta: float) -> void:
 			"stage": "exit",
 			"from_anchor": "slot",
 			"end_cell": exit_cell,
+			"source_cell": source,
 			"progress": 0.0,
 			"color": session.boxes.slots[int(carrier["slot"])]["color"],
 			"loaded": false,
@@ -68,50 +69,37 @@ func _advance_carriers(delta: float) -> void:
 		var motion: Dictionary = _carrier_motion[carrier_id]
 		var remaining := maxf(delta, 0.0)
 		while _carrier_motion.has(carrier_id):
+			if motion["stage"] == "blocked":
+				break
 			var position: Vector2 = motion["position"]
 			var target: Vector2 = motion["target"]
 			var distance := position.distance_to(target)
 			if distance <= 0.001:
 				if not motion["loaded"]:
 					if motion["stage"] == "exit":
-						motion["from_anchor"] = "cell"
-						motion["from_cell"] = motion["end_cell"]
 						motion["route_index"] = 1
-						motion["end_cell"] = motion["route"][1] if motion["route"].size() > 1 else motion["end_cell"]
-						motion["segment_start"] = position
-						motion["target"] = _board_cell_center(motion["end_cell"])
-						motion["stage"] = "source"
-						motion["progress"] = 0.0
+						var next_cell: Vector2i = motion["route"][1] if motion["route"].size() > 1 else motion["end_cell"]
+						_set_motion_destination(motion, next_cell, "source")
 					elif motion["route_index"] < motion["route"].size() - 1:
-						motion["from_anchor"] = "cell"
-						motion["from_cell"] = motion["end_cell"]
 						motion["route_index"] += 1
-						motion["end_cell"] = motion["route"][motion["route_index"]]
-						motion["segment_start"] = position
-						motion["target"] = _board_cell_center(motion["end_cell"])
-						motion["progress"] = 0.0
+						_set_motion_destination(motion, motion["route"][motion["route_index"]])
 					elif session.collect_source(carrier_id):
 						motion["loaded"] = true
-						motion["from_anchor"] = "cell"
-						motion["from_cell"] = motion["end_cell"]
-						motion["route"] = GridPathsModel.route(session.grid, motion["end_cell"], session.pit, motion["end_cell"])
-						motion["route_index"] = 1
-						motion["end_cell"] = motion["route"][1] if motion["route"].size() > 1 else session.pit
-						motion["segment_start"] = position
-						motion["stage"] = "pit"
-						motion["target"] = _board_cell_center(motion["end_cell"])
-						motion["progress"] = 0.0
+						var source_cell: Vector2i = motion["source_cell"]
+						motion["route"] = GridPathsModel.route(session.grid, source_cell, session.pit, source_cell)
+						if motion["route"].size() < 2:
+							motion["stage"] = "blocked"
+							continue
+						_set_motion_destination(motion, source_cell, "source_cell")
 					else:
 						_carrier_motion.erase(carrier_id)
 						break
+				elif motion["stage"] == "source_cell":
+					motion["route_index"] = 1
+					_set_motion_destination(motion, motion["route"][1], "pit")
 				elif motion["route_index"] < motion["route"].size() - 1:
-					motion["from_anchor"] = "cell"
-					motion["from_cell"] = motion["end_cell"]
 					motion["route_index"] += 1
-					motion["end_cell"] = motion["route"][motion["route_index"]]
-					motion["segment_start"] = position
-					motion["target"] = _board_cell_center(motion["end_cell"])
-					motion["progress"] = 0.0
+					_set_motion_destination(motion, motion["route"][motion["route_index"]])
 				else:
 					session.deliver_to_pit(carrier_id)
 					_carrier_motion.erase(carrier_id)
@@ -126,6 +114,17 @@ func _advance_carriers(delta: float) -> void:
 			motion["position"] = Vector2(motion["segment_start"]).lerp(target, float(motion["progress"]))
 			remaining -= moved / 90.0 * CARRIER_STEP_SECONDS
 		queue_redraw()
+
+
+func _set_motion_destination(motion: Dictionary, cell: Vector2i, stage: String = "") -> void:
+	motion["from_anchor"] = "cell"
+	motion["from_cell"] = motion["end_cell"]
+	motion["end_cell"] = cell
+	motion["segment_start"] = motion["position"]
+	motion["target"] = _board_cell_center(cell)
+	motion["progress"] = 0.0
+	if not stage.is_empty():
+		motion["stage"] = stage
 
 
 func _board_cell_center(coordinate: Vector2i) -> Vector2:

@@ -39,27 +39,22 @@ static func route(
 ) -> Array[Vector2i]:
 	if not _inside(grid, start) or not _inside(grid, goal):
 		return []
-	var queue: Array[Vector2i] = [start]
-	var previous: Dictionary = {start: start}
-	var head := 0
-	while head < queue.size() and not previous.has(goal):
-		var current := queue[head]
-		head += 1
-		for neighbor in _neighbors(current):
-			if not _inside(grid, neighbor) or previous.has(neighbor):
-				continue
-			if neighbor != cleared_source and grid[neighbor.y][neighbor.x] != null:
-				continue
-			previous[neighbor] = current
-			queue.append(neighbor)
-	if not previous.has(goal):
+	var distances := _distances(grid, start, cleared_source, true)
+	if not distances.has(goal):
 		return []
 	var result: Array[Vector2i] = []
 	var cell := goal
+	result.push_front(cell)
 	while cell != start:
+		var previous_cell := Vector2i(-1, -1)
+		for neighbor in _neighbors(cell):
+			if distances.get(neighbor, -1) == int(distances[cell]) - 1:
+				previous_cell = neighbor
+				break
+		if previous_cell.x < 0:
+			return []
+		cell = previous_cell
 		result.push_front(cell)
-		cell = previous[cell]
-	result.push_front(start)
 	return result
 
 
@@ -67,21 +62,7 @@ static func route(
 static func route_to_source_neighbor(grid: Array, start: Vector2i, source: Vector2i) -> Array[Vector2i]:
 	if not _inside(grid, start):
 		return []
-	var distances := {start: 0}
-	var previous: Dictionary = {start: start}
-	var queue: Array[Vector2i] = [start]
-	var head := 0
-	while head < queue.size():
-		var current := queue[head]
-		head += 1
-		for neighbor in _neighbors(current):
-			if not _inside(grid, neighbor) or distances.has(neighbor):
-				continue
-			if grid[neighbor.y][neighbor.x] != null:
-				continue
-			distances[neighbor] = int(distances[current]) + 1
-			previous[neighbor] = current
-			queue.append(neighbor)
+	var distances := _distances(grid, start, Vector2i(-1, -1), false)
 	var goal := Vector2i(-1, -1)
 	for neighbor in _neighbors(source):
 		if not distances.has(neighbor):
@@ -92,12 +73,18 @@ static func route_to_source_neighbor(grid: Array, start: Vector2i, source: Vecto
 			goal = neighbor
 	if goal.x < 0:
 		return []
-	var result: Array[Vector2i] = []
+	return _route_from_distances(distances, start, goal)
+
+
+static func _route_from_distances(distances: Dictionary, start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [goal]
 	var cell := goal
 	while cell != start:
-		result.push_front(cell)
-		cell = previous[cell]
-	result.push_front(start)
+		for neighbor in _neighbors(cell):
+			if distances.get(neighbor, -1) == int(distances[cell]) - 1:
+				cell = neighbor
+				result.push_front(cell)
+				break
 	return result
 
 

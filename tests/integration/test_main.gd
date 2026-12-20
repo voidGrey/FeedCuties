@@ -334,6 +334,7 @@ func test_rectangular_board_draws_rows_and_carrier_turns_to_source_and_pit() -> 
 	var saw_horizontal_step := false
 	var saw_vertical_step := false
 	var saw_loaded_return := false
+	var checked_loaded_route := false
 	var previous_position: Vector2 = motion["position"]
 	for _step in range(100):
 		main._advance_carriers(0.2)
@@ -345,10 +346,15 @@ func test_rectangular_board_draws_rows_and_carrier_turns_to_source_and_pit() -> 
 			saw_loaded_return = saw_loaded_return or motion["loaded"]
 			if motion["loaded"]:
 				assert_eq(main.session.outcome, SessionModel.Outcome.Result.CONTINUE)
+				if not checked_loaded_route:
+					assert_eq(motion["route"][0], Vector2i(2, 1))
+					assert_eq(motion["route"].size() - 1, 2)
+					checked_loaded_route = true
 			previous_position = position
 	assert_true(saw_horizontal_step)
 	assert_true(saw_vertical_step)
 	assert_true(saw_loaded_return)
+	assert_true(checked_loaded_route)
 	assert_true(main._carrier_motion.is_empty())
 	assert_null(main.session.grid[1][2])
 	assert_true(main.session.carriers.is_empty())
