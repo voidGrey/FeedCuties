@@ -17,6 +17,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [009](#009) | Sabit bölümde jokersiz kazanma ve kilitlenme testi | Kabul edildi · 2/2 test geçti | [#14](https://github.com/voidGrey/FeedCuties/pull/14) |
 | [010](#010) | Proje README dosyası | Kabul edildi | [#8](https://github.com/voidGrey/FeedCuties/pull/8) |
 | [011](#011) | 009’daki sabit bölümün dikey başlangıç sahnesi | Kabul edildi · 2/2 test geçti | [#16](https://github.com/voidGrey/FeedCuties/pull/16) |
+| [012](#012) | Dokunarak kutuyu boş slota taşı | Kabul edildi · 58/58 test geçti | [#18](https://github.com/voidGrey/FeedCuties/pull/18) |
 
 ## 001
 
@@ -171,3 +172,17 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — Proje açıldığında yeni bir LevelSession üzerinden soldan sağa çukur, boş çıkış, kırmızı ve mavi kaynak göster. Tek boş slot ve ayrı sütunlardaki birer kişilik kırmızı ve mavi kutular ayırt edilsin. Renkleri metinle de belirt. Oyun kurallarını sahnede tekrar yazma.
 
 **Testler** — GUT ile ana sahneyi yükle, başlangıçtaki hücreleri, slotu ve kutuları doğrula. 360×640 ve 360×800 dikey görünümlerde öğelerin kırpılmadığını ve üst üste binmediğini kontrol et.
+
+## 012
+
+### Dokunarak kutuyu boş slota taşı
+
+**Hedef** — 011’deki sabit bölümde oyuncunun ilk kutu seçimini sahneye yansıt. Taşıyıcı hareketi ve sonuç ekranı sonraki kartlarda ele alınacak.
+
+**Oku** — docs/GDD.md §1, src/core/level_session.gd, tests/integration/test_fixed_level.gd, src/main.gd ve tests/integration/test_main.gd.
+
+**Değiştir** — src/main.gd, gerekirse scenes/main.tscn, tests/integration/test_main.gd ve README.MD içindeki etkileşim bilgisi.
+
+**Kabul** — Kutuya dokununca veya fareyle tıklayınca ilgili sütunu LevelSession.select_column ile seç. Kabul edilen kutunun rengini, adını ve kalan sayısını slotta göster. Boşalan sütun yerini korusun. Diğer kutu yerinde kalsın. Kutu dışına, boş sütuna veya slot doluyken diğer kutuya dokunmak durumu değiştirmesin. Seçim ve sonuç kurallarını sahnede tekrarlama.
+
+**Testler** — GUT ile 360×640 ve 360×800 boyutlarında sahneye giriş olayı gönder. Yeni oturumlarda kırmızı ve mavi ilk seçimi ayrı ayrı dene. Slotu, boşalan sütunu ve kalan kutuyu ekrandaki karşılıklarıyla doğrula. Kutu dışı dokunuşu, boş sütunu ve dolu slota ikinci seçimi sına.

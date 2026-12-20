@@ -23,3 +23,8 @@ GridPaths eşit maliyetli dört yönlü adımlarda en kısa mesafeyi genişlik �
 ## 006 — Oturum içinde taşıyıcı kimliği ve kutu sırası
 
 LevelSession her yeni taşıyıcıya oturum boyunca artan bir kimlik verir. Böylece boşalan slota başka bir kutu geldiğinde eski bir teslimat bildirimi yeni taşıyıcıyı etkileyemez. Kutu önceliği slota giriş sırasına bağlıdır. Yeniden kullanılan slot sıranın sonuna eklenir.
+
+## Kutu seçimi
+
+Ana sahne çizdiği kutu bölgelerini dokunma ve fare için de kullanır. Böylece ekran boyutu değiştiğinde seçim alanları kutularla birlikte taşınır.
+Seçimi LevelSession değerlendirir. Sahne slotu ve sütunları oturumdan çizdiği için ikinci bir oyun durumu tutmaz.
