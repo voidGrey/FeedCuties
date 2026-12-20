@@ -12,6 +12,7 @@ var session: LevelSession
 var display_regions: Dictionary = {}
 var _font: Font
 var _carrier_motion: Dictionary = {}
+var _last_layout_size := Vector2.ZERO
 const CARRIER_STEP_SECONDS := 0.35
 
 
@@ -26,12 +27,16 @@ func _ready() -> void:
 	)
 	_font = ThemeDB.fallback_font
 	_layout(size)
+	_last_layout_size = size
 	queue_redraw()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
+		var previous_size := _last_layout_size
 		_layout(size)
+		_reposition_carriers(previous_size, size)
+		_last_layout_size = size
 		queue_redraw()
 
 
@@ -51,6 +56,7 @@ func _advance_carriers(delta: float) -> void:
 		_carrier_motion[carrier_id] = {
 			"position": slot_rect.get_center(),
 			"target": _board_cell_center(exit_cell),
+			"stage": "exit",
 			"source_target": _board_cell_center(neighbor),
 			"color": session.boxes.slots[int(carrier["slot"])]["color"],
 			"loaded": false,
@@ -67,9 +73,11 @@ func _advance_carriers(delta: float) -> void:
 				if not motion["loaded"]:
 					if motion.has("source_target"):
 						motion["target"] = motion["source_target"]
+						motion["stage"] = "source"
 						motion.erase("source_target")
 					elif session.collect_source(carrier_id):
 						motion["loaded"] = true
+						motion["stage"] = "pit"
 						motion["target"] = _board_cell_center(session.pit)
 					else:
 						_carrier_motion.erase(carrier_id)
@@ -90,6 +98,35 @@ func _advance_carriers(delta: float) -> void:
 
 func _board_cell_center(coordinate: Vector2i) -> Vector2:
 	return _board_cell_rect(coordinate.x).get_center()
+
+
+func _reposition_carriers(previous_size: Vector2, next_size: Vector2) -> void:
+	var scale := Vector2.ONE
+	if previous_size.x > 0.0 and previous_size.y > 0.0:
+		scale = next_size / previous_size
+	for carrier_id in _carrier_motion:
+		var motion: Dictionary = _carrier_motion[carrier_id]
+		motion["position"] = Vector2(motion["position"]) * scale
+		match motion["stage"]:
+			"exit":
+				var carrier: Dictionary = _carrier_for_id(carrier_id)
+				var exit_cell: Vector2i = session.exits[int(carrier["slot"])]
+				motion["target"] = _board_cell_center(exit_cell)
+				var source: Vector2i = carrier["source"]
+				var neighbor := source - Vector2i(signi(source.x - exit_cell.x), signi(source.y - exit_cell.y))
+				motion["source_target"] = _board_cell_center(neighbor)
+			"source":
+				var source_carrier: Dictionary = _carrier_for_id(carrier_id)
+				motion["target"] = _board_cell_center(source_carrier["source"])
+			"pit":
+				motion["target"] = _board_cell_center(session.pit)
+
+
+func _carrier_for_id(carrier_id: int) -> Dictionary:
+	for carrier in session.carriers:
+		if int(carrier["id"]) == carrier_id:
+			return carrier
+	return {}
 
 
 func _board_cell_rect(column_index: int) -> Rect2:
@@ -124,15 +161,14 @@ func _layout(view_size: Vector2) -> void:
 	var compact := view_size.y < 700.0
 	var header_height := 80.0 if compact else 94.0
 	var board_y := header_height + 12.0
-	var cell_size := minf(width / maxf(float(session.grid[0].size()), 1.0) - 4.0, 84.0 if compact else 96.0)
-	var board_h := cell_size + 20.0
-	var transition_y := board_y + board_h + 8.0
 	var transition_h := 28.0
-	var slots_y := transition_y + transition_h + 8.0
 	var slot_h := 62.0
-	var boxes_y := slots_y + slot_h + 14.0
 	var bottom_h := 40.0
-	var box_h := minf(104.0 if compact else 116.0, maxf(78.0, view_size.y - boxes_y - bottom_h - 20.0))
+	var box_h := 104.0 if compact else 116.0
+	var boxes_y := view_size.y - bottom_h - 12.0 - box_h
+	var slots_y := boxes_y - 14.0 - slot_h
+	var board_h := maxf(72.0, slots_y - board_y - transition_h - 16.0)
+	var transition_y := board_y + board_h + 8.0
 	display_regions = {
 		"board": Rect2(margin, board_y, width, board_h),
 		"transition": Rect2(margin, transition_y, width, transition_h),
@@ -147,7 +183,6 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	_draw_header()
 	_draw_board(display_regions.get("board", Rect2()))
-	_draw_transition()
 	_draw_slot(display_regions.get("slot", Rect2()))
 	_draw_box(display_regions.get("red_box", Rect2()), 0)
 	_draw_box(display_regions.get("blue_box", Rect2()), 1)
@@ -186,11 +221,6 @@ func _draw_board(rect: Rect2) -> void:
 			var source_color: Color = RED if cell_value.get("color") == "red" else BLUE
 			draw_circle(Vector2(cell.get_center().x, cell.position.y + cell.size.y * 0.38), minf(cell.size.x, cell.size.y) * 0.14, source_color)
 		_draw_text(Vector2(cell.get_center().x, cell.end.y - 14.0), label, 12, INK, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-func _draw_transition() -> void:
-	var rect: Rect2 = display_regions["transition"]
-	_draw_text(Vector2(rect.position.x, rect.position.y + 18.0), "KUTUDAN ÇUKURA TAŞIYICI YOLU", 10, MUTED)
 
 
 func _draw_carriers() -> void:

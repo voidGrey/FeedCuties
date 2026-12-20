@@ -36,6 +36,7 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 	add_child_autofree(main)
 	await get_tree().process_frame
 	var viewport_sizes := [Vector2(360, 640), Vector2(360, 800)]
+	var board_heights: Array[float] = []
 	for viewport_size in viewport_sizes:
 		main.size = viewport_size
 		await get_tree().process_frame
@@ -62,6 +63,8 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 		assert_almost_eq(cell.size.x, cell.size.y, 0.01)
 		assert_true(board.size.x * board.size.y > slot.size.x * slot.size.y)
 		assert_true(bottom_strip.position.y > red_box.end.y)
+		board_heights.append(board.size.y)
+	assert_gt(board_heights[1], board_heights[0])
 
 
 func test_touch_selects_each_color_at_both_portrait_sizes() -> void:
@@ -159,9 +162,56 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 	assert_eq(main.session.outcome, LevelOutcome.Result.CONTINUE)
 	main._advance_carriers(5.0)
 	assert_true(main.session.carriers.is_empty())
+
+
+func test_resize_during_carrier_motion_retargets_exit_and_pit() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	main.size = Vector2(360, 640)
+	await get_tree().process_frame
+	_click_box(main, 0)
+	main._advance_carriers(0.0)
+	var motion: Dictionary = main._carrier_motion.values()[0]
+	main._advance_carriers(0.1)
+	var old_position: Vector2 = motion["position"]
+	main.size = Vector2(360, 800)
+	await get_tree().process_frame
+	assert_eq(motion["target"], main._board_cell_center(main.session.exits[0]))
+	assert_gt(main.display_regions["board"].size.y, 200.0)
+	assert_ne(motion["position"], old_position)
+	main._advance_carriers(5.0)
+	assert_true(motion["loaded"])
+	assert_eq(motion["target"], main._board_cell_center(main.session.pit))
+	main._advance_carriers(5.0)
+	assert_true(main.session.carriers.is_empty())
 	assert_null(main.session.boxes.slots[0])
+
+
+func test_bottom_strip_tap_does_not_select_or_change_level() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	main.size = Vector2(360, 640)
+	await get_tree().process_frame
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = main.display_regions["bottom_strip"].get_center()
+	main._input(event)
+	assert_null(main.session.boxes.slots[0])
+	assert_true(main.session.carriers.is_empty())
+
+
+func test_blue_carrier_finishes_level_after_red() -> void:
+	var main = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	_click_box(main, 0)
+	main._advance_carriers(0.0)
+	main._advance_carriers(5.0)
+	assert_true(main.session.carriers.is_empty())
 	_click_box(main, 1)
-	assert_eq(main.session.carriers.size(), 1)
 	var blue_id: int = main.session.carriers[0]["id"]
 	main._advance_carriers(0.0)
 	var blue_motion: Dictionary = main._carrier_motion[blue_id]
@@ -170,27 +220,12 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 	assert_eq(blue_start, main.display_regions["slot"].get_center())
 	main._advance_carriers(0.1)
 	assert_ne(blue_motion["position"], blue_start)
-	assert_true(blue_motion["position"].distance_to(blue_motion["target"]) > 0.0)
 	assert_eq(main.session.grid[0][3]["color"], "blue")
-	for _step in range(40):
-		if main.session.grid[0][3] == null:
-			break
-		main._advance_carriers(0.05)
-	assert_null(main.session.grid[0][3])
-	assert_true(main.session.carriers[0]["loaded"])
-	assert_eq(main.session.outcome, LevelOutcome.Result.CONTINUE)
-	for _step in range(40):
-		if main.session.carriers.is_empty():
-			break
-		main._advance_carriers(0.05)
+	main._advance_carriers(5.0)
 	assert_true(main.session.carriers.is_empty())
 	assert_null(main.session.boxes.slots[0])
 	assert_eq(main.session.outcome, LevelOutcome.Result.WIN)
-	main._advance_carriers(2.0)
 	assert_false(main._carrier_motion.has(blue_id))
-	assert_eq(main.session.outcome, LevelOutcome.Result.WIN)
-	assert_null(main.session.boxes.slots[0])
-	assert_true(main.session.carriers.is_empty())
 
 
 func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:

@@ -13,6 +13,6 @@ Kullanıcının paylaştığı görsel, alanların sırasını ve görsel ağır
 | Bekleyen kutular | Her sütunun üst kutusu belirgin, alttakiler daha soluk görünür. Yalnız üst kutu seçilebilir. |
 | Alt şerit | İlerideki jokerler için alan ayrılır. İşlevsiz düğme veya kilit gösterilmez. |
 
-360×640 ve 360×800 dikey ekranlarda üst bilgi ve sayaçlar okunmalı, kutular kolayca seçilebilmeli. Fazladan yükseklik öncelikle tahtaya ayrılır. Referanstaki beş slot ve dört sütun örnektir. Gerçek sayılar bölümden gelir.
+360×640 ve 360×800 dikey ekranlarda üst bilgi ve sayaçlar okunmalı, kutular kolayca seçilebilmeli. Kalan dikey alan tahtaya ayrılır; geçiş yolu üzerinde yazı bulunmaz ve alt şeride dokunmak oyun durumunu değiştirmez. Referanstaki beş slot ve dört sütun örnektir. Gerçek sayılar bölümden gelir.
 
 014’te sonuç mesajı tahta üzerinde görünür. Oynanış sırasında yer kaplamaz. Referans görselde sonuç ekranı bulunmuyor.
