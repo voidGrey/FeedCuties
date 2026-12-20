@@ -44,9 +44,9 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 		var regions: Dictionary = main.display_regions
 		var board: Rect2 = regions["board"]
 		var transition: Rect2 = regions["transition"]
-		var slot: Rect2 = regions["slot"]
-		var red_box: Rect2 = regions["red_box"]
-		var blue_box: Rect2 = regions["blue_box"]
+		var slot: Rect2 = regions["slots"][0]
+		var red_box: Rect2 = regions["boxes"][0]
+		var blue_box: Rect2 = regions["boxes"][1]
 		var bottom_strip: Rect2 = regions["bottom_strip"]
 		for region in [board, transition, slot, red_box, blue_box, bottom_strip]:
 			assert_true(region.position.x >= 0.0 and region.position.y >= 0.0)
@@ -76,8 +76,7 @@ func test_touch_selects_each_color_at_both_portrait_sizes() -> void:
 			await get_tree().process_frame
 			main.size = viewport_size
 			await get_tree().process_frame
-			var region_name := "red_box" if column_index == 0 else "blue_box"
-			var rect: Rect2 = main.display_regions[region_name]
+			var rect: Rect2 = main.display_regions["boxes"][column_index]
 			var regions_before: Dictionary = main.display_regions.duplicate()
 			var touch := InputEventScreenTouch.new()
 			touch.position = rect.get_center()
@@ -108,7 +107,7 @@ func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> 
 	main._input(mouse)
 	assert_null(main.session.boxes.slots[0])
 	assert_eq(main.session.boxes.columns[1], blue_column_before)
-	var red_rect: Rect2 = main.display_regions["red_box"]
+	var red_rect: Rect2 = main.display_regions["boxes"][0]
 	mouse.position = red_rect.get_center()
 	main._input(mouse)
 	assert_eq(main.session.boxes.slots[0]["color"], "red")
@@ -123,7 +122,7 @@ func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> 
 	add_child_autofree(empty_main)
 	await get_tree().process_frame
 	empty_main.session.boxes.columns[0].clear()
-	var empty_red_rect: Rect2 = empty_main.display_regions["red_box"]
+	var empty_red_rect: Rect2 = empty_main.display_regions["boxes"][0]
 	var touch := InputEventScreenTouch.new()
 	touch.position = empty_red_rect.get_center()
 	touch.pressed = true
@@ -131,7 +130,7 @@ func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> 
 	assert_null(empty_main.session.boxes.slots[0])
 	assert_eq(empty_main.session.boxes.columns[1].size(), 1)
 
-	var blue_rect: Rect2 = main.display_regions["blue_box"]
+	var blue_rect: Rect2 = main.display_regions["boxes"][1]
 	touch = InputEventScreenTouch.new()
 	touch.position = blue_rect.get_center()
 	touch.pressed = true
@@ -149,7 +148,7 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 	var red_motion: Dictionary = main._carrier_motion.values()[0]
 	var red_start: Vector2 = red_motion["position"]
 	assert_eq(red_motion["color"], "red")
-	assert_eq(red_start, main.display_regions["slot"].get_center())
+	assert_eq(red_start, main.display_regions["slots"][0].get_center())
 	main._advance_carriers(0.1)
 	assert_ne(red_motion["position"], red_start)
 	assert_true(red_motion["position"].distance_to(red_motion["target"]) > 0.0)
@@ -218,7 +217,7 @@ func test_blue_carrier_finishes_level_after_red() -> void:
 	var blue_motion: Dictionary = main._carrier_motion[blue_id]
 	var blue_start: Vector2 = blue_motion["position"]
 	assert_eq(blue_motion["color"], "blue")
-	assert_eq(blue_start, main.display_regions["slot"].get_center())
+	assert_eq(blue_start, main.display_regions["slots"][0].get_center())
 	main._advance_carriers(0.1)
 	assert_ne(blue_motion["position"], blue_start)
 	assert_eq(main.session.grid[0][3]["color"], "blue")
@@ -361,10 +360,96 @@ func test_rectangular_board_draws_rows_and_carrier_turns_to_source_and_pit() -> 
 	assert_eq(main.session.outcome, SessionModel.Outcome.Result.WIN)
 
 
+func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
+	var main: Control = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	main.session = SessionModel.new(
+		[[null, null, null, {"color": "red"}], [null, null, {"color": "blue"}, null]],
+		Vector2i(0, 0),
+		[[{"color": "red", "remaining": 2}, {"color": "blue", "remaining": 3}], [{"color": "blue", "remaining": 1}]],
+		2,
+		[Vector2i(1, 0), Vector2i(1, 1)],
+		2
+	)
+	for viewport_size in [Vector2(360, 640), Vector2(360, 800)]:
+		main.size = viewport_size
+		main._layout(main.size)
+		assert_eq(main.display_regions["boxes"].size(), 2)
+		assert_eq(main.display_regions["slots"].size(), 2)
+		assert_eq(main._box_presentation(0, 0)["remaining"], 2)
+		assert_eq(main._box_presentation(0, 1), {"color": "blue", "label": "MAVİ", "remaining": 3})
+		var top_box: Rect2 = main.display_regions["box_stacks"][0][0]
+		var lower_box: Rect2 = main.display_regions["box_stacks"][0][1]
+		assert_gt(lower_box.position.y, top_box.end.y)
+		assert_lte(lower_box.end.y, viewport_size.y - 52.0)
+		var lower_tap := InputEventScreenTouch.new()
+		lower_tap.position = lower_box.get_center()
+		lower_tap.pressed = true
+		main._input(lower_tap)
+		assert_true(main.session.boxes.slots.all(func(box): return box == null))
+		assert_eq(main.session.boxes.columns[0].size(), 2)
+	_click_box(main, 0)
+	_click_box(main, 1)
+	assert_eq(main.session.boxes.slots[0]["color"], "red")
+	assert_eq(main.session.boxes.slots[1]["color"], "blue")
+	main._advance_carriers(0.0)
+	assert_eq(main._carrier_motion[main.session.carriers[0]["id"]]["position"], main.display_regions["slots"][0].get_center())
+	assert_eq(main._carrier_motion[main.session.carriers[1]["id"]]["position"], main.display_regions["slots"][1].get_center())
+	var red_id: int = main.session.carriers[0]["id"]
+	var blue_id: int = main.session.carriers[1]["id"]
+	var full_slot_tap := InputEventScreenTouch.new()
+	full_slot_tap.position = main.display_regions["boxes"][0].get_center()
+	full_slot_tap.pressed = true
+	main._input(full_slot_tap)
+	assert_eq(main.session.boxes.columns[0].size(), 1)
+	main._advance_carriers(0.1)
+	var blue_motion: Dictionary = main._carrier_motion[blue_id]
+	main.size = Vector2(360, 800)
+	main._layout(main.size)
+	main._reposition_carriers()
+	assert_eq(blue_motion["position"], blue_motion["segment_start"].lerp(blue_motion["target"], blue_motion["progress"]))
+	assert_eq(blue_motion["segment_start"], main.display_regions["slots"][1].get_center())
+	var blue_delivered_first := false
+	for _step in range(100):
+		main._advance_carriers(0.1)
+		if not main._carrier_motion.has(blue_id):
+			blue_delivered_first = main._carrier_motion.has(red_id)
+			break
+	assert_true(blue_delivered_first)
+	assert_null(main.session.boxes.slots[1])
+	assert_eq(main.session.boxes.slots[0]["color"], "red")
+	assert_true(main.session.select_column(0))
+	assert_eq(main.session.boxes.slots[1]["color"], "blue")
+	assert_eq(main.session.boxes.slots[1]["remaining"], 3)
+
+
+func test_delivery_decrements_only_the_matching_same_color_slot() -> void:
+	var main: Control = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	main.session = SessionModel.new(
+		[[null]], Vector2i(0, 0),
+		[[{"color": "red", "remaining": 2}], [{"color": "red", "remaining": 5}]],
+		2, [Vector2i(0, 0), Vector2i(0, 0)], 2
+	)
+	main._layout(Vector2(360, 640))
+	assert_true(main.session.select_column(0))
+	assert_true(main.session.select_column(1))
+	var delivered_slot := 0
+	main.session.carriers.append({"id": 900, "slot": delivered_slot, "loaded": true})
+	assert_true(main.session.deliver_to_pit(900))
+	var other_slot := 1 - delivered_slot
+	assert_eq(main.session.boxes.slots[delivered_slot]["remaining"], 1)
+	assert_eq(main.session.boxes.slots[other_slot]["remaining"], 5)
+	assert_eq(main._slot_presentation(delivered_slot)["remaining"], 1)
+	assert_eq(main._slot_presentation(other_slot)["remaining"], 5)
+
+
 func _click_box(main: Control, column_index: int) -> void:
-	var region_name := "red_box" if column_index == 0 else "blue_box"
+	var region_name := "boxes"
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
-	event.position = main.display_regions[region_name].get_center()
+	event.position = main.display_regions[region_name][column_index].get_center()
 	main._input(event)

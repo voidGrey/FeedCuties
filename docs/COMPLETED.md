@@ -22,6 +22,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [015](#015) | Dikey oyun ekranının yerleşimini kur | Kabul edildi · 64/64 test geçti | [#21](https://github.com/voidGrey/FeedCuties/pull/21) |
 | [014](#014) | Sabit bölümün sonucunu göster | Kabul edildi · 65/65 test geçti | [#22](https://github.com/voidGrey/FeedCuties/pull/22) |
 | [016](#016) | Çok satırlı tahtada taşıyıcıları yürüt | Kabul edildi · 69/69 test geçti | [#23](https://github.com/voidGrey/FeedCuties/pull/23) |
+| [017](#017) | Birden fazla slot ve kutu sütununu göster | Kabul edildi · 71/71 test geçti | [#24](https://github.com/voidGrey/FeedCuties/pull/24) |
 
 ## 001
 
@@ -254,3 +255,19 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — Dikdörtgen tahta kırpılmaz. Yürüyüşte çapraz adım, engel veya dolu kaynak üzerinden geçiş olmaz. Mesafe ve hedef önceliği değişmez. Son yük teslim edilene kadar sonuç görünmez.
 
 **Testler** — GUT ile dönüş gerektiren engelli bir tahta, çıkışa bitişik kaynak ve erişilemeyen hedefi sına. Rota uzunluklarını mevcut mesafelerle karşılaştır. Sahnede süreyi elle ilerletip iki eksendeki ara konumları, toplama ve teslimatı doğrula. 009’un tek satırlı çözümü ve kilitlenmesi korunsun.
+
+## 017
+
+### Birden fazla slot ve kutu sütununu göster
+
+**Hedef** — 016’nın [mobil ekranında](references/README.md) bölümdeki slotları ve kutu sütunlarını göster. Oyuncu ilk teslimatı beklemeden başka bir boş slota kutu alabilsin.
+
+**Oku** — MAP.md ana sahne, BoxSlots ve LevelSession satırları, docs/GDD.md §1–2, decisions.md 006, src/main.gd, src/core/box_slots.gd, src/core/level_session.gd, tests/unit/test_box_slots.gd ve tests/integration/test_main.gd.
+
+**Değiştir** — scenes/main.tscn ve src/main.gd içinde slot sırasını, sütun çizimini, dokunmayı ve hareket başlangıçlarını düzenle. tests/integration/test_main.gd ve README.MD dosyalarını güncelle.
+
+**Tasarım** — Boyutları ve sayaçları oturumdaki kutulardan al. Renge özel sabit alanlar yerine sütun indeksiyle LevelSession.select_column çağır. Taşıyıcıyı kendi slotundan ilgili çıkışa ilerlet ve kimliğiyle izle. Seçim sırası, kapasite ve slot boşaltma BoxSlots ile LevelSession’da kalır.
+
+**Kabul** — Bekleyen kutuların sırası görünür. Yalnız tepedeki kutu seçilir. Boş sütun yerini korur. Dolu slotlarda seçim etkisizdir. Aynı renkli kutuların sayaçları karışmaz ve boşalan slot yeniden kullanılabilir.
+
+**Testler** — GUT ile iki dikey boyutta tek slotlu örneği ve en az iki slotlu, farklı derinlikte sütunları dene. Alt kutuya dokunma, iki hızlı seçim, dolu slot, ters sırada teslimat ve aynı slotu tekrar kullanma durumlarını doğrula. Eşzamanlı taşıyıcıların kendi kutularından çıktığını kontrol et.
