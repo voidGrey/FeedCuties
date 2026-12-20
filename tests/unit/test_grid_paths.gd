@@ -44,6 +44,11 @@ func test_turning_route_uses_shortest_steps_and_opens_pit_route() -> void:
 	assert_eq(found.size(), 1)
 	assert_eq(found[0]["distance"], 3)
 	assert_eq(found[0]["pit_distance"], 2)
+	var source: Vector2i = found[0]["position"]
+	var approach_route := Paths.route_to_source_neighbor(grid, Vector2i(0, 0), source)
+	var pit_route := Paths.route(grid, source, Vector2i(3, 3), source)
+	assert_eq(approach_route.size() - 1, found[0]["distance"])
+	assert_eq(pit_route.size() - 1, found[0]["pit_distance"])
 
 
 func test_wrong_color_is_ignored() -> void:

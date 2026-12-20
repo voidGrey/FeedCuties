@@ -42,20 +42,7 @@ static func route(
 	var distances := _distances(grid, start, cleared_source, true)
 	if not distances.has(goal):
 		return []
-	var result: Array[Vector2i] = []
-	var cell := goal
-	result.push_front(cell)
-	while cell != start:
-		var previous_cell := Vector2i(-1, -1)
-		for neighbor in _neighbors(cell):
-			if distances.get(neighbor, -1) == int(distances[cell]) - 1:
-				previous_cell = neighbor
-				break
-		if previous_cell.x < 0:
-			return []
-		cell = previous_cell
-		result.push_front(cell)
-	return result
+	return _route_from_distances(distances, start, goal)
 
 
 ## Finds one shortest route to a walkable four-direction neighbor of `source`.
