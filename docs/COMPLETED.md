@@ -24,6 +24,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [016](#016) | Çok satırlı tahtada taşıyıcıları yürüt | Kabul edildi · 69/69 test geçti | [#23](https://github.com/voidGrey/FeedCuties/pull/23) |
 | [017](#017) | Birden fazla slot ve kutu sütununu göster | Kabul edildi · 71/71 test geçti | [#24](https://github.com/voidGrey/FeedCuties/pull/24) |
 | [018](#018) | Çok satırlı örnek bölümü oynanabilir hale getir | Kabul edildi · 74/74 test geçti | [#25](https://github.com/voidGrey/FeedCuties/pull/25) |
+| [025](#025) | Kaynak mozaiği ve bölüm atölyesi | Kabul edildi · 103/103 test geçti | [#30](https://github.com/voidGrey/FeedCuties/pull/30) |
 
 ## 001
 
@@ -288,3 +289,28 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 **Kabul** — Yeni bölümde en az iki slot, üç sütun ve birden fazla derinlikte kutu bulunur. Her renk için kaynak ve karakter toplamları eşittir. En az bir seçim sırası yeni yol açarak kazandırır, başka bir sıra kilitlenir. İki sırayı da README.MD içinde sütun numaralarıyla belirt.
 
 **Testler** — GUT ile renk toplamlarını ve iki seçim sırasını doğrula. Sahnede gerçek kutu girdileri ve elle ilerletilen süreyle WIN ve LOSS sonuçlarını gör. Yeniden yüklemede kaynak ve sayaçların sıfırlandığını, eski örneğin korunduğunu sına. 360×640 ve 360×800’de tahta, sayaçlar ve sonuç görünümü ekrana sığsın.
+
+## 025
+
+### 025 · Kaynak mozaiği ve bölüm atölyesi
+
+Taban 023. Altı adım tek kartta sırayla uygulanır. Yerel seviye çiftleri kontrol girdisidir, üzerlerine yazılmaz.
+
+**Hedef** — Görseli telefonda tek tek ayırt edilebilen parlak parçalar halinde göstermek.
+
+**Kapsam** — [Atölye](../tools/map_generator/README.md) görseli örnekler. JSON okuyucu satırların eşit genişlikte olduğunu denetler. Oyun sahnesi yerleşimi ve ışığı belirler. Oyun kuralları ve dosya sürümü korunur. Uygulama ve testler bu kartta kullanıcı isteğiyle Astra'ya aittir.
+
+**Kabul sırası**
+
+1. Paletli kaynaklar aynı materyalle üstten ışık ve alt kenarda gölge alır. Kaynak kimliği, sayısı ve palet verisi değişmez.
+2. Yeni üretim 40 hücrelik uzun kenarla başlar. Dikdörtgen mozaiklerde hücreler kare kalır. Eski kare kayıtlar açılır.
+3. Dikey ekranda tahta büyür. 360×640 ve 360×800 boyutlarında hız, geçiş, yuvalar, kutular ve jokerler birbirini örtmez.
+4. Aynı kaynaktan Lanczos, Point, baskın renk, kutu ortalaması, trilinear ve kontur örneklemesi seçilebilir. Dinozor üzerinden altı yöntem, dokuz ön ayar ve dört ek renk kontrolü karşılaştırılır.
+5. Doygunluk ve kontrast ayarlanabilir. Otomatik öneri ön ayar seçer ve uygulamaya kadar mozaiği korur. Nötr ayar ve kilitler korunur.
+6. Tahta iç gölgesi ve kenar ışığı oyun öğelerini örtmez.
+
+Kabul için atölyeden üretilen bölüm JSON olarak yüklenmeli, çözümü doğrulanmalı ve tam GUT koşusu geçmelidir.
+
+### Kabul
+
+[#30](https://github.com/voidGrey/FeedCuties/pull/30) · a108672b üzerinde 103/103 test ve 935 doğrulama geçti. Dinozorda 19 üretimin çözümü doğrulandı. Masaüstünde üç dikey boyut kontrol edildi. Fiziksel Android kontrolü bekliyor.
