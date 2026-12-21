@@ -6,6 +6,24 @@ const Palette := preload("res://tools/map_generator/palette.gd")
 const Board := preload("res://tools/map_generator/canvas.gd")
 
 
+func test_tone_controls_target_dark_and_light_pixels_separately() -> void:
+	var image := Image.create(2, 1, false, Image.FORMAT_RGBA8)
+	image.set_pixel(0, 0, Color.BLACK)
+	image.set_pixel(1, 0, Color.WHITE)
+	var dark := Generator.pixelize(image, 2, 2, -1, {"shadows": 25})
+	var light := Generator.pixelize(image, 2, 2, -1, {"highlights": -25})
+	assert_gt(Color(dark.palette[dark.cells[0][0]]).r, 0.1)
+	assert_eq(Color(dark.palette[dark.cells[0][1]]), Color.WHITE)
+	assert_eq(Color(light.palette[light.cells[0][0]]), Color.BLACK)
+	assert_lt(Color(light.palette[light.cells[0][1]]).r, 0.9)
+	image.fill(Color("808080"))
+	var warm := Generator.pixelize(image, 2, 2, -1, {"warmth": 30, "brightness": 10})
+	var color := Color(warm.palette[0])
+	assert_gt(color.r, color.g)
+	assert_gt(color.g, color.b)
+	assert_gt(color.g, 0.54)
+
+
 func test_inaccessible_color_moves_forward_independently_of_palette() -> void:
 	var doc := {"name": "Katmanlar", "palette": ["084230", "eecd3f"],
 		"cells": [[1, 1, 1], [0, 0, 0], [0, 0, 0]], "slots": 2, "visible": 2}
@@ -333,3 +351,30 @@ func test_rectangular_level_uses_width_for_corridor_and_height_for_entry() -> vo
 		assert_true(Generator.wins(decoded, [0]))
 		doc.cells.back().pop_back()
 		assert_true(Codec.decode(doc).is_empty())
+
+
+func test_new_filters_respect_coverage_and_cancellation() -> void:
+	var image := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 1, 0))
+	image.fill_rect(Rect2i(0, 0, 2, 4), Color.RED)
+	var job := Generator.new()
+	job.cancel()
+	for mode in [Generator.Sampling.BOX, Generator.Sampling.TRILINEAR, Generator.Sampling.OUTLINE]:
+		var options := {"sampling": mode}
+		var doc := Generator.pixelize(image, 1, 2, -1, options)
+		assert_eq(doc.palette, ["ff0000"])
+		options.alpha = 60
+		assert_true(Generator.pixelize(image, 1, 2, -1, options).is_empty())
+		assert_true(Generator.pixelize(image, 1, 2, -1, {"sampling": mode}, job).is_empty())
+
+
+func test_box_blends_while_outline_favors_a_line_over_a_speck() -> void:
+	var image := Image.create(8, 4, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	image.fill_rect(Rect2i(1, 0, 1, 4), Color.BLACK)
+	image.set_pixel(5, 0, Color.BLACK)
+	var box := Generator.pixelize(image, 2, 2, -1, {"sampling": Generator.Sampling.BOX})
+	assert_almost_eq(Color(box.palette[box.cells[0][0]]).r, 0.75, 0.01)
+	var outline := Generator.pixelize(image, 2, 2, -1, {"sampling": Generator.Sampling.OUTLINE})
+	assert_eq(outline.palette[outline.cells[0][0]], "000000")
+	assert_eq(outline.palette[outline.cells[0][1]], "ffffff")

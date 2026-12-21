@@ -28,6 +28,16 @@ Godot 4.7'de `res://tools/map_generator/map_generator.tscn` sahnesini açıp **F
 | Canlı çizim | Baskın renk | %105 | %105 |
 | Pastel | Lanczos | %125 | %110 |
 | Nötr | Lanczos | %100 | %100 |
+| Belirgin kontur | Kontur | %100 | %108 |
+| Yumuşak boya | Kutu ortalaması | %118 | %100 |
+| Piksel çizim | Point | %112 | %110 |
+| Sıcak ışık | Baskın renk | %100 | %100 |
+| Buz mavisi | Kontur | %100 | %100 |
+| Mat baskı | Trilinear | %90 | %115 |
+
+**Ön ayarlar** örneklemeyi ve altı renk ayarını birlikte değiştirir. **Otomatik öner** ilk üç seçenek arasından seçim yapar. Diğer altı seçeneği elle deneyebilirsin. Parlaklık, sıcaklık, gölgeler ve açık tonlar −100 ile +100 arasında değişir. Sıfır nötrdür. Sıcaklık kırmızı ve maviyi zıt yönlerde değiştirir. Gölgeler ve açık tonlar koyu ve açık bölgeleri ayrı ayrı etkiler.
+
+Kutu ortalaması hücreye düşen pikselleri saydamlıklarına göre ortalar. Trilinear farklı çözünürlüklerden örnekler alır. Kontur, baskın renk hesabında alanın en az beşte birini dolduran koyu tonların ağırlığını artırır. Küçük göz ve çizgileri korurken bazı bölgelerde çizgiyi kalınlaştırabilir.
 
 Lanczos ince çizgileri yumuşatır. Point her hücre için tek piksel seçer. Baskın renk yakın tonların kapladığı alanı karşılaştırır. İnce çizgiler kopuyorsa Lanczos seç veya uzun kenarı artır. Doygunluk ve kontrast %0–200 arasında ayarlanır. Renkler palet oluşturulmadan önce değişir. FCMAP dosyası kullandığın sayısal değerleri ve yöntemi saklar.
 

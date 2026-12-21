@@ -3,7 +3,7 @@ extends RefCounted
 const Codec := preload("res://src/core/level_json.gd")
 const Data := preload("res://src/core/level_data.gd")
 const Outcome := preload("res://src/core/level_outcome.gd")
-enum Sampling { LANCZOS, POINT, DOMINANT }
+enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
 signal progress(stage: String, done: int, total: int)
 
@@ -87,7 +87,7 @@ static func _cut_background(image: Image, tolerance: int, border: int, job: RefC
 	return image
 
 
-static func _dominant(image: Image, target: Vector2i, job: RefCounted) -> Image:
+static func _sample_regions(image: Image, target: Vector2i, sampling: int, job: RefCounted) -> Image:
 	if target.x >= image.get_width() and target.y >= image.get_height():
 		image.resize(target.x, target.y, Image.INTERPOLATE_NEAREST)
 		return image
@@ -97,12 +97,14 @@ static func _dominant(image: Image, target: Vector2i, job: RefCounted) -> Image:
 		if job:
 			if job.cancelled():
 				return null
-			job.progress.emit("Baskın renkler seçiliyor", y, target.y)
+			job.progress.emit("Hücre alanları örnekleniyor", y, target.y)
 		var top := roundi(y * step.y)
 		var bottom := roundi((y + 1) * step.y)
 		for x in target.x:
 			var left := roundi(x * step.x)
 			var right := roundi((x + 1) * step.x)
+			var area := (right - left) * (bottom - top)
+			var sum := Vector3.ZERO
 			var counts := {}
 			var best := 0.0
 			var chosen := Color.TRANSPARENT
@@ -114,14 +116,24 @@ static func _dominant(image: Image, target: Vector2i, job: RefCounted) -> Image:
 					var c := image.get_pixel(sx, sy)
 					if c.a == 0:
 						continue
+					alpha += c.a
+					if sampling == Sampling.BOX:
+						sum += Vector3(c.r, c.g, c.b) * c.a
+						continue
 					# Yakın tonlar birlikte oy verir. Saydamlık hücredeki kaplama oranıdır.
 					var key := c.to_rgba32() & 0xf0f0f000
-					alpha += c.a
 					counts[key] = counts.get(key, 0.0) + c.a
-					if counts[key] > best:
-						best = counts[key]
+					var score: float = counts[key]
+					# Ufak koyu lekeleri büyütmeden, alanın en az beşte birini kaplayan çizgileri güçlendir.
+					if sampling == Sampling.OUTLINE and score >= area * 0.2:
+						score *= 1.0 + 2.5 * (1.0 - smoothstep(0.0, 0.5, c.get_luminance()))
+					if score > best:
+						best = score
 						chosen = c
-			chosen.a = alpha / ((right - left) * (bottom - top))
+			if sampling == Sampling.BOX and alpha > 0:
+				sum /= alpha
+				chosen = Color(sum.x, sum.y, sum.z)
+			chosen.a = alpha / area
 			result.set_pixel(x, y, chosen)
 	return result
 
@@ -143,13 +155,13 @@ static func pixelize(source: Image, side: int, limit: int, tolerance := -1, opti
 	var scale := float(side - 2 * padding) / maxi(image.get_width(), image.get_height())
 	var target := Vector2i(maxi(1, roundi(image.get_width() * scale)), maxi(1, roundi(image.get_height() * scale)))
 	match sampling:
-		Sampling.LANCZOS:
+		Sampling.LANCZOS, Sampling.TRILINEAR:
 			image.premultiply_alpha()
-			image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS)
+			image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS if sampling == Sampling.LANCZOS else Image.INTERPOLATE_TRILINEAR)
 		Sampling.POINT:
 			image.resize(target.x, target.y, Image.INTERPOLATE_NEAREST)
-		Sampling.DOMINANT:
-			image = _dominant(image, target, job)
+		Sampling.DOMINANT, Sampling.BOX, Sampling.OUTLINE:
+			image = _sample_regions(image, target, sampling, job)
 			if not image:
 				return {}
 		_:
@@ -158,6 +170,11 @@ static func pixelize(source: Image, side: int, limit: int, tolerance := -1, opti
 	var dimensions := image.get_size() + offset * 2
 	var saturation := float(options.get("saturation", 100)) / 100.0
 	var contrast := float(options.get("contrast", 100)) / 100.0
+	var brightness := float(options.get("brightness", 0)) / 200.0
+	var warmth := float(options.get("warmth", 0)) / 400.0
+	var shadows := float(options.get("shadows", 0)) / 200.0
+	var highlights := float(options.get("highlights", 0)) / 200.0
+	var tint := Vector3(warmth, 0, -warmth)
 	var colors := []
 	var positions := []
 	var cells := []
@@ -177,12 +194,14 @@ static func pixelize(source: Image, side: int, limit: int, tolerance := -1, opti
 			var c := image.get_pixel(x, y)
 			if c.a > 0 and c.a >= options.get("alpha", 45) / 100.0:
 				var rgb := Vector3(c.r, c.g, c.b)
-				if sampling == Sampling.LANCZOS:
+				if sampling == Sampling.LANCZOS or sampling == Sampling.TRILINEAR:
 					rgb /= c.a
-				if saturation != 1.0 or contrast != 1.0:
+				if saturation != 1.0 or contrast != 1.0 or brightness or warmth or shadows or highlights:
 					var gray := rgb.dot(Vector3(0.2126, 0.7152, 0.0722))
 					rgb = (Vector3.ONE * gray).lerp(rgb, saturation)
-					rgb = (rgb * contrast + Vector3.ONE * (0.5 - 0.5 * contrast)).clampf(0.0, 1.0)
+					var lift := brightness + shadows * (1.0 - smoothstep(0.0, 0.6, gray))
+					lift += highlights * smoothstep(0.4, 1.0, gray)
+					rgb = (rgb * contrast + Vector3.ONE * (0.5 - 0.5 * contrast + lift) + tint).clampf(0.0, 1.0)
 				colors.append(rgb)
 				positions.append(Vector2i(x, y) + offset)
 	if colors.is_empty():

@@ -7,10 +7,17 @@ const Codec := preload("res://src/core/level_json.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
 const Game := preload("res://scenes/main.tscn")
 const Palette := preload("res://tools/map_generator/palette.gd")
+const TONE_KEYS := ["saturation", "contrast", "brightness", "warmth", "shadows", "highlights"]
 const TONES := [
-	["Canlı çizim", Generator.Sampling.DOMINANT, 105, 105],
-	["Pastel", Generator.Sampling.LANCZOS, 125, 110],
-	["Nötr", Generator.Sampling.LANCZOS, 100, 100],
+	["Canlı çizim", Generator.Sampling.DOMINANT, {"saturation": 105, "contrast": 105}],
+	["Pastel", Generator.Sampling.LANCZOS, {"saturation": 125, "contrast": 110}],
+	["Nötr", Generator.Sampling.LANCZOS, {}],
+	["Belirgin kontur", Generator.Sampling.OUTLINE, {"contrast": 108, "shadows": -12}],
+	["Yumuşak boya", Generator.Sampling.BOX, {"saturation": 118, "shadows": 18}],
+	["Piksel çizim", Generator.Sampling.POINT, {"contrast": 110, "saturation": 112}],
+	["Sıcak ışık", Generator.Sampling.DOMINANT, {"warmth": 32, "brightness": 6, "highlights": 10}],
+	["Buz mavisi", Generator.Sampling.OUTLINE, {"warmth": -36, "shadows": 12}],
+	["Mat baskı", Generator.Sampling.TRILINEAR, {"saturation": 90, "contrast": 115, "highlights": -18}],
 ]
 const COLORS := {
 	"Dengeli": [10, 15], "Az renk": [6, 23], "İnce tonlar": [20, 6],
@@ -35,6 +42,10 @@ const FIELDS := {
 	"merge": ["Ton birleştirme %", 15, "Artırınca birbirine yakın tonlar tek renge dönüşür. 0 en ince farkları korur."],
 	"saturation": ["Doygunluk %", 100, "0 gri tonlar, 100 özgün renkler. Artırınca renkler canlanır."],
 	"contrast": ["Kontrast %", 100, "100 özgün kontrast. Artırınca koyu çizgiler ve açık alanlar belirginleşir."],
+	"brightness": ["Parlaklık", 0, "Tüm renkleri açar veya koyulaştırır."],
+	"warmth": ["Sıcaklık", 0, "Pozitif değerler kırmızıyı, negatif değerler maviyi güçlendirir."],
+	"shadows": ["Gölgeler", 0, "Koyu tonları açar veya derinleştirir."],
+	"highlights": ["Açık tonlar", 0, "Aydınlık bölgeleri açar veya kısar."],
 	"tolerance": ["Zemin toleransı", 58, "Zemin renginden izin verilen kanal farkı (0–255). Gölge kalıyorsa artırın."],
 	"border": ["Kenar benzerliği %", 55, "Kenarın en az bu kadarı aynı renkteyse arka plan temizlenir. Düşük değer daha agresiftir."],
 	"alpha": ["Opaklık eşiği %", 45, "Bu değerin altında kalan yarı saydam pikseller boş hücre olur."],
@@ -151,8 +162,8 @@ func _ready() -> void:
 				tones.get_popup().add_item(TONES[i][0], i + 1)
 			tones.get_popup().id_pressed.connect(_apply_tone)
 			tone_row.add_child(tones)
-			sampling.tooltip_text = "Lanczos kenarları yumuşatır. Point tek pikseli, baskın renk hücrede en çok görülen tonu alır."
-			for method in ["Lanczos", "Point", "Baskın renk"]:
+			sampling.tooltip_text = "Lanczos ve trilinear yumuşatır. Point bir piksel seçer. Kutu ortalaması alanı, baskın renk en sık tonu, kontur ise koyu çizgileri öne çıkarır."
+			for method in ["Lanczos", "Point", "Baskın renk", "Kutu ortalaması", "Trilinear", "Kontur"]:
 				sampling.add_item("Örnekleme · " + method)
 			sampling.item_selected.connect(func(_index): _invalidate())
 			left.add_child(sampling)
@@ -183,9 +194,9 @@ func _ready() -> void:
 		spin.min_value = 0 if key in ["padding", "cover", "shuffle", "blocked_bias", "priority_color", "merge", "seed", "tolerance", "border", "alpha"] else 1
 		spin.allow_greater = key not in ["cover", "shuffle", "blocked_bias", "merge", "tolerance", "border", "alpha"]
 		spin.max_value = 255 if key == "tolerance" else 100
-		if key in ["saturation", "contrast"]:
-			spin.min_value = 0
-			spin.max_value = 200
+		if key in TONE_KEYS:
+			spin.min_value = FIELDS[key][1] - 100
+			spin.max_value = FIELDS[key][1] + 100
 			spin.allow_greater = false
 		spin.custom_minimum_size.x = 92
 		spin.tooltip_text = label.tooltip_text
@@ -398,8 +409,8 @@ func _apply_tone(index: int) -> void:
 		index = Palette.suggest_tone(source)
 	var tone: Array = TONES[index - 1]
 	sampling.select(tone[1])
-	fields.saturation.value = tone[2]
-	fields.contrast.value = tone[3]
+	for key in TONE_KEYS:
+		fields[key].value = tone[2].get(key, FIELDS[key][1])
 	_invalidate()
 	status.text = "%s seçildi. Mozaiği yenilemek için görsel ayarlarını uygulayın." % tone[0]
 
@@ -518,10 +529,10 @@ func _read_work(path: String) -> void:
 	data.settings.merge({"shuffle": 0, "lookahead": 8, "blocked_bias": 80, "priority_color": 0})
 	for options in [data.settings, data.applied]:
 		options.merge({"sampling": Generator.Sampling.LANCZOS})
-		for key in ["saturation", "contrast"]:
+		for key in TONE_KEYS:
 			if not options.has(key):
 				options[key] = FIELDS[key][1]
-			if not Codec._integer(options[key], 0, 200):
+			if not Codec._integer(options[key], int(fields[key].min_value), int(fields[key].max_value)):
 				status.text = "Geçersiz ayar  ·  " + key
 				return
 		if not Codec._integer(options.sampling, 0, sampling.item_count - 1):
@@ -603,8 +614,8 @@ func _open(path: String) -> void:
 		fields.blocked_bias.value = 80
 		fields.priority_color.value = 0
 		sampling.select(Generator.Sampling.LANCZOS)
-		fields.saturation.value = FIELDS.saturation[1]
-		fields.contrast.value = FIELDS.contrast[1]
+		for key in TONE_KEYS:
+			fields[key].value = FIELDS[key][1]
 		if doc.get("settings") is Dictionary:
 			if Codec._integer(doc.settings.get("sampling"), 0, sampling.item_count - 1):
 				sampling.select(int(doc.settings.sampling))
@@ -637,7 +648,7 @@ func _open(path: String) -> void:
 func _image_options() -> Dictionary:
 	var options := {"panda": color_mode.selected == 3, "trim": trim.button_pressed, "cutout": cutout.button_pressed}
 	options.sampling = sampling.selected
-	for key in ["side", "colors", "merge", "saturation", "contrast", "border", "tolerance", "padding", "alpha"]:
+	for key in ["side", "colors", "merge", "border", "tolerance", "padding", "alpha"] + TONE_KEYS:
 		options[key] = int(fields[key].value)
 	return options
 
