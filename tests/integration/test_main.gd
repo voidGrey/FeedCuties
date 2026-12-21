@@ -22,7 +22,7 @@ const SessionModel = preload("res://src/core/level_session.gd")
 
 
 func test_main_scene_shows_the_fixed_level_start() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/main.tscn")
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/menu.tscn")
 	assert_eq(ProjectSettings.get_setting("display/window/handheld/orientation"), 1)
 	var main = _fixed_scene()
 	add_child_autofree(main)
