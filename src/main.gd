@@ -57,6 +57,8 @@ func load_level(level: Dictionary) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_layout(size)
 		_reposition_carriers()
