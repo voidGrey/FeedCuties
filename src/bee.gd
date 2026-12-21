@@ -12,7 +12,7 @@ var _color: Color
 func pose(direction: Vector2, distance: float, color: Color) -> void:
 	if absf(direction.x) > 0.01:
 		scale.x = signf(direction.x)
-	_flap = 0.38 + sin(distance * 0.25) * 0.42
+	_flap = 0.04 + sin(distance * 0.25) * 0.19
 	_color = color
 	queue_redraw()
 
