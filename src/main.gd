@@ -238,10 +238,6 @@ func _board_cell_rect(column_index: int, row_index: int = 0) -> Rect2:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and OS.get_name() == "Android":
-		get_tree().change_scene_to_file("res://scenes/menu.tscn")
-		get_viewport().set_input_as_handled()
-		return
 	if session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
 		return
 	var position := Vector2(-1.0, -1.0)

@@ -42,11 +42,14 @@ func test_settings_preferences_persist_and_control_audio_buses() -> void:
 
 
 func test_menu_fits_requested_portrait_sizes() -> void:
+	var parent := Control.new()
+	add_child_autofree(parent)
 	var menu := MenuScene.instantiate() as Control
-	add_child_autofree(menu)
+	parent.add_child(menu)
 	for viewport_size in [Vector2(360, 780), Vector2(360, 800)]:
-		menu.size = viewport_size
+		parent.size = viewport_size
 		await get_tree().process_frame
+		assert_eq(menu.size, viewport_size)
 		for node_name in ["Play", "Shop", "Skills", "Settings"]:
 			var rect: Rect2 = menu.get_node("%" + node_name).get_global_rect()
 			assert_true(rect.position.x >= 0.0 and rect.position.y >= 0.0)
