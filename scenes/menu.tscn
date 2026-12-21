@@ -1,0 +1,458 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/menu.gd" id="script"]
+[ext_resource type="Texture2D" path="res://art/menu/panel.svg" id="panel"]
+[ext_resource type="Texture2D" path="res://art/menu/heart.svg" id="heart"]
+[ext_resource type="Texture2D" path="res://art/menu/gold.svg" id="gold"]
+[ext_resource type="Texture2D" path="res://art/menu/violet.svg" id="violet"]
+[ext_resource type="Texture2D" path="res://art/menu/pill.svg" id="pill"]
+[ext_resource type="Texture2D" path="res://art/menu/level.svg" id="level"]
+[ext_resource type="Texture2D" path="res://art/menu/settings.svg" id="settings"]
+[ext_resource type="Texture2D" path="res://art/menu/shop.svg" id="shop"]
+[ext_resource type="Texture2D" path="res://art/menu/skills.svg" id="skills"]
+[ext_resource type="Texture2D" path="res://art/menu/energy.svg" id="energy"]
+[ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
+[ext_resource type="Texture2D" path="res://art/menu/sky.png" id="sky"]
+
+[sub_resource type="FontVariation" id="bold"]
+variation_embolden = 0.7
+
+[sub_resource type="Theme" id="menu"]
+default_font = SubResource("bold")
+default_font_size = 17
+Button/colors/font_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 0.8, 1)
+Button/colors/font_pressed_color = Color(1, 0.75, 0.5, 1)
+Button/colors/font_outline_color = Color(0.13, 0.06, 0.32, 0.75)
+Button/constants/outline_size = 4
+Label/colors/font_outline_color = Color(0.11, 0.05, 0.25, 0.7)
+Label/constants/outline_size = 4
+
+[node name="Menu" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("menu")
+script = ExtResource("script")
+
+[node name="Sky" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("sky")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Frame" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -170
+offset_top = -246
+offset_right = 170
+offset_bottom = 202
+mouse_filter = 2
+texture = ExtResource("panel")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Home" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+
+[node name="LevelRing" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = -166
+offset_top = -26
+offset_right = -114
+offset_bottom = 26
+mouse_filter = 2
+texture = ExtResource("level")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Level" type="Label" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = -166
+offset_top = -26
+offset_right = -114
+offset_bottom = 26
+theme_override_font_sizes/font_size = 21
+text = "8"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EnergyPill" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = -108
+offset_top = -20
+offset_right = -10
+offset_bottom = 20
+mouse_filter = 2
+texture = ExtResource("pill")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EnergyIcon" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = -100
+offset_top = -13
+offset_right = -76
+offset_bottom = 11
+mouse_filter = 2
+texture = ExtResource("energy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Energy" type="Label" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = -79
+offset_top = -21
+offset_right = -17
+offset_bottom = 19
+theme_override_font_sizes/font_size = 16
+text = "5 / 5"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_constants/outline_size = 0
+theme_override_colors/font_color = Color(0.14, 0.07, 0.3, 1)
+
+[node name="GoldPill" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = -3
+offset_top = -20
+offset_right = 95
+offset_bottom = 20
+mouse_filter = 2
+texture = ExtResource("pill")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GoldIcon" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = 5
+offset_top = -13
+offset_right = 29
+offset_bottom = 11
+mouse_filter = 2
+texture = ExtResource("coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gold" type="Label" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = 26
+offset_top = -21
+offset_right = 88
+offset_bottom = 19
+theme_override_font_sizes/font_size = 16
+text = "1.250"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_constants/outline_size = 0
+theme_override_colors/font_color = Color(0.14, 0.07, 0.3, 1)
+
+[node name="SettingsFace" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = 111
+offset_top = -26
+offset_right = 163
+offset_bottom = 26
+mouse_filter = 2
+texture = ExtResource("settings")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Settings" type="Button" parent="Home"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.107
+anchor_bottom = 0.107
+offset_left = 111
+offset_top = -26
+offset_right = 163
+offset_bottom = 26
+flat = true
+theme_override_font_sizes/font_size = 17
+text = ""
+tooltip_text = "Ayarlar"
+
+[node name="Stage" type="Label" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -130
+offset_top = -185
+offset_right = 130
+offset_bottom = -145
+theme_override_font_sizes/font_size = 27
+text = "Bölüm 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Preview" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -108
+offset_top = -128
+offset_right = 108
+offset_bottom = 57
+mouse_filter = 2
+texture = ExtResource("heart")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PlayFace" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -133
+offset_top = 83
+offset_right = 133
+offset_bottom = 155
+mouse_filter = 2
+texture = ExtResource("gold")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Play" type="Button" parent="Home"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -133
+offset_top = 83
+offset_right = 133
+offset_bottom = 155
+flat = true
+theme_override_font_sizes/font_size = 27
+text = "▶  Oyna"
+
+[node name="ShopFace" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.86
+anchor_bottom = 0.86
+offset_left = -162
+offset_top = -30
+offset_right = -4
+offset_bottom = 30
+mouse_filter = 2
+texture = ExtResource("violet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shop" type="Button" parent="Home"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.86
+anchor_bottom = 0.86
+offset_left = -162
+offset_top = -30
+offset_right = -4
+offset_bottom = 30
+flat = true
+theme_override_font_sizes/font_size = 17
+text = "      Mağaza"
+
+[node name="ShopIcon" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.86
+anchor_bottom = 0.86
+offset_left = -150
+offset_top = -15
+offset_right = -123
+offset_bottom = 12
+mouse_filter = 2
+texture = ExtResource("shop")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SkillsFace" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.86
+anchor_bottom = 0.86
+offset_left = 4
+offset_top = -30
+offset_right = 162
+offset_bottom = 30
+mouse_filter = 2
+texture = ExtResource("violet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Skills" type="Button" parent="Home"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.86
+anchor_bottom = 0.86
+offset_left = 4
+offset_top = -30
+offset_right = 162
+offset_bottom = 30
+flat = true
+theme_override_font_sizes/font_size = 17
+text = "      Yetenekler"
+
+[node name="SkillsIcon" type="TextureRect" parent="Home"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.86
+anchor_bottom = 0.86
+offset_left = 16
+offset_top = -15
+offset_right = 43
+offset_bottom = 12
+mouse_filter = 2
+texture = ExtResource("skills")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Page" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+visible = false
+
+[node name="Title" type="Label" parent="Page"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -135
+offset_top = -177
+offset_right = 135
+offset_bottom = -132
+theme_override_font_sizes/font_size = 26
+text = "Ayarlar"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Options" type="VBoxContainer" parent="Page"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -116
+offset_top = -110
+offset_right = 116
+offset_bottom = 60
+theme_override_constants/separation = 10
+
+[node name="Sound" type="CheckButton" parent="Page/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Ses efektleri"
+
+[node name="Music" type="CheckButton" parent="Page/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Müzik"
+
+[node name="Vibration" type="CheckButton" parent="Page/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Titreşim"
+
+[node name="BackFace" type="TextureRect" parent="Page"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -79
+offset_top = 91
+offset_right = 79
+offset_bottom = 151
+mouse_filter = 2
+texture = ExtResource("violet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Back" type="Button" parent="Page"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -79
+offset_top = 91
+offset_right = 79
+offset_bottom = 151
+flat = true
+theme_override_font_sizes/font_size = 17
+text = "Geri"
