@@ -1,5 +1,14 @@
 extends RefCounted
 
+static func valid_grid(cells: Variant) -> bool:
+	if not cells is Array or cells.is_empty() or not cells[0] is Array or cells[0].is_empty():
+		return false
+	for row in cells:
+		if not row is Array or row.size() != cells[0].size():
+			return false
+	return true
+
+
 # JSON'da -1 boş hücre, diğer sayılar palet indeksidir.
 static func decode(raw: Variant) -> Dictionary:
 	if not raw is Dictionary or raw.get("version") != 1 or not raw.get("name") is String:
@@ -9,7 +18,7 @@ static func decode(raw: Variant) -> Dictionary:
 	for tint in raw.palette:
 		if not tint is String or tint.length() != 6 or not tint.is_valid_html_color():
 			return {}
-	if not raw.get("cells") is Array or raw.cells.is_empty():
+	if not valid_grid(raw.get("cells")):
 		return {}
 	if not raw.get("columns") is Array or raw.columns.is_empty():
 		return {}
@@ -31,8 +40,6 @@ static func decode(raw: Variant) -> Dictionary:
 	doc.spawn_ms = int(doc.get("spawn_ms", 180))
 	var counts := {}
 	for row in doc.cells:
-		if not row is Array or row.size() != doc.cells.size():
-			return {}
 		for x in row.size():
 			if not _integer(row[x], -1, doc.palette.size() - 1):
 				return {}
@@ -47,7 +54,7 @@ static func decode(raw: Variant) -> Dictionary:
 		for box in column:
 			if not box is Dictionary or not _integer(box.get("color"), 0, doc.palette.size() - 1):
 				return {}
-			if not _integer(box.get("remaining"), 1, doc.cells.size() * doc.cells.size()):
+			if not _integer(box.get("remaining"), 1, doc.cells.size() * doc.cells[0].size()):
 				return {}
 			box.color = int(box.color)
 			box.remaining = int(box.remaining)
@@ -70,11 +77,11 @@ static func to_level(doc: Dictionary) -> Dictionary:
 			row.append(null if index < 0 else {"color": str(index)})
 		grid.append(row)
 	# Alttaki boş sıra, kenara kadar dolu görsellerde de giriş sağlar.
-	var width: int = grid.size()
-	var entry := Vector2i(width / 2, width)
+	var width: int = grid[0].size()
+	var entry := Vector2i(width / 2, grid.size())
 	var exits := []
 	for slot in doc.slots:
-		exits.append(Vector2i(int((slot + 0.5) * width / doc.slots), width))
+		exits.append(Vector2i(int((slot + 0.5) * width / doc.slots), grid.size()))
 	var corridor := []
 	corridor.resize(width)
 	grid.append(corridor)

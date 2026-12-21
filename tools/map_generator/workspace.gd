@@ -35,14 +35,12 @@ static func read(path: String) -> Dictionary:
 	var doc: Variant = raw.get("doc")
 	if not doc is Dictionary or not doc.get("palette") is Array or doc.palette.is_empty():
 		return {}
-	if not doc.get("cells") is Array or doc.cells.is_empty() or not doc.get("locks") is Array:
+	if not Codec.valid_grid(doc.get("cells")) or not doc.get("locks") is Array:
 		return {}
 	for color in doc.palette:
 		if not color is String or color.length() != 6 or not color.is_valid_html_color():
 			return {}
 	for row in doc.cells:
-		if not row is Array or row.size() != doc.cells.size():
-			return {}
 		for i in row.size():
 			if not Codec._integer(row[i], -1, doc.palette.size() - 1):
 				return {}

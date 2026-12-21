@@ -21,6 +21,17 @@ func test_speed_cycles_and_scales_only_this_game() -> void:
 const SessionModel = preload("res://src/core/level_session.gd")
 
 
+func test_mosaic_sources_share_the_board_material() -> void:
+	var main := MainScene.instantiate()
+	main.level_file = "res://levels/filiz.json"
+	add_child_autofree(main)
+	var sources := main.get_node("World/Sources")
+	assert_true(sources.material is ShaderMaterial)
+	assert_gt(sources.get_child_count(), 1)
+	for tile in sources.get_children():
+		assert_true(tile.use_parent_material)
+
+
 func test_main_scene_shows_the_fixed_level_start() -> void:
 	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/menu.tscn")
 	assert_eq(ProjectSettings.get_setting("display/window/handheld/orientation"), 1)
@@ -83,6 +94,29 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 		assert_true(bottom_strip.position.y > red_box.end.y)
 		board_heights.append(board.size.y)
 	assert_gt(board_heights[1], board_heights[0])
+
+
+func test_three_rows_leave_room_for_the_mosaic_and_touch_targets() -> void:
+	var main := MainScene.instantiate()
+	main.level_file = "res://levels/filiz.json"
+	add_child_autofree(main)
+	await get_tree().process_frame
+	for height in [640, 700, 800]:
+		main.size = Vector2(360, height)
+		await get_tree().process_frame
+		var regions: Dictionary = main.display_regions
+		assert_gte(regions.board.size.y, height * 0.39)
+		assert_lte(regions.board.size.y, height * 0.42)
+		assert_lte(main.get_node("HUD/Speed").get_rect().end.y, regions.board.position.y)
+		assert_lt(regions.board.end.y, regions.transition.position.y)
+		assert_lt(regions.transition.end.y, regions.slots[0].position.y)
+		assert_eq(regions.box_stacks.size(), 4)
+		for stack in regions.box_stacks:
+			assert_eq(stack.size(), 3)
+			assert_lt(regions.slots[0].end.y, stack[0].position.y)
+			assert_gte(stack[0].size.x, 48.0)
+			assert_gte(stack[0].size.y, 48.0)
+			assert_lt(stack[2].end.y, main.get_node("HUD/Boosters").position.y)
 
 
 func test_touch_selects_each_color_at_both_portrait_sizes() -> void:

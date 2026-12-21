@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Texture2D" path="res://art/wood.svg" id="2"]
+[ext_resource type="Shader" path="res://art/mosaic.gdshader" id="3_mosaic"]
+
+[sub_resource type="ShaderMaterial" id="Mosaic"]
+shader = ExtResource("3_mosaic")
 
 [sub_resource type="StyleBoxFlat" id="Cream"]
 bg_color = Color(0.965, 0.882, 0.808, 1)
@@ -17,6 +21,19 @@ corner_radius_bottom_right = 18
 shadow_color = Color(0.25,0.11,0.12,0.23)
 shadow_size = 4
 shadow_offset = Vector2(0,3)
+
+[sub_resource type="StyleBoxFlat" id="TrayInset"]
+bg_color = Color(0.949, 0.878, 0.835, 1)
+border_color = Color(0.76, 0.624, 0.557, 1)
+border_width_left = 5
+border_width_right = 3
+border_width_top = 7
+border_width_bottom = 2
+border_blend = true
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
 
 [sub_resource type="StyleBoxFlat" id="Blue"]
 bg_color = Color(0.106, 0.749, 0.933, 1)
@@ -104,11 +121,27 @@ offset_left = 12.0
 offset_top = 58.0
 offset_right = 348.0
 offset_bottom = 310.0
+mouse_filter = 2
 theme_override_styles/panel = SubResource("Cream")
+
+[node name="Inset" type="Panel" parent="World/Tray"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("TrayInset")
 
 [node name="Cells" type="Node2D" parent="World"]
 
 [node name="Sources" type="Node2D" parent="World"]
+material = SubResource("Mosaic")
 
 [node name="Slots" type="Node2D" parent="World"]
 

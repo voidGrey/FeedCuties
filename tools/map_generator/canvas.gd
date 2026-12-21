@@ -29,9 +29,17 @@ func fit() -> void:
 	queue_redraw()
 
 
+func _dimensions() -> Vector2i:
+	return Vector2i(doc.cells[0].size(), doc.cells.size())
+
+
 func _rect() -> Rect2:
-	var side := maxf(1, minf(size.x, size.y) - 12) * zoom
-	return Rect2((size - Vector2.ONE * side) / 2 + pan, Vector2.ONE * side)
+	if doc.is_empty():
+		return Rect2()
+	var dimensions := Vector2(_dimensions())
+	var fit_size := (size - Vector2(12, 12)).max(Vector2.ONE) / dimensions
+	var extent := dimensions * minf(fit_size.x, fit_size.y) * zoom
+	return Rect2((size - extent) / 2 + pan, extent)
 
 
 func _clamp_pan() -> void:
@@ -56,10 +64,10 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, size / 2 + Vector2(-130, 0),
 			"Görseli buraya sürükleyin", HORIZONTAL_ALIGNMENT_CENTER, 260, 18, Color("b5c9df"))
 		return
-	var n: int = doc.cells.size()
-	var unit := area.size.x / n
+	var dimensions := _dimensions()
+	var unit := area.size.x / dimensions.x
 	var first := Vector2i((-area.position / unit).floor()).max(Vector2i.ZERO)
-	var end := Vector2i(((size - area.position) / unit).ceil()).min(Vector2i(n, n))
+	var end := Vector2i(((size - area.position) / unit).ceil()).min(dimensions)
 	var gap := 1.0 if unit >= 7 else 0.0
 	var colors := []
 	for hex in doc.palette:
@@ -101,7 +109,8 @@ func _gui_input(event: InputEvent) -> void:
 	if not area.has_point(event.position):
 		drawing = false
 		return
-	var p := Vector2i((event.position - area.position) * doc.cells.size() / area.size.x)
+	var dimensions := _dimensions()
+	var p := Vector2i((event.position - area.position) / area.size * Vector2(dimensions)).min(dimensions - Vector2i.ONE)
 	var target := -1 if event.button_mask & MOUSE_BUTTON_MASK_RIGHT or tool == Tool.ERASE else brush
 	if event is InputEventMouseButton:
 		if tool == Tool.PICK and event.button_index == MOUSE_BUTTON_LEFT:
@@ -140,7 +149,7 @@ func _recolor(start: Vector2i, target: int, everywhere: bool) -> void:
 					row[x] = target
 		return
 	var pending := [start]
-	var bounds := Rect2i(0, 0, doc.cells.size(), doc.cells.size())
+	var bounds := Rect2i(Vector2i.ZERO, _dimensions())
 	doc.cells[start.y][start.x] = target
 	while not pending.is_empty():
 		var cell: Vector2i = pending.pop_back()

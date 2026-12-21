@@ -1,5 +1,10 @@
 # Teknik kararlar
 
+## Dikdörtgen mozaik ve kaynak yüzeyi
+
+JSON ve FCMAP boyutlarını satır sayısı ve ortak satır genişliği belirler. Böylece eski kare kayıtlar geçerli kalır ve yeni görseller gereksiz boş satır ya da sütun taşımaz.
+Oyun sahnesindeki ortak materyal ışığı hücre üzerinde hesaplar. Palet ve kutu eşleşmeleri görünümden bağımsız kalır.
+
 ## 001 — Headless testler için GUT
 
 Godot 4.7.2 ile [GUT v9.6.1](https://github.com/bitwes/Gut/tree/v9.6.1/addons/gut) kullanıyoruz. Resmî addons/gut dizini lisansıyla projede tutulur. CLI çalışması için GUT editör eklentisini etkinleştirmek veya MCP sunucusu başlatmak gerekmez.

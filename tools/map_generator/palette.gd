@@ -12,6 +12,29 @@ static func _lab(hex: String) -> Vector3:
 	return Vector3(116 * xyz.y - 16, 500 * (xyz.x - xyz.y), 200 * (xyz.y - xyz.z))
 
 
+static func suggest_tone(image: Image) -> int:
+	# Büyük kaynaklarda bile arayüzü bekletmeden yaklaşık 64 × 64 örnek al.
+	var total := 0.0
+	var count := 0
+	var dark := 1.0
+	var light := 0.0
+	for y in range(0, image.get_height(), ceili(image.get_height() / 64.0)):
+		for x in range(0, image.get_width(), ceili(image.get_width() / 64.0)):
+			var c := image.get_pixel(x, y)
+			if c.a < 0.5:
+				continue
+			total += c.s
+			count += 1
+			var luma := c.get_luminance()
+			dark = minf(dark, luma)
+			light = maxf(light, luma)
+	var mean := total / maxi(1, count)
+	var span := light - dark
+	if mean < 0.035 or (mean < 0.22 and span > 0.8):
+		return 3 # Nötr
+	return 2 if mean < 0.32 or span < 0.45 else 1
+
+
 static func panda(doc: Dictionary) -> void:
 	# Nötr kenar piksellerini pembe yanaklardan ayrı değerlendir.
 	for i in doc.palette.size():
@@ -37,12 +60,19 @@ static func restore_locks(doc: Dictionary, old: Dictionary, limit: int) -> void:
 		indices[index] = target
 	var count := {}
 	var keep := indices.values()
-	var side: int = doc.cells.size()
-	var scale := float(old.cells.size()) / side
-	for y in side:
-		var row: Array = old.cells[int((y + 0.5) * scale)]
-		for x in side:
-			var locked: int = row[int((x + 0.5) * scale)]
+	var previous := Vector2i(old.cells[0].size(), old.cells.size())
+	var current := Vector2i(doc.cells[0].size(), doc.cells.size())
+	var offset := Vector2i.ZERO
+	# Eski kare kayıtlarda kısa kenar ortalanmıştı. Boş şeritleri renklerle birlikte ölçekleme.
+	if previous.x == previous.y and current.x != current.y:
+		var content := (Vector2(current) * previous.x / maxi(current.x, current.y)).round().max(Vector2.ONE)
+		offset = (previous - Vector2i(content)) / 2
+		previous = Vector2i(content)
+	var scale := Vector2(previous) / Vector2(current)
+	for y in doc.cells.size():
+		var row: Array = old.cells[offset.y + int((y + 0.5) * scale.y)]
+		for x in doc.cells[y].size():
+			var locked: int = row[offset.x + int((x + 0.5) * scale.x)]
 			if indices.has(locked):
 				doc.cells[y][x] = indices[locked]
 			var i: int = doc.cells[y][x]

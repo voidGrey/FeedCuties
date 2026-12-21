@@ -7,6 +7,18 @@ const Codec := preload("res://src/core/level_json.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
 const Game := preload("res://scenes/main.tscn")
 const Palette := preload("res://tools/map_generator/palette.gd")
+const TONE_KEYS := ["saturation", "contrast", "brightness", "warmth", "shadows", "highlights"]
+const TONES := [
+	["Canlı çizim", Generator.Sampling.DOMINANT, {"saturation": 105, "contrast": 105}],
+	["Pastel", Generator.Sampling.LANCZOS, {"saturation": 125, "contrast": 110}],
+	["Nötr", Generator.Sampling.LANCZOS, {}],
+	["Belirgin kontur", Generator.Sampling.OUTLINE, {"contrast": 108, "shadows": -12}],
+	["Yumuşak boya", Generator.Sampling.BOX, {"saturation": 118, "shadows": 18}],
+	["Piksel çizim", Generator.Sampling.POINT, {"contrast": 110, "saturation": 112}],
+	["Sıcak ışık", Generator.Sampling.DOMINANT, {"warmth": 32, "brightness": 6, "highlights": 10}],
+	["Buz mavisi", Generator.Sampling.OUTLINE, {"warmth": -36, "shadows": 12}],
+	["Mat baskı", Generator.Sampling.TRILINEAR, {"saturation": 90, "contrast": 115, "highlights": -18}],
+]
 const COLORS := {
 	"Dengeli": [10, 15], "Az renk": [6, 23], "İnce tonlar": [20, 6],
 	"Panda · 4 renk": [4, 6],
@@ -25,9 +37,15 @@ const PRESETS := {
 }
 const DIFFICULTY := ["slots", "columns", "visible", "units", "cover", "minimum", "shuffle", "lookahead"]
 const FIELDS := {
-	"side": ["Izgara kenarı", 48, "Görselin yatay ve dikey hücre sayısı. İki katı, dört kat hücre üretir."],
+	"side": ["Uzun kenar", 40, "Kenar boşluğu dahil hücre sayısı. Kısa kenar görselin oranına göre hesaplanır."],
 	"colors": ["En fazla renk", 10, "Görselden çıkarılacak farklı kaynak rengi sayısının üst sınırı."],
 	"merge": ["Ton birleştirme %", 15, "Artırınca birbirine yakın tonlar tek renge dönüşür. 0 en ince farkları korur."],
+	"saturation": ["Doygunluk %", 100, "0 gri tonlar, 100 özgün renkler. Artırınca renkler canlanır."],
+	"contrast": ["Kontrast %", 100, "100 özgün kontrast. Artırınca koyu çizgiler ve açık alanlar belirginleşir."],
+	"brightness": ["Parlaklık", 0, "Tüm renkleri açar veya koyulaştırır."],
+	"warmth": ["Sıcaklık", 0, "Pozitif değerler kırmızıyı, negatif değerler maviyi güçlendirir."],
+	"shadows": ["Gölgeler", 0, "Koyu tonları açar veya derinleştirir."],
+	"highlights": ["Açık tonlar", 0, "Aydınlık bölgeleri açar veya kısar."],
 	"tolerance": ["Zemin toleransı", 58, "Zemin renginden izin verilen kanal farkı (0–255). Gölge kalıyorsa artırın."],
 	"border": ["Kenar benzerliği %", 55, "Kenarın en az bu kadarı aynı renkteyse arka plan temizlenir. Düşük değer daha agresiftir."],
 	"alpha": ["Opaklık eşiği %", 45, "Bu değerin altında kalan yarı saydam pikseller boş hücre olur."],
@@ -61,6 +79,7 @@ var previous := {}
 var previous_priority := 0
 var undo_button: Button
 var color_mode := OptionButton.new()
+var sampling := OptionButton.new()
 var background_mode := OptionButton.new()
 var boxes := TextEdit.new()
 var solutions := TextEdit.new()
@@ -135,6 +154,19 @@ func _ready() -> void:
 	for key in FIELDS:
 		if key == "side":
 			_choices(left, color_mode, COLORS, _choose_colors)
+			var tone_row := _row(left)
+			_button(tone_row, "Otomatik öner", _apply_tone.bind(0))
+			var tones := MenuButton.new()
+			tones.text = "Ön ayarlar ▾"
+			for i in TONES.size():
+				tones.get_popup().add_item(TONES[i][0], i + 1)
+			tones.get_popup().id_pressed.connect(_apply_tone)
+			tone_row.add_child(tones)
+			sampling.tooltip_text = "Lanczos ve trilinear yumuşatır. Point bir piksel seçer. Kutu ortalaması alanı, baskın renk en sık tonu, kontur ise koyu çizgileri öne çıkarır."
+			for method in ["Lanczos", "Point", "Baskın renk", "Kutu ortalaması", "Trilinear", "Kontur"]:
+				sampling.add_item("Örnekleme · " + method)
+			sampling.item_selected.connect(func(_index): _invalidate())
+			left.add_child(sampling)
 		if key == "tolerance":
 			left = _fold(groups, "Arka plan", true)
 			_choices(left, background_mode, BACKGROUNDS, _choose_background)
@@ -162,6 +194,10 @@ func _ready() -> void:
 		spin.min_value = 0 if key in ["padding", "cover", "shuffle", "blocked_bias", "priority_color", "merge", "seed", "tolerance", "border", "alpha"] else 1
 		spin.allow_greater = key not in ["cover", "shuffle", "blocked_bias", "merge", "tolerance", "border", "alpha"]
 		spin.max_value = 255 if key == "tolerance" else 100
+		if key in TONE_KEYS:
+			spin.min_value = FIELDS[key][1] - 100
+			spin.max_value = FIELDS[key][1] + 100
+			spin.allow_greater = false
 		spin.custom_minimum_size.x = 92
 		spin.tooltip_text = label.tooltip_text
 		spin.get_line_edit().tooltip_text = label.tooltip_text
@@ -363,6 +399,22 @@ func _choices(parent: Control, menu: OptionButton, values: Dictionary, callback:
 	parent.add_child(menu)
 
 
+func _apply_tone(index: int) -> void:
+	if busy:
+		return
+	if index == 0:
+		if not source:
+			status.text = "Öneri için görsel veya kaynak içeren çalışma dosyası açın."
+			return
+		index = Palette.suggest_tone(source)
+	var tone: Array = TONES[index - 1]
+	sampling.select(tone[1])
+	for key in TONE_KEYS:
+		fields[key].value = tone[2].get(key, FIELDS[key][1])
+	_invalidate()
+	status.text = "%s seçildi. Mozaiği yenilemek için görsel ayarlarını uygulayın." % tone[0]
+
+
 func _choose_colors(index: int) -> void:
 	var values: Array = COLORS[COLORS.keys()[index]]
 	fields.colors.value = values[0]
@@ -475,6 +527,17 @@ func _read_work(path: String) -> void:
 		status.text = "Çalışma dosyası okunamadı."
 		return
 	data.settings.merge({"shuffle": 0, "lookahead": 8, "blocked_bias": 80, "priority_color": 0})
+	for options in [data.settings, data.applied]:
+		options.merge({"sampling": Generator.Sampling.LANCZOS})
+		for key in TONE_KEYS:
+			if not options.has(key):
+				options[key] = FIELDS[key][1]
+			if not Codec._integer(options[key], int(fields[key].min_value), int(fields[key].max_value)):
+				status.text = "Geçersiz ayar  ·  " + key
+				return
+		if not Codec._integer(options.sampling, 0, sampling.item_count - 1):
+			status.text = "Geçersiz örnekleme yöntemi."
+			return
 	for key in FIELDS:
 		if not Codec._integer(data.settings.get(key), int(fields[key].min_value), 2147483647):
 			status.text = "Geçersiz ayar  ·  " + key
@@ -486,6 +549,7 @@ func _read_work(path: String) -> void:
 	color_mode.select(int(data.colors))
 	_choose_colors(color_mode.selected)
 	background_mode.select(int(data.background))
+	sampling.select(int(data.settings.sampling))
 	cutout.button_pressed = data.settings.get("cutout", true) == true
 	trim.button_pressed = data.settings.get("trim", true) == true
 	parallel_replay.button_pressed = data.get("parallel_replay", false) == true
@@ -549,13 +613,18 @@ func _open(path: String) -> void:
 		fields.lookahead.value = 8
 		fields.blocked_bias.value = 80
 		fields.priority_color.value = 0
+		sampling.select(Generator.Sampling.LANCZOS)
+		for key in TONE_KEYS:
+			fields[key].value = FIELDS[key][1]
 		if doc.get("settings") is Dictionary:
+			if Codec._integer(doc.settings.get("sampling"), 0, sampling.item_count - 1):
+				sampling.select(int(doc.settings.sampling))
 			cutout.button_pressed = doc.settings.get("cutout", true) == true
 			trim.button_pressed = doc.settings.get("trim", true) == true
 			for key in FIELDS:
 				if doc.settings.get(key) is float:
 					fields[key].value = doc.settings[key]
-		fields.side.value = doc.cells.size()
+		fields.side.value = maxi(doc.cells.size(), doc.cells[0].size())
 		fields.slots.value = doc.slots
 		fields.parallel.value = doc.parallel
 		fields.spawn_ms.value = doc.spawn_ms
@@ -578,7 +647,8 @@ func _open(path: String) -> void:
 
 func _image_options() -> Dictionary:
 	var options := {"panda": color_mode.selected == 3, "trim": trim.button_pressed, "cutout": cutout.button_pressed}
-	for key in ["side", "colors", "merge", "border", "tolerance", "padding", "alpha"]:
+	options.sampling = sampling.selected
+	for key in ["side", "colors", "merge", "border", "tolerance", "padding", "alpha"] + TONE_KEYS:
 		options[key] = int(fields[key].value)
 	return options
 
@@ -763,7 +833,7 @@ func _summary() -> void:
 	for row in board.doc.cells:
 		count += row.size() - row.count(-1)
 	summary.text = "Mozaik    ·    %d × %d    ·    %d kaynak    ·    %d renk" % [
-		board.doc.cells.size(), board.doc.cells.size(), count, board.doc.palette.size()]
+		board.doc.cells[0].size(), board.doc.cells.size(), count, board.doc.palette.size()]
 
 
 func _invalidate() -> void:
