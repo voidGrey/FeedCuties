@@ -4,7 +4,7 @@
 |---|---|
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
 | [project.godot](project.godot) | Godot 4.7, dikey ekran, başlangıç sahnesi ve MCPRuntimeProbe |
-| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. World altında hücre, kaynak, kutu ve taşıyıcı düğümlerini yönetir. Seçimleri ve varışları LevelSession’a iletir. HUD sonuç penceresini gösterir |
+| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. [Arı](src/bee.gd) kanatlarını gidilen mesafeye göre çırpar. World altında hücre, kaynak, kutu ve taşıyıcı düğümlerini yönetir. Seçimleri ve varışları LevelSession’a iletir. HUD sonuç penceresini gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
 | [AGENTS.md](AGENTS.md) | Mühendislik ilkeleri, tamamlanma ölçütleri, ortak Git ve test kuralları |

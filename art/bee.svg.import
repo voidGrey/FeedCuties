@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bck06s746ypcd"
-path="res://.godot/imported/sprout.svg-f2ba0ccdddd1e36ba1380f6ab55cec9b.ctex"
+uid="uid://yhekuvlwlwxr"
+path="res://.godot/imported/bee.svg-37f842cc1ae720d90d0eaab05cee18c1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/sprout.svg"
-dest_files=["res://.godot/imported/sprout.svg-f2ba0ccdddd1e36ba1380f6ab55cec9b.ctex"]
+source_file="res://art/bee.svg"
+dest_files=["res://.godot/imported/bee.svg-37f842cc1ae720d90d0eaab05cee18c1.ctex"]
 
 [params]
 

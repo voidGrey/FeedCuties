@@ -12,7 +12,7 @@ var starting_level: Dictionary = LevelDataModel.PLAYABLE_EXAMPLE
 @export_file("*.json") var level_file := ""
 var display_regions: Dictionary = {}
 const CUBE := preload("res://art/cube.png")
-const Sprout := preload("res://src/sprout.gd")
+const Bee := preload("res://src/bee.gd")
 const FLIGHT_SECONDS := 0.32
 var _flights := {}
 const PIT := preload("res://art/pit.svg")
@@ -465,9 +465,9 @@ func _sync_carriers() -> void:
 		if not motion.departed:
 			continue
 		var key := "Carrier_%d" % id
-		var unit := $World/Carriers.get_node_or_null(key) as Sprout
+		var unit := $World/Carriers.get_node_or_null(key) as Bee
 		if not unit:
-			unit = Sprout.new()
+			unit = Bee.new()
 			unit.name = key
 			unit.set_meta("carrier_id", id)
 			$World/Carriers.add_child(unit)
@@ -475,10 +475,10 @@ func _sync_carriers() -> void:
 		var color := _presentation_color(motion.color)
 		unit.set_meta("stage", motion.stage)
 		if motion.loaded and not unit.has_node("Cargo"):
-			var cargo := _sprite(unit, "Cargo", CUBE, Rect2(-22, -2, 16, 16), color)
+			var cargo := _sprite(unit, "Cargo", CUBE, Rect2(-22, -3, 14, 14), color)
 			cargo.show_behind_parent = true
 			cargo.rotation = -0.18
-		unit.pose(motion.target - motion.position, motion.distance, color, motion.loaded)
+		unit.pose(motion.target - motion.position, motion.distance, color)
 
 
 func _pose_flight(slot: int) -> void:

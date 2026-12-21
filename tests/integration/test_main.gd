@@ -179,6 +179,8 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 	assert_null(main.session.boxes.slots[0])
 	main._advance_carriers(0.1)
 	assert_ne(red_motion["position"], red_start)
+	var bee = main.get_node("World/Carriers").get_child(0)
+	assert_false(bee.has_node("Cargo"))
 	assert_true(red_motion["position"].distance_to(red_motion["target"]) > 0.0)
 	assert_eq(main.session.grid[0][2]["color"], "red")
 	for _step in range(20):
@@ -187,6 +189,8 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 		main._advance_carriers(0.05)
 	assert_null(main.session.grid[0][2])
 	assert_true(main.session.carriers[0]["loaded"])
+	assert_true(bee.has_node("Cargo"))
+	assert_lt(bee.get_node("Cargo").position.x, 0.0)
 	assert_eq(main.session.outcome, LevelOutcome.Result.CONTINUE)
 	main._advance_carriers(5.0)
 	assert_true(main.session.carriers.is_empty())
