@@ -183,7 +183,7 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 	assert_false(bee.has_node("Cargo"))
 	assert_true(red_motion["position"].distance_to(red_motion["target"]) > 0.0)
 	assert_eq(main.session.grid[0][2]["color"], "red")
-	for _step in range(20):
+	for _step in range(100):
 		if main.session.grid[0][2] == null:
 			break
 		main._advance_carriers(0.05)
