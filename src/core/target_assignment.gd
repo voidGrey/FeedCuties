@@ -12,21 +12,31 @@ static func assign_targets(
 	exits: Array,
 	slot_order: Array[int],
 	carriers: Array,
-	shared_limit: int
+	shared_limit: int,
+	per_slot := 0,
+	frontiers: Dictionary = {}
 ) -> Array[Dictionary]:
 	var assignments: Array[Dictionary] = []
 	var reserved_sources := {}
 	var carriers_by_slot := {}
+	var outgoing := {}
+	# Yükle dönen taşıyıcılar yeni kaynak atamalarını engellemez.
+	var available_capacity := shared_limit
 	for carrier in carriers:
 		if not carrier is Dictionary:
 			continue
 		var slot_index := int(carrier.get("slot", -1))
-		carriers_by_slot[slot_index] = int(carriers_by_slot.get(slot_index, 0)) + 1
+		if not carrier.has("color"):
+			carriers_by_slot[slot_index] = int(carriers_by_slot.get(slot_index, 0)) + 1
+		if carrier.get("loaded", false):
+			continue
+		if per_slot == 0 or not carrier.get("released", false):
+			available_capacity -= 1
+			outgoing[slot_index] = outgoing.get(slot_index, 0) + 1
 		if carrier.has("source"):
 			reserved_sources[carrier["source"]] = true
 
-	var available_capacity := maxi(shared_limit - carriers.size(), 0)
-	if available_capacity == 0:
+	if available_capacity <= 0:
 		return assignments
 
 	for slot_index in slot_order:
@@ -40,9 +50,18 @@ static func assign_targets(
 		var remaining := int(box.get("remaining", 0))
 		var box_capacity := remaining - int(carriers_by_slot.get(slot_index, 0))
 		var assignment_count := mini(box_capacity, available_capacity)
+		if per_slot > 0:
+			assignment_count = mini(assignment_count, per_slot - int(outgoing.get(slot_index, 0)))
 		if assignment_count <= 0:
 			continue
-		var candidates := GridPaths.reachable_sources(grid, exits[slot_index], box.get("color"), pit)
+		var entry: Vector2i = exits[slot_index]
+		var candidates: Array
+		if per_slot > 0:
+			if not frontiers.has(entry):
+				frontiers[entry] = GridPaths.Frontier.new(grid, entry)
+			candidates = frontiers[entry].candidates(box.color)
+		else:
+			candidates = GridPaths.reachable_sources(grid, entry, box.get("color"), pit)
 		for candidate in candidates:
 			if assignment_count <= 0:
 				break

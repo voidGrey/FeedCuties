@@ -1,0 +1,158 @@
+extends Control
+
+signal painted
+signal zoom_changed(percent: int)
+signal picked(index: int)
+
+enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK }
+var tool := Tool.BRUSH
+var doc := {}
+var brush := 0
+var zoom := 1.0
+var pan := Vector2.ZERO
+var history := []
+var last := Vector2i(-1, -1)
+var panning := false
+var drawing := false
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_default_cursor_shape = CURSOR_CROSS
+	resized.connect(_clamp_pan)
+
+
+func fit() -> void:
+	zoom = 1.0
+	pan = Vector2.ZERO
+	zoom_changed.emit(100)
+	queue_redraw()
+
+
+func _rect() -> Rect2:
+	var side := maxf(1, minf(size.x, size.y) - 12) * zoom
+	return Rect2((size - Vector2.ONE * side) / 2 + pan, Vector2.ONE * side)
+
+
+func _clamp_pan() -> void:
+	var extent := ((_rect().size - size) / 2).max(Vector2.ZERO)
+	pan = pan.clamp(-extent, extent)
+	queue_redraw()
+
+
+func magnify(factor: float, focus: Vector2) -> void:
+	var old := zoom
+	zoom = clampf(zoom * factor, 1, 64)
+	var delta := focus - size / 2
+	pan = delta - (delta - pan) * zoom / old
+	_clamp_pan()
+	zoom_changed.emit(roundi(100 * zoom))
+
+
+func _draw() -> void:
+	var area := _rect()
+	draw_rect(Rect2(Vector2.ZERO, size), Color("101721"))
+	if doc.is_empty():
+		draw_string(ThemeDB.fallback_font, size / 2 + Vector2(-130, 0),
+			"Görseli buraya sürükleyin", HORIZONTAL_ALIGNMENT_CENTER, 260, 18, Color("b5c9df"))
+		return
+	var n: int = doc.cells.size()
+	var unit := area.size.x / n
+	var first := Vector2i((-area.position / unit).floor()).max(Vector2i.ZERO)
+	var end := Vector2i(((size - area.position) / unit).ceil()).min(Vector2i(n, n))
+	var gap := 1.0 if unit >= 7 else 0.0
+	var colors := []
+	for hex in doc.palette:
+		colors.append(Color(hex))
+	for y in range(first.y, end.y):
+		for x in range(first.x, end.x):
+			var index: int = doc.cells[y][x]
+			var tint: Color = colors[index] if index >= 0 else Color("26334a")
+			draw_rect(Rect2(area.position + Vector2(x, y) * unit, Vector2.ONE * (unit - gap)), tint)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if doc.is_empty() or not event is InputEventMouse:
+		return
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_MIDDLE:
+			panning = event.pressed
+			mouse_default_cursor_shape = CURSOR_DRAG if panning else CURSOR_CROSS
+			drawing = false
+			accept_event()
+			return
+		if event.ctrl_pressed and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			magnify(1.25 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8, event.position)
+			accept_event()
+			return
+		if not event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+			return
+		drawing = false
+		if not event.pressed or panning:
+			return
+	elif event is InputEventMouseMotion:
+		if panning:
+			pan += event.relative
+			_clamp_pan()
+			return
+		if not drawing or not event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
+			return
+	var area := _rect()
+	if not area.has_point(event.position):
+		drawing = false
+		return
+	var p := Vector2i((event.position - area.position) * doc.cells.size() / area.size.x)
+	var target := -1 if event.button_mask & MOUSE_BUTTON_MASK_RIGHT or tool == Tool.ERASE else brush
+	if event is InputEventMouseButton:
+		if tool == Tool.PICK and event.button_index == MOUSE_BUTTON_LEFT:
+			var index: int = doc.cells[p.y][p.x]
+			if index >= 0:
+				brush = index
+				picked.emit(index)
+			return
+		last = p
+		drawing = tool in [Tool.BRUSH, Tool.ERASE] or event.button_index == MOUSE_BUTTON_RIGHT
+		if not drawing and doc.cells[p.y][p.x] == target:
+			return
+		history.append(doc.cells.duplicate(true))
+		if history.size() > 20:
+			history.pop_front()
+	if drawing:
+		var steps := maxi(1, maxi(absi(last.x - p.x), absi(last.y - p.y)))
+		for i in steps + 1:
+			var cell := Vector2i(Vector2(last).lerp(Vector2(p), float(i) / steps).round())
+			doc.cells[cell.y][cell.x] = target
+		last = p
+	else:
+		_recolor(p, target, tool == Tool.REPLACE)
+	painted.emit()
+	queue_redraw()
+
+
+func _recolor(start: Vector2i, target: int, everywhere: bool) -> void:
+	var from: int = doc.cells[start.y][start.x]
+	if from == target:
+		return
+	if everywhere:
+		for row in doc.cells:
+			for x in row.size():
+				if row[x] == from:
+					row[x] = target
+		return
+	var pending := [start]
+	var bounds := Rect2i(0, 0, doc.cells.size(), doc.cells.size())
+	doc.cells[start.y][start.x] = target
+	while not pending.is_empty():
+		var cell: Vector2i = pending.pop_back()
+		for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var pos: Vector2i = cell + direction
+			if bounds.has_point(pos) and doc.cells[pos.y][pos.x] == from:
+				doc.cells[pos.y][pos.x] = target
+				pending.append(pos)
+
+
+func undo() -> void:
+	if not history.is_empty():
+		doc.cells = history.pop_back()
+		painted.emit()
+		queue_redraw()

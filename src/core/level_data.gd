@@ -29,7 +29,9 @@ const PLAYABLE_EXAMPLE := {
 }
 
 static func create_session(level: Dictionary) -> LevelSession:
-	return preload("res://src/core/level_session.gd").new(
+	var session := preload("res://src/core/level_session.gd").new(
 		level["grid"].duplicate(true), level["pit"], level["columns"].duplicate(true),
 		level["slot_count"], level["exits"].duplicate(), level["carrier_limit"]
 	)
+	session.per_slot = level.get("per_slot", 0)
+	return session

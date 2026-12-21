@@ -4,7 +4,7 @@
 |---|---|
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
 | [project.godot](project.godot) | Godot 4.7, dikey ekran, başlangıç sahnesi ve MCPRuntimeProbe |
-| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. Tahtayı, slotları ve kutuları çizer, seçimleri ve taşıyıcı varışlarını LevelSession’a iletir, sonucu gösterir |
+| [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. World altında hücre, kaynak, kutu ve taşıyıcı düğümlerini yönetir. Seçimleri ve varışları LevelSession’a iletir. HUD sonuç penceresini gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
 | [AGENTS.md](AGENTS.md) | Mühendislik ilkeleri, tamamlanma ölçütleri, ortak Git ve test kuralları |
@@ -19,16 +19,28 @@
 | [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
 | [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile kaynakları sıralar, route_to_source_neighbor ve route ile dört yönlü gidiş ve teslimat rotalarını üretir |
 | [tests/unit/test_grid_paths.gd](tests/unit/test_grid_paths.gd) | Dört yönlü yürüyüş, teslimat, renk, eşit mesafe ve girdi bütünlüğü |
-| [src/core/box_slots.gd](src/core/box_slots.gd) | BoxSlots.select_column sütunun tepesini ilk boş slota taşır. deliver son teslimatta slotu boşaltır. |
+| [src/core/box_slots.gd](src/core/box_slots.gd) | BoxSlots.select_column sütunun tepesini ilk boş slota taşır. Son birim çıktığında slot boşalır. |
 | [tests/unit/test_box_slots.gd](tests/unit/test_box_slots.gd) | Sütun sırası, geçersiz seçim, dolu slotlar, aynı renkli kutular, teslimat ve slotun yeniden kullanımı |
-| [src/core/target_assignment.gd](src/core/target_assignment.gd) | TargetAssignment.assign_targets ile giriş sırasına göre rezervasyonları ve ortak sınırı gözeterek hedef seçer |
+| [src/core/target_assignment.gd](src/core/target_assignment.gd) | TargetAssignment.assign_targets kaynak rezervasyonlarını ve JSON bölümlerinde her kutunun bağımsız çıkış kapasitesini gözetir. |
 | [tests/unit/test_target_assignment.gd](tests/unit/test_target_assignment.gd) | Tek hedef için yarış, slot önceliği, erişim, yüklü taşıyıcılar ve kapasite |
-| [src/core/carriers.gd](src/core/carriers.gd) | Carriers.collect_source ile ayrılan kaynağı toplar, deliver_to_pit ile kutuya teslim edip taşıyıcıyı kaldırır |
+| [src/core/carriers.gd](src/core/carriers.gd) | Carriers.collect_source ile ayrılan kaynağı toplar, deliver_to_pit ile taşıyıcıyı kaldırır |
 | [tests/unit/test_carriers.gd](tests/unit/test_carriers.gd) | Toplama, açılan yol, rezervasyonlar, ters teslimat sırası ve slot yeniden kullanıldığında eski bildirimler |
 | [src/core/level_data.gd](src/core/level_data.gd) | İlk lokma ve Renkli kavşak verilerini tutar, create_session ile bağımsız oturum açar |
-| [src/core/level_session.gd](src/core/level_session.gd) | LevelSession ile seçim, toplama ve teslimat sonrasında giriş sırasını koruyarak yeni hedefler atar ve bölüm sonucunu günceller |
+| [src/core/level_session.gd](src/core/level_session.gd) | LevelSession.depart çıkışta kutu sayacını azaltır. Oturum seçim, toplama ve teslimat sonrasında giriş sırasını koruyarak yeni hedefler atar ve bölüm sonucunu günceller |
 | [tests/unit/test_level_session.gd](tests/unit/test_level_session.gd) | Açılan yollar, ortak sınır, slot önceliği, taşıyıcı kimlikleri, geçersiz işlemler ve bölüm sonucu |
 | [tests/integration/test_fixed_level.gd](tests/integration/test_fixed_level.gd) | İki bölümün çözüm ve kilitlenme sıralarını, renk dengesini ve oturum bağımsızlığını sınar |
 | [tests/unit/test_project.gd](tests/unit/test_project.gd) | Proje adı ve içe aktarılan ikon kontrolü |
 | [addons/gut/](addons/gut/) | GUT test bağımlılığı |
 | [addons/godot_mcp/](addons/godot_mcp/) | Editör bağlantısı, yerel HTTP uç noktası http://localhost:9080/mcp |
+
+## Bölüm atölyesi
+
+| Dosya | Sorumluluk |
+| --- | --- |
+| [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
+| [generator.gd](tools/map_generator/generator.gd) | Palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama |
+| [level_json.gd](src/core/level_json.gd) | JSON doğrulama ve oyun bölümüne dönüştürme |
+| [test_map_generator.gd](tests/integration/test_map_generator.gd) | Saydamlık, renk sınırı, iki çözüm, bozuk veri ve kayıtlı bölümün oynatılması |
+| [palette.gd](tools/map_generator/palette.gd) | Korunan renklere göre hücre ve kutu indekslerini günceller. Panda paletini uygular. |
+| [canvas.gd](tools/map_generator/canvas.gd) | Mozaik üzerinde yakınlaştırma, kaydırma, boyama ve geri alma |
+| [workspace.gd](tools/map_generator/workspace.gd) | Kaynak görsel ve doğrulanmamış ayarlarla birlikte .fcmap çalışma dosyası okuma ve kaydetme |

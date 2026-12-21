@@ -10,6 +10,9 @@ var grid: Array
 var pit: Vector2i
 var exits: Array
 var shared_limit: int
+var per_slot := 0
+var _frontiers := {}
+var _remaining := 0
 var boxes: BoxSlots
 var carriers: Array[Dictionary] = []
 var slot_order: Array[int] = []
@@ -27,6 +30,10 @@ func _init(
 	carrier_limit: int = 0
 ) -> void:
 	grid = initial_grid
+	for row in grid:
+		for cell in row:
+			if cell is Dictionary and cell.has("color"):
+				_remaining += 1
 	pit = pit_cell
 	boxes = SlotModel.new(box_columns, slot_count)
 	exits = slot_exits.duplicate()
@@ -45,9 +52,38 @@ func select_column(column_index: int) -> bool:
 	return true
 
 
+## Çıkışta renk taşıyıcıya geçer. Aynı slot artık başka kutuya ait olabilir.
+func depart(carrier_id: int) -> bool:
+	for carrier in carriers:
+		if carrier.id != carrier_id:
+			continue
+		if carrier.has("color") or not carrier.has("source"):
+			return false
+		var slot: int = carrier.slot
+		var box: Variant = boxes.slots[slot]
+		if not boxes.deliver(slot):
+			return false
+		carrier.color = box.color
+		if boxes.slots[slot] == null:
+			slot_order.erase(slot)
+			for outgoing in carriers:
+				if outgoing.slot == slot:
+					outgoing.released = true
+		return true
+	return false
+
+
 func collect_source(carrier_id: Variant) -> bool:
+	var source := Vector2i(-1, -1)
+	for carrier in carriers:
+		if carrier.id == carrier_id and carrier.get("source") is Vector2i:
+			source = carrier.source
+			break
 	if not CarrierRules.collect_source(grid, carriers, boxes.slots, carrier_id):
 		return false
+	_remaining -= 1
+	for frontier in _frontiers.values():
+		frontier.opened(grid, source)
 	_reassign_targets()
 	_update_outcome()
 	return true
@@ -64,9 +100,16 @@ func deliver_to_pit(carrier_id: Variant) -> bool:
 	return true
 
 
+func available_counts() -> Dictionary:
+	var entry: Vector2i = exits[0]
+	if not _frontiers.has(entry):
+		_frontiers[entry] = GridPaths.Frontier.new(grid, entry)
+	return _frontiers[entry].counts()
+
+
 func _reassign_targets() -> void:
 	var assignments := Assignment.assign_targets(
-		grid, pit, boxes.slots, exits, slot_order, carriers, shared_limit
+		grid, pit, boxes.slots, exits, slot_order, carriers, shared_limit, per_slot, _frontiers
 	)
 	_can_assign_target = not assignments.is_empty()
 	for assignment in assignments:
@@ -79,12 +122,6 @@ func _reassign_targets() -> void:
 
 
 func _update_outcome() -> void:
-	var remaining_resources: int = 0
-	for row in grid:
-		for cell in row:
-			if cell is Dictionary and cell.has("color"):
-				remaining_resources += 1
-
 	var loads_in_transit: int = 0
 	var operations_active: bool = false
 	for carrier in carriers:
@@ -94,7 +131,7 @@ func _update_outcome() -> void:
 			operations_active = true
 
 	outcome = Outcome.determine(
-		remaining_resources,
+		_remaining,
 		loads_in_transit,
 		operations_active,
 		_can_assign_target,

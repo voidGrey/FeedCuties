@@ -1,6 +1,23 @@
 extends GutTest
 
 const MainScene = preload("res://scenes/main.tscn")
+
+
+func test_speed_cycles_and_scales_only_this_game() -> void:
+	var game := MainScene.instantiate()
+	add_child_autofree(game)
+	game.set_process(false)
+	var button: Button = game.get_node("HUD/Speed")
+	var original_scale := Engine.time_scale
+	assert_eq(button.text, "▶▶ 1×")
+	assert_true(game.play_column(0))
+	button.pressed.emit()
+	assert_eq(button.text, "▶▶ 3×")
+	game._process(0.11)
+	assert_false(game.has_node("World/Slots/Slot_0"))
+	button.pressed.emit()
+	assert_eq(button.text, "▶▶ 1×")
+	assert_eq(Engine.time_scale, original_scale)
 const SessionModel = preload("res://src/core/level_session.gd")
 
 
@@ -149,6 +166,17 @@ func test_carriers_collect_and_deliver_over_manual_time_steps() -> void:
 	var red_start: Vector2 = red_motion["position"]
 	assert_eq(red_motion["color"], "red")
 	assert_eq(red_start, main.display_regions["slots"][0].get_center())
+	var box = main.get_node("World/Slots/Slot_0")
+	var start: Vector2 = main.display_regions.boxes[0].get_center()
+	assert_eq(box.position, start)
+	main._advance_carriers(main.FLIGHT_SECONDS / 2)
+	assert_ne(box.position, start)
+	assert_ne(box.position, red_start)
+	assert_eq(red_motion.position, red_start)
+	assert_eq(box.get_node("Count").text, "1")
+	main._advance_carriers(main.FLIGHT_SECONDS / 2)
+	assert_false(main.has_node("World/Slots/Slot_0"))
+	assert_null(main.session.boxes.slots[0])
 	main._advance_carriers(0.1)
 	assert_ne(red_motion["position"], red_start)
 	assert_true(red_motion["position"].distance_to(red_motion["target"]) > 0.0)
@@ -173,7 +201,7 @@ func test_resize_during_carrier_motion_retargets_exit_and_pit() -> void:
 	_click_box(main, 0)
 	main._advance_carriers(0.0)
 	var motion: Dictionary = main._carrier_motion.values()[0]
-	main._advance_carriers(0.1)
+	main._advance_carriers(main.FLIGHT_SECONDS + 0.1)
 	var old_position: Vector2 = motion["position"]
 	main.size = Vector2(360, 800)
 	await get_tree().process_frame
@@ -218,7 +246,7 @@ func test_blue_carrier_finishes_level_after_red() -> void:
 	var blue_start: Vector2 = blue_motion["position"]
 	assert_eq(blue_motion["color"], "blue")
 	assert_eq(blue_start, main.display_regions["slots"][0].get_center())
-	main._advance_carriers(0.1)
+	main._advance_carriers(main.FLIGHT_SECONDS + 0.1)
 	assert_ne(blue_motion["position"], blue_start)
 	assert_eq(main.session.grid[0][3]["color"], "blue")
 	main._advance_carriers(5.0)
@@ -239,7 +267,7 @@ func test_blue_carrier_keeps_neighbor_target_when_resized_near_source() -> void:
 	main._advance_carriers(5.0)
 	_click_box(main, 1)
 	main._advance_carriers(0.0)
-	main._advance_carriers(1.0)
+	main._advance_carriers(main.FLIGHT_SECONDS + 1.0)
 	var blue_motion: Dictionary = main._carrier_motion.values()[0]
 	assert_eq(blue_motion["stage"], "source")
 	main.size = Vector2(360, 800)
@@ -254,7 +282,7 @@ func test_blocked_blue_selection_does_not_create_carrier_motion() -> void:
 	add_child_autofree(main)
 	await get_tree().process_frame
 	_click_box(main, 1)
-	main._advance_carriers(1.0)
+	main._advance_carriers(main.FLIGHT_SECONDS + 1.0)
 	assert_true(main.session.carriers.is_empty())
 	assert_true(main._carrier_motion.is_empty())
 	assert_eq(main.session.boxes.slots[0]["color"], "blue")
@@ -299,7 +327,7 @@ func test_outcomes_for_both_orders_and_portrait_sizes_use_fitting_text() -> void
 				assert_eq(main._outcome_message(), "Kazandın")
 			else:
 				_click_box(main, 1)
-				main._advance_carriers(1.0)
+				main._advance_carriers(main.FLIGHT_SECONDS + 1.0)
 				assert_eq(main._outcome_message(), "Kilitlendin")
 				var locked_boxes: Array = main.session.boxes.columns.duplicate(true)
 				var locked_slot = main.session.boxes.slots[0].duplicate(true)
@@ -327,7 +355,7 @@ func test_rectangular_board_draws_rows_and_carrier_turns_to_source_and_pit() -> 
 	assert_gt(lower_cell.position.y, top_cell.position.y)
 	assert_eq(top_cell.size.x, top_cell.size.y)
 	_click_box(main, 0)
-	main._advance_carriers(0.0)
+	main._advance_carriers(main.FLIGHT_SECONDS)
 	var motion: Dictionary = main._carrier_motion.values()[0]
 	assert_eq(motion["route"][-1], Vector2i(1, 1))
 	var saw_horizontal_step := false
@@ -410,6 +438,12 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 	main._reposition_carriers()
 	assert_eq(blue_motion["position"], blue_motion["segment_start"].lerp(blue_motion["target"], blue_motion["progress"]))
 	assert_eq(blue_motion["segment_start"], main.display_regions["slots"][1].get_center())
+	main._advance_carriers(main.FLIGHT_SECONDS)
+	assert_null(main.session.boxes.slots[1])
+	assert_eq(main.session.boxes.slots[0].remaining, 1)
+	_click_box(main, 0)
+	assert_eq(main.session.boxes.slots[1].remaining, 3)
+	assert_true(main.get_node("World/Carriers/Carrier_%d" % blue_id).visible)
 	var blue_delivered_first := false
 	for _step in range(100):
 		main._advance_carriers(0.1)
@@ -417,9 +451,7 @@ func test_multiple_slots_columns_and_carriers_use_session_indices() -> void:
 			blue_delivered_first = main._carrier_motion.has(red_id)
 			break
 	assert_true(blue_delivered_first)
-	assert_null(main.session.boxes.slots[1])
 	assert_eq(main.session.boxes.slots[0]["color"], "red")
-	assert_true(main.session.select_column(0))
 	assert_eq(main.session.boxes.slots[1]["color"], "blue")
 	assert_eq(main.session.boxes.slots[1]["remaining"], 3)
 
@@ -444,6 +476,26 @@ func test_delivery_decrements_only_the_matching_same_color_slot() -> void:
 	assert_eq(main.session.boxes.slots[other_slot]["remaining"], 5)
 	assert_eq(main._slot_presentation(delivered_slot)["remaining"], 1)
 	assert_eq(main._slot_presentation(other_slot)["remaining"], 5)
+
+
+func test_blue_units_leave_while_both_red_units_are_returning() -> void:
+	var main: Control = MainScene.instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	_click_box(main, 0)
+	_click_box(main, 0)
+	main._advance_carriers(main.FLIGHT_SECONDS)
+	_click_box(main, 1)
+	_click_box(main, 2)
+	for step in 80:
+		main._advance_carriers(0.05)
+		if main.session.boxes.slots == [null, null]:
+			break
+	assert_eq(main.session.boxes.slots, [null, null])
+	assert_eq(main.session.carriers.size(), 4)
+	assert_eq(main._delivered, 0)
+	main._advance_carriers(10.0)
+	assert_eq(main.session.outcome, LevelOutcome.Result.WIN)
 
 
 func _click_box(main: Control, column_index: int) -> void:

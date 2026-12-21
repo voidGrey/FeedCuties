@@ -20,7 +20,7 @@ func test_collecting_source_reassigns_after_route_opens() -> void:
 	assert_eq(session.carriers[1]["source"], Vector2i(2, 0))
 
 
-func test_full_carrier_capacity_waits_for_delivery() -> void:
+func test_capacity_is_released_on_pickup_before_delivery() -> void:
 	var grid := [[null, {"color": "red"}, null, null, {"color": "blue"}]]
 	var session = Session.new(grid, Vector2i(0, 0), [
 		[{"color": "red", "remaining": 2}],
@@ -31,7 +31,8 @@ func test_full_carrier_capacity_waits_for_delivery() -> void:
 	var carrier_id: int = session.carriers[0]["id"]
 	assert_true(session.collect_source(carrier_id))
 	assert_true(session.select_column(1))
-	assert_eq(session.carriers.size(), 1)
+	assert_eq(session.carriers.size(), 2)
+	assert_eq(session.carriers[1]["slot"], 1)
 	assert_eq(session.carriers[0]["slot"], 0)
 	assert_true(session.deliver_to_pit(carrier_id))
 	assert_eq(session.carriers.size(), 1)
