@@ -59,7 +59,7 @@ func test_different_colors_share_one_global_capacity() -> void:
 	assert_eq(result, [{"slot": 0, "source": Vector2i(1, 0)}])
 
 
-func test_loaded_carrier_uses_shared_and_own_box_capacity() -> void:
+func test_loaded_carrier_frees_shared_capacity() -> void:
 	var grid := _grid(5, 2)
 	grid[0][1] = _source("red")
 	grid[0][4] = _source("blue")
@@ -68,7 +68,7 @@ func test_loaded_carrier_uses_shared_and_own_box_capacity() -> void:
 		{"color": "blue", "remaining": 2},
 	], [Vector2i(0, 0), Vector2i(3, 0)], [0, 1],
 		[{"slot": 0, "source": Vector2i(3, 1), "loaded": true}], 2)
-	assert_eq(result, [{"slot": 0, "source": Vector2i(1, 0)}])
+	assert_eq(result, [{"slot": 0, "source": Vector2i(1, 0)}, {"slot": 1, "source": Vector2i(4, 0)}])
 
 
 func test_loaded_carrier_exhausts_its_box_but_not_other_boxes() -> void:

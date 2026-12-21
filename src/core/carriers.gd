@@ -19,7 +19,7 @@ static func collect_source(
 	var slot_index: int = slot_value
 	if slot_index < 0 or slot_index >= slots.size():
 		return false
-	var box: Variant = slots[slot_index]
+	var box: Variant = carrier if carrier.has("color") else slots[slot_index]
 	if not box is Dictionary:
 		return false
 	var source: Variant = carrier.get("source")
@@ -52,7 +52,7 @@ static func deliver_to_pit(carriers: Array, slots: BoxSlots, carrier_id: Variant
 	if not slot_value is int:
 		return false
 	var slot_index: int = slot_value
-	if not slots.deliver(slot_index):
+	if not carrier.has("color") and not slots.deliver(slot_index):
 		return false
 	carriers.remove_at(carrier_index)
 	return true

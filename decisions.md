@@ -57,3 +57,9 @@ Aynı renkteki kutuların sayaçları böylece birbirinden bağımsız kalır.
 
 LevelData her bölüm için aynı LevelSession kurucusuna ızgaranın ve kutuların bağımsız kopyalarını verir.
 Böylece bir teslimat sonraki oyunun kaynaklarını veya sayaçlarını değiştirmez.
+
+## Bölüm üretimi
+
+Atölye bağımsız bir F6 sahnesidir. Oyun yalnızca sürümlü JSON verisini okur. Böylece Android kaynak paketine üretici girmez.
+JSON bölümlerinde her kutunun bağımsız çıkış kapasitesi vardır. Böylece ilk kutu diğer kutuların askerlerini bekletemez. Hedef rezervasyonları tüm kutular için ortaktır.
+Çözüm araması seçimleri sırayla doğrular. Oynatıcı boş slotları paralel doldurduğunda kaynaklara varış sırası değişebilir.

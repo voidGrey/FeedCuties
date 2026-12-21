@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="800" viewBox="0 0 360 800">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#e8ac7d"/><stop offset=".45" stop-color="#ffdab0"/><stop offset="1" stop-color="#efb384"/></linearGradient></defs>
+<rect width="360" height="800" fill="url(#g)"/>
+<g transform="translate(-10 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.02"/>
+<path d="M0 0V800 M8 0q-6 160 0 300t0 500 M33 0q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 0q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(32 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.09"/>
+<path d="M0 0V800 M9 0q-6 160 0 300t0 500 M33 72q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 50q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(74 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.02"/>
+<path d="M0 0V800 M10 0q-6 160 0 300t0 500 M33 144q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 100q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(116 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.09"/>
+<path d="M0 0V800 M11 0q-6 160 0 300t0 500 M33 216q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 150q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(158 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.02"/>
+<path d="M0 0V800 M12 0q-6 160 0 300t0 500 M33 288q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 200q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(200 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.09"/>
+<path d="M0 0V800 M13 0q-6 160 0 300t0 500 M33 360q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 250q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(242 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.02"/>
+<path d="M0 0V800 M14 0q-6 160 0 300t0 500 M33 432q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 300q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(284 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.09"/>
+<path d="M0 0V800 M15 0q-6 160 0 300t0 500 M33 504q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 350q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+<g transform="translate(326 0)">
+<rect width="40" height="800" fill="#fff" opacity="0.02"/>
+<path d="M0 0V800 M16 0q-6 160 0 300t0 500 M33 576q-7 80 0 190" fill="none" stroke="#a45739" opacity=".13"/>
+<path d="M1 0V800 M27 400q-6 120 0 310" fill="none" stroke="white" opacity=".19"/></g>
+</svg>

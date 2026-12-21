@@ -35,8 +35,7 @@ func select_column(column_index: int) -> bool:
 	return true
 
 
-## Applies one completed delivery. Invalid amounts and slots leave state intact.
-## The slot is released exactly when the box's last character is delivered.
+## Kutudan çıkan birimleri düşer. Son birim çıktığında slot boşalır.
 func deliver(slot_index: int, character_count: int = 1) -> bool:
 	if slot_index < 0 or slot_index >= slots.size() or character_count <= 0:
 		return false

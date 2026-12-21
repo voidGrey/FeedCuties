@@ -1,12 +1,252 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
+[ext_resource type="Texture2D" path="res://art/wood.svg" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="Cream"]
+bg_color = Color(0.965, 0.882, 0.808, 1)
+border_color = Color(1.000, 0.973, 0.925, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 5
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+shadow_color = Color(0.25,0.11,0.12,0.23)
+shadow_size = 4
+shadow_offset = Vector2(0,3)
+
+[sub_resource type="StyleBoxFlat" id="Blue"]
+bg_color = Color(0.106, 0.749, 0.933, 1)
+border_color = Color(0.067, 0.475, 0.725, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 5
+corner_radius_top_left = 25
+corner_radius_top_right = 25
+corner_radius_bottom_left = 25
+corner_radius_bottom_right = 25
+shadow_color = Color(0.25,0.11,0.12,0.23)
+shadow_size = 4
+shadow_offset = Vector2(0,3)
+
+[sub_resource type="StyleBoxFlat" id="Purple"]
+bg_color = Color(0.514, 0.392, 0.808, 1)
+border_color = Color(0.318, 0.243, 0.569, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 5
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_left = 28
+corner_radius_bottom_right = 28
+shadow_color = Color(0.25,0.11,0.12,0.23)
+shadow_size = 4
+shadow_offset = Vector2(0,3)
+
+[sub_resource type="StyleBoxFlat" id="Green"]
+bg_color = Color(0.412, 0.804, 0.404, 1)
+border_color = Color(0.200, 0.533, 0.353, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 5
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_left = 28
+corner_radius_bottom_right = 28
+shadow_color = Color(0.25,0.11,0.12,0.23)
+shadow_size = 4
+shadow_offset = Vector2(0,3)
+
+[sub_resource type="StyleBoxFlat" id="Yellow"]
+bg_color = Color(1.000, 0.706, 0.243, 1)
+border_color = Color(0.847, 0.471, 0.224, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 5
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_left = 28
+corner_radius_bottom_right = 28
+shadow_color = Color(0.25,0.11,0.12,0.23)
+shadow_size = 4
+shadow_offset = Vector2(0,3)
 
 [node name="Main" type="Control"]
-layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
+
+[node name="Wood" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Tray" type="Panel" parent="World"]
+offset_left = 12.0
+offset_top = 58.0
+offset_right = 348.0
+offset_bottom = 310.0
+theme_override_styles/panel = SubResource("Cream")
+
+[node name="Cells" type="Node2D" parent="World"]
+
+[node name="Sources" type="Node2D" parent="World"]
+
+[node name="Slots" type="Node2D" parent="World"]
+
+[node name="Boxes" type="Node2D" parent="World"]
+
+[node name="Carriers" type="Node2D" parent="World"]
+
+[node name="HUD" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Speed" type="Button" parent="HUD"]
+custom_minimum_size = Vector2(68,34)
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -84.0
+offset_right = -16.0
+offset_top = 7.0
+offset_bottom = 51.0
+focus_mode = 1
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_outline_color = Color(0.337, 0.212, 0.341, 1)
+theme_override_constants/outline_size = 5
+theme_override_styles/normal = SubResource("Blue")
+theme_override_styles/hover = SubResource("Blue")
+theme_override_styles/pressed = SubResource("Blue")
+text = "▶▶ 1×"
+
+[node name="Bar" type="Panel" parent="HUD"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -20.0
+offset_right = 20.0
+offset_top = -43.0
+offset_bottom = 30.0
+theme_override_styles/panel = SubResource("Purple")
+
+[node name="Boosters" type="HBoxContainer" parent="HUD"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -105.0
+offset_right = 105.0
+offset_top = -66.0
+offset_bottom = -12.0
+theme_override_constants/separation = 24
+
+[node name="ExtraSlot" type="Button" parent="HUD/Boosters"]
+custom_minimum_size = Vector2(54,54)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_outline_color = Color(0.337, 0.212, 0.341, 1)
+theme_override_constants/outline_size = 5
+theme_override_styles/normal = SubResource("Green")
+text = "+"
+
+[node name="Shuffle" type="Button" parent="HUD/Boosters"]
+custom_minimum_size = Vector2(54,54)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_outline_color = Color(0.337, 0.212, 0.341, 1)
+theme_override_constants/outline_size = 5
+theme_override_styles/normal = SubResource("Yellow")
+text = "↻"
+
+[node name="Freeze" type="Button" parent="HUD/Boosters"]
+custom_minimum_size = Vector2(54,54)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_outline_color = Color(0.337, 0.212, 0.341, 1)
+theme_override_constants/outline_size = 5
+theme_override_styles/normal = SubResource("Blue")
+text = "❄"
+
+[node name="Result" type="ColorRect" parent="HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.13,0.07,0.17,0.62)
+
+[node name="Card" type="PanelContainer" parent="HUD/Result"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -140.0
+offset_top = -100.0
+offset_right = 140.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Cream")
+
+[node name="Content" type="VBoxContainer" parent="HUD/Result/Card"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HUD/Result/Card/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.345, 0.208, 0.290, 1)
+theme_override_font_sizes/font_size = 27
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Details" type="Label" parent="HUD/Result/Card/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.345, 0.208, 0.290, 1)
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Retry" type="Button" parent="HUD/Result/Card/Content"]
+custom_minimum_size = Vector2(164,44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/normal = SubResource("Blue")
+text = "Tekrar oyna"

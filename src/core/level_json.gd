@@ -1,0 +1,94 @@
+extends RefCounted
+
+# JSON'da -1 boş hücre, diğer sayılar palet indeksidir.
+static func decode(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or raw.get("version") != 1 or not raw.get("name") is String:
+		return {}
+	if not raw.get("palette") is Array or raw.palette.is_empty():
+		return {}
+	for tint in raw.palette:
+		if not tint is String or tint.length() != 6 or not tint.is_valid_html_color():
+			return {}
+	if not raw.get("cells") is Array or raw.cells.is_empty():
+		return {}
+	if not raw.get("columns") is Array or raw.columns.is_empty():
+		return {}
+	if not _integer(raw.get("slots"), 1, Image.MAX_WIDTH) or not _integer(raw.get("visible"), 1, 2147483647):
+		return {}
+	if not _integer(raw.get("parallel", 3), 1, 2147483647):
+		return {}
+	if not _integer(raw.get("spawn_ms", 180), 1, 2147483647):
+		return {}
+	var doc: Dictionary = raw.duplicate(true)
+	doc.locks = []
+	if raw.get("locks") is Array:
+		for index in raw.locks:
+			if _integer(index, 0, doc.palette.size() - 1) and not doc.locks.has(int(index)):
+				doc.locks.append(int(index))
+	doc.slots = int(doc.slots)
+	doc.visible = int(doc.visible)
+	doc.parallel = int(doc.get("parallel", 3))
+	doc.spawn_ms = int(doc.get("spawn_ms", 180))
+	var counts := {}
+	for row in doc.cells:
+		if not row is Array or row.size() != doc.cells.size():
+			return {}
+		for x in row.size():
+			if not _integer(row[x], -1, doc.palette.size() - 1):
+				return {}
+			row[x] = int(row[x])
+			if row[x] >= 0:
+				counts[row[x]] = counts.get(row[x], 0) + 1
+	if counts.is_empty():
+		return {}
+	for column in doc.columns:
+		if not column is Array:
+			return {}
+		for box in column:
+			if not box is Dictionary or not _integer(box.get("color"), 0, doc.palette.size() - 1):
+				return {}
+			if not _integer(box.get("remaining"), 1, doc.cells.size() * doc.cells.size()):
+				return {}
+			box.color = int(box.color)
+			box.remaining = int(box.remaining)
+			counts[box.color] = counts.get(box.color, 0) - box.remaining
+	for count in counts.values():
+		if count != 0:
+			return {}
+	return doc
+
+
+static func _integer(value: Variant, low: int, high: int) -> bool:
+	return (value is int or value is float) and value >= low and value <= high and value == int(value)
+
+
+static func to_level(doc: Dictionary) -> Dictionary:
+	var grid := []
+	for line in doc.cells:
+		var row := []
+		for index in line:
+			row.append(null if index < 0 else {"color": str(index)})
+		grid.append(row)
+	# Alttaki boş sıra, kenara kadar dolu görsellerde de giriş sağlar.
+	var width: int = grid.size()
+	var entry := Vector2i(width / 2, width)
+	var exits := []
+	for slot in doc.slots:
+		exits.append(Vector2i(int((slot + 0.5) * width / doc.slots), width))
+	var corridor := []
+	corridor.resize(width)
+	grid.append(corridor)
+	var columns: Array = doc.columns.duplicate(true)
+	for column in columns:
+		for box in column:
+			box.color = str(box.color)
+	return {"name": doc.name, "grid": grid, "pit": entry, "exits": exits,
+		"columns": columns, "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
+		"per_slot": doc.get("parallel", 3),
+		"spawn_ms": doc.get("spawn_ms", 180),
+		"visible": doc.visible, "palette": doc.palette}
+
+
+static func load_file(path: String) -> Dictionary:
+	var doc := decode(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	return {} if doc.is_empty() else to_level(doc)

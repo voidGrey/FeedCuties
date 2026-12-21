@@ -1,6 +1,58 @@
 class_name GridPaths
 extends RefCounted
 
+# JSON bölümlerinde tüm çıkışlar ve çukur aynı açık koridordadır.
+# Kaynak alındığında yollar yalnızca kısalabilir. Her kullanılan giriş için
+# yeni hücreden başlayarak yalnızca mesafesi değişen alanı tara.
+class Frontier:
+	var distances := {}
+	var sources := {}
+
+	func _init(grid: Array, entry: Vector2i) -> void:
+		distances[entry] = 0
+		_expand(grid, entry)
+
+	func opened(grid: Array, cell: Vector2i) -> void:
+		for color in sources:
+			sources[color].erase(cell)
+		if distances.has(cell):
+			_expand(grid, cell)
+
+	func _expand(grid: Array, start: Vector2i) -> void:
+		var queue: Array[Vector2i] = [start]
+		var head := 0
+		while head < queue.size():
+			var pos := queue[head]
+			head += 1
+			var distance: int = distances[pos] + 1
+			for next in GridPaths._neighbors(pos):
+				if not GridPaths._inside(grid, next) or distances.get(next, 2147483647) <= distance:
+					continue
+				var cell: Variant = grid[next.y][next.x]
+				if cell == null:
+					distances[next] = distance
+					queue.append(next)
+				elif cell is Dictionary:
+					distances[next] = distance
+					if not sources.has(cell.color):
+						sources[cell.color] = {}
+					sources[cell.color][next] = distance
+
+	func candidates(color: String) -> Array[Dictionary]:
+		var result: Array[Dictionary] = []
+		var cells: Dictionary = sources.get(color, {})
+		for cell in cells:
+			result.append({"position": cell, "distance": cells[cell] - 1})
+		result.sort_custom(GridPaths._source_precedes)
+		return result
+
+	func counts() -> Dictionary:
+		var result := {}
+		for color in sources:
+			if not sources[color].is_empty():
+				result[color] = sources[color].size()
+		return result
+
 ## Grid cells are null when walkable, dictionaries with a "color" key for
 ## sources, and any other non-null value for an obstacle.
 static func reachable_sources(
@@ -8,6 +60,7 @@ static func reachable_sources(
 ) -> Array[Dictionary]:
 	var candidates: Array[Dictionary] = []
 	var approach_distances := _distances(grid, exit_cell, Vector2i(-1, -1), false)
+	var returns := approach_distances if exit_cell == pit else _distances(grid, pit, Vector2i(-1, -1), false)
 	for y in range(grid.size()):
 		var row: Array = grid[y]
 		for x in range(row.size()):
@@ -18,9 +71,8 @@ static func reachable_sources(
 			var approach_distance := _nearest_neighbor_distance(grid, source, approach_distances)
 			if approach_distance < 0:
 				continue
-			var pit_distances := _distances(grid, source, source, true)
-			var pit_distance: int = pit_distances.get(pit, -1)
-			if pit_distance < 0:
+			var pit_distance := _nearest_neighbor_distance(grid, source, returns) + 1
+			if pit_distance == 0:
 				continue
 			candidates.append({
 				"position": source,

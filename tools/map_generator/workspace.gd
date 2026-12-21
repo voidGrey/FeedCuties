@@ -1,0 +1,66 @@
+extends RefCounted
+
+const Codec := preload("res://src/core/level_json.gd")
+
+
+static func save(path: String, data: Dictionary, image: Image) -> bool:
+	data.format = "FeedCuties/1"
+	if image:
+		var png := image.save_png_to_buffer()
+		if png.is_empty():
+			return false
+		data.png = Marshalls.raw_to_base64(png)
+	var temporary := path + ".%d.tmp" % Time.get_ticks_usec()
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if not file:
+		return false
+	file.store_string(JSON.stringify(data))
+	file.flush()
+	var written := file.get_error() == OK
+	file.close()
+	if written and DirAccess.rename_absolute(temporary, path) == OK:
+		return true
+	DirAccess.remove_absolute(temporary)
+	return false
+
+
+static func read(path: String) -> Dictionary:
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not raw is Dictionary or raw.get("format") != "FeedCuties/1":
+		return {}
+	if not raw.get("settings") is Dictionary or not raw.get("applied") is Dictionary:
+		return {}
+	if not raw.get("title") is String or not raw.get("boxes") is String:
+		return {}
+	var doc: Variant = raw.get("doc")
+	if not doc is Dictionary or not doc.get("palette") is Array or doc.palette.is_empty():
+		return {}
+	if not doc.get("cells") is Array or doc.cells.is_empty() or not doc.get("locks") is Array:
+		return {}
+	for color in doc.palette:
+		if not color is String or color.length() != 6 or not color.is_valid_html_color():
+			return {}
+	for row in doc.cells:
+		if not row is Array or row.size() != doc.cells.size():
+			return {}
+		for i in row.size():
+			if not Codec._integer(row[i], -1, doc.palette.size() - 1):
+				return {}
+			row[i] = int(row[i])
+	var locks := []
+	for value in doc.locks:
+		if not Codec._integer(value, 0, doc.palette.size() - 1):
+			return {}
+		if not locks.has(int(value)):
+			locks.append(int(value))
+	doc.locks = locks
+	doc.version = 1
+	doc.columns = []
+	doc.solutions = []
+	raw.image = null
+	if raw.has("png"):
+		var image := Image.new()
+		if not raw.png is String or image.load_png_from_buffer(Marshalls.base64_to_raw(raw.png)) != OK:
+			return {}
+		raw.image = image
+	return raw
