@@ -3,6 +3,7 @@ extends RefCounted
 const Codec := preload("res://src/core/level_json.gd")
 const Data := preload("res://src/core/level_data.gd")
 const Outcome := preload("res://src/core/level_outcome.gd")
+enum Sampling { LANCZOS, POINT, DOMINANT }
 
 signal progress(stage: String, done: int, total: int)
 
@@ -25,11 +26,12 @@ func cancelled() -> bool:
 var rng := RandomNumberGenerator.new()
 
 
-static func _cut_background(image: Image, tolerance: int, border: int, job: RefCounted) -> Image:
+static func _cut_background(image: Image, tolerance: int, border: int, job: RefCounted, sampling: int) -> Image:
 	# Tam çözünürlüklü fotoğraflarda tarama maliyetini sınırla.
 	var ratio := 768.0 / maxi(image.get_width(), image.get_height())
 	if ratio < 1.0:
-		image.resize(maxi(1, roundi(image.get_width() * ratio)), maxi(1, roundi(image.get_height() * ratio)), Image.INTERPOLATE_BILINEAR)
+		var filter := Image.INTERPOLATE_BILINEAR if sampling == Sampling.LANCZOS else Image.INTERPOLATE_NEAREST
+		image.resize(maxi(1, roundi(image.get_width() * ratio)), maxi(1, roundi(image.get_height() * ratio)), filter)
 	var w := image.get_width()
 	var h := image.get_height()
 	var edge := PackedInt32Array()
@@ -85,28 +87,85 @@ static func _cut_background(image: Image, tolerance: int, border: int, job: RefC
 	return image
 
 
+static func _dominant(image: Image, target: Vector2i, job: RefCounted) -> Image:
+	if target.x >= image.get_width() and target.y >= image.get_height():
+		image.resize(target.x, target.y, Image.INTERPOLATE_NEAREST)
+		return image
+	var result := Image.create(target.x, target.y, false, Image.FORMAT_RGBA8)
+	var step := Vector2(image.get_size()) / Vector2(target)
+	for y in target.y:
+		if job:
+			if job.cancelled():
+				return null
+			job.progress.emit("Baskın renkler seçiliyor", y, target.y)
+		var top := roundi(y * step.y)
+		var bottom := roundi((y + 1) * step.y)
+		for x in target.x:
+			var left := roundi(x * step.x)
+			var right := roundi((x + 1) * step.x)
+			var counts := {}
+			var best := 0.0
+			var chosen := Color.TRANSPARENT
+			var alpha := 0.0
+			for sy in range(top, bottom):
+				if job and sy % 128 == 0 and job.cancelled():
+					return null
+				for sx in range(left, right):
+					var c := image.get_pixel(sx, sy)
+					if c.a == 0:
+						continue
+					# Yakın tonlar birlikte oy verir. Saydamlık hücredeki kaplama oranıdır.
+					var key := c.to_rgba32() & 0xf0f0f000
+					alpha += c.a
+					counts[key] = counts.get(key, 0.0) + c.a
+					if counts[key] > best:
+						best = counts[key]
+						chosen = c
+			chosen.a = alpha / ((right - left) * (bottom - top))
+			result.set_pixel(x, y, chosen)
+	return result
+
+
 static func pixelize(source: Image, side: int, limit: int, tolerance := -1, options := {}, job: RefCounted = null) -> Dictionary:
+	var sampling := int(options.get("sampling", Sampling.LANCZOS))
 	var image := source.duplicate() as Image
 	image.convert(Image.FORMAT_RGBA8)
 	if tolerance >= 0 and image.detect_alpha() == Image.ALPHA_NONE:
-		image = _cut_background(image, tolerance, options.get("border", 55), job)
+		image = _cut_background(image, tolerance, options.get("border", 55), job, sampling)
 	if options.get("trim", tolerance >= 0):
 		var bounds := image.get_used_rect()
 		if not bounds.has_area():
 			return {}
 		image = image.get_region(bounds)
-	image.premultiply_alpha()
-	var scale := float(side - 2 * int(options.get("padding", 0))) / maxi(image.get_width(), image.get_height())
-	image.resize(maxi(1, roundi(image.get_width() * scale)), maxi(1, roundi(image.get_height() * scale)), Image.INTERPOLATE_LANCZOS)
-	var offset := (Vector2i(side, side) - image.get_size()) / 2
+	var padding := int(options.get("padding", 0))
+	if padding < 0 or side <= 2 * padding:
+		return {}
+	var scale := float(side - 2 * padding) / maxi(image.get_width(), image.get_height())
+	var target := Vector2i(maxi(1, roundi(image.get_width() * scale)), maxi(1, roundi(image.get_height() * scale)))
+	match sampling:
+		Sampling.LANCZOS:
+			image.premultiply_alpha()
+			image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS)
+		Sampling.POINT:
+			image.resize(target.x, target.y, Image.INTERPOLATE_NEAREST)
+		Sampling.DOMINANT:
+			image = _dominant(image, target, job)
+			if not image:
+				return {}
+		_:
+			return {}
+	var offset := Vector2i(padding, padding)
+	var dimensions := image.get_size() + offset * 2
+	var saturation := float(options.get("saturation", 100)) / 100.0
+	var contrast := float(options.get("contrast", 100)) / 100.0
 	var colors := []
 	var positions := []
 	var cells := []
-	for y in side:
+	for y in dimensions.y:
 		if job and job.cancelled():
 			return {}
 		var row := []
-		row.resize(side)
+		row.resize(dimensions.x)
 		row.fill(-1)
 		cells.append(row)
 	for y in image.get_height():
@@ -117,7 +176,14 @@ static func pixelize(source: Image, side: int, limit: int, tolerance := -1, opti
 		for x in image.get_width():
 			var c := image.get_pixel(x, y)
 			if c.a > 0 and c.a >= options.get("alpha", 45) / 100.0:
-				colors.append(Vector3(c.r, c.g, c.b) / c.a)
+				var rgb := Vector3(c.r, c.g, c.b)
+				if sampling == Sampling.LANCZOS:
+					rgb /= c.a
+				if saturation != 1.0 or contrast != 1.0:
+					var gray := rgb.dot(Vector3(0.2126, 0.7152, 0.0722))
+					rgb = (Vector3.ONE * gray).lerp(rgb, saturation)
+					rgb = (rgb * contrast + Vector3.ONE * (0.5 - 0.5 * contrast)).clampf(0.0, 1.0)
+				colors.append(rgb)
 				positions.append(Vector2i(x, y) + offset)
 	if colors.is_empty():
 		return {}

@@ -38,7 +38,8 @@
 | Dosya | Sorumluluk |
 | --- | --- |
 | [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
-| [generator.gd](tools/map_generator/generator.gd) | Palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama |
+| [generator.gd](tools/map_generator/generator.gd) | Görsel oranını koruyan mozaik üretimi, palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama |
+| [mosaic.gdshader](art/mosaic.gdshader) | Oyun sahnesindeki paletli kaynak hücrelerinin yüzey ışığı ve gölgesi |
 | [level_json.gd](src/core/level_json.gd) | JSON doğrulama ve oyun bölümüne dönüştürme |
 | [test_map_generator.gd](tests/integration/test_map_generator.gd) | Saydamlık, renk sınırı, iki çözüm, bozuk veri ve kayıtlı bölümün oynatılması |
 | [palette.gd](tools/map_generator/palette.gd) | Korunan renklere göre hücre ve kutu indekslerini günceller. Panda paletini uygular. |

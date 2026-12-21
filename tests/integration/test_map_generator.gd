@@ -66,6 +66,35 @@ func test_incremental_frontier_matches_full_paths_after_opening_shortcuts() -> v
 		assert_eq(frontier.candidates("red").map(func(c): return c.position), full.map(func(c): return c.position))
 
 
+func test_tones_adjust_before_clustering_and_ignore_transparency() -> void:
+	var image := Image.create(8, 1, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	assert_eq(Palette.suggest_tone(image), 3)
+	image.set_pixel(0, 0, Color("ffbbcc"))
+	assert_eq(Palette.suggest_tone(image), 2)
+	image.set_pixel(0, 0, Color.RED)
+	image.set_pixel(1, 0, Color("202020"))
+	image.set_pixel(2, 0, Color.WHITE)
+	assert_eq(Palette.suggest_tone(image), 1)
+	var neutral := Generator.pixelize(image, 8, 3)
+	assert_eq(Generator.pixelize(image, 8, 3, -1, {"saturation": 100, "contrast": 100}), neutral)
+	var doc := Generator.pixelize(image, 8, 3, -1, {"saturation": 0, "contrast": 110, "merge": 0})
+	var gray := Color(doc.palette[doc.cells[0][0]])
+	assert_eq(gray.r, gray.g)
+	assert_eq(gray.r, gray.b)
+	assert_lt(Color(doc.palette[doc.cells[0][1]]).r, Color("202020").r)
+	assert_eq(doc.cells[0][3], -1)
+
+
+func test_locked_cheek_is_aligned_after_removing_old_square_margins() -> void:
+	var old := {"palette": ["ffffff", "ffbad1"], "locks": [1],
+		"cells": [[-1,-1,-1,-1], [0,0,0,0], [0,1,0,0], [-1,-1,-1,-1]]}
+	var doc := {"palette": ["ffffff"], "columns": [], "cells": [[0,0,0,0], [0,0,0,0]]}
+	Palette.restore_locks(doc, old, 2)
+	assert_eq(doc.palette[doc.cells[1][1]], "ffbad1")
+	assert_eq(doc.palette[doc.cells[0][1]], "ffffff")
+
+
 func test_locked_cells_survive_reprocessing_resize_and_palette_merge() -> void:
 	var old := {"palette": ["ffffff", "ffbad1"], "locks": [1], "cells": [[1, 0], [-1, 0]]}
 	var doc := {"palette": ["333333", "ffffff"], "columns": [],
@@ -194,7 +223,25 @@ func test_cutout_removes_connected_shadow_and_preserves_enclosed_white() -> void
 	assert_eq(Generator.pixelize(image, 12, 3, 58), Generator.pixelize(image, 12, 3))
 
 
-func test_transparent_border_and_color_limit() -> void:
+func test_sampling_preserves_source_colors_and_uses_coverage_for_dominant() -> void:
+	var image := Image.create(6, 3, false, Image.FORMAT_RGBA8)
+	image.fill_rect(Rect2i(0, 0, 3, 3), Color.RED)
+	image.set_pixel(1, 1, Color.BLUE)
+	image.set_pixel(4, 1, Color.GREEN)
+	assert_eq(Generator.pixelize(image, 2, 4), Generator.pixelize(image, 2, 4, -1, {"sampling": Generator.Sampling.LANCZOS}))
+	var point := Generator.pixelize(image, 2, 4, -1, {"sampling": Generator.Sampling.POINT})
+	assert_eq(point.palette[point.cells[0][0]], "0000ff")
+	assert_eq(point.palette[point.cells[0][1]], "00ff00")
+	var options := {"sampling": Generator.Sampling.DOMINANT}
+	var dominant := Generator.pixelize(image, 2, 4, -1, options)
+	assert_eq(dominant.palette, ["ff0000"])
+	assert_eq(dominant.cells, [[0, -1]])
+	var job := Generator.new()
+	job.cancel()
+	assert_true(Generator.pixelize(image, 2, 4, -1, options, job).is_empty())
+
+
+func test_transparent_pixel_and_color_limit() -> void:
 	var image := Image.create(8, 4, false, Image.FORMAT_RGBA8)
 	assert_true(Generator.pixelize(image, 8, 2).is_empty())
 	image.fill(Color.RED)
@@ -202,9 +249,9 @@ func test_transparent_border_and_color_limit() -> void:
 	image.set_pixel(3, 1, Color.BLUE)
 	var doc := Generator.pixelize(image, 8, 2)
 	assert_eq(doc.palette.size(), 2)
-	assert_eq(doc.cells[3][1], -1)
-	assert_eq(doc.cells[0].count(-1), 8)
-	assert_ne(doc.cells[3][3], doc.cells[3][4])
+	assert_eq(doc.cells[1][1], -1)
+	assert_eq(doc.cells.size(), 4)
+	assert_ne(doc.cells[1][3], doc.cells[1][4])
 
 
 func test_opaque_edges_generate_two_distinct_solutions_and_survive_json() -> void:
@@ -241,3 +288,48 @@ func test_saved_example_can_be_played_in_main() -> void:
 				break
 		assert_false(game.is_in_motion())
 	assert_eq(game.session.outcome, LevelOutcome.Result.WIN)
+
+
+func test_rectangular_mosaic_scales_with_padding_and_paints_last_cell() -> void:
+	var image := Image.create(8, 4, false, Image.FORMAT_RGBA8)
+	image.fill(Color.CORAL)
+	assert_true(Generator.pixelize(image, 4, 2, -1, {"padding": 2}).is_empty())
+	var doc := Generator.pixelize(image, 10, 2, -1, {"padding": 1})
+	assert_eq(doc.cells.size(), 6)
+	assert_eq(doc.cells[0].count(-1), 10)
+	assert_eq(doc.cells[1].count(-1), 2)
+	var canvas := Board.new()
+	add_child_autofree(canvas)
+	canvas.doc = doc
+	canvas.size = Vector2(212, 212)
+	assert_eq(canvas._rect().size, Vector2(200, 120))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = canvas._rect().end - Vector2.ONE
+	canvas._gui_input(click)
+	assert_eq(doc.cells[5][9], 0)
+	var workspace := preload("res://tools/map_generator/workspace.gd")
+	var path := "user://rectangular.fcmap"
+	doc.locks = []
+	assert_true(workspace.save(path, {"doc": doc, "settings": {}, "applied": {}, "title": "", "boxes": ""}, image))
+	assert_eq(workspace.read(path).doc.cells, doc.cells)
+	DirAccess.remove_absolute(path)
+
+
+func test_rectangular_level_uses_width_for_corridor_and_height_for_entry() -> void:
+	for dimensions in [Vector2i(4, 2), Vector2i(2, 4)]:
+		var image := Image.create(dimensions.x, dimensions.y, false, Image.FORMAT_RGBA8)
+		image.fill(Color.CORAL)
+		var doc := Generator.pixelize(image, 4, 2)
+		doc.merge({"version": 1, "name": "Mercan", "slots": 1, "visible": 1,
+			"columns": [[{"color": 0, "remaining": 8}]]})
+		var decoded := Codec.decode(doc)
+		assert_false(decoded.is_empty())
+		var level := Codec.to_level(decoded)
+		assert_eq(level.grid.back().size(), dimensions.x)
+		assert_eq(level.pit, Vector2i(dimensions.x / 2, dimensions.y))
+		assert_eq(level.exits[0], level.pit)
+		assert_true(Generator.wins(decoded, [0]))
+		doc.cells.back().pop_back()
+		assert_true(Codec.decode(doc).is_empty())

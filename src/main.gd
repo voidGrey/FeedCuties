@@ -278,23 +278,26 @@ func is_in_motion() -> bool:
 func _layout(view_size: Vector2) -> void:
 	var margin := view_size.x * 0.035
 	var width := view_size.x - margin * 2.0
-	var compact := view_size.y < 700.0
 	var board_y := 58.0
 	var transition_h := 28.0
-	var slot_h := 62.0
+	var slot_h := clampf(view_size.y * 0.08, 52.0, 62.0)
 	var bottom_h := 68.0
-	var box_h := 62.0 if compact else 70.0
+	var gap := 8.0
 	var box_gap_y := minf(4.0, view_size.y * 0.04 / maxf(1, _level.get("visible", 1)))
 	var max_column_depth := 1
 	for column in session.boxes.columns:
 		max_column_depth = maxi(max_column_depth, column.size())
 	max_column_depth = mini(max_column_depth, _level.get("visible", max_column_depth))
+	var stack_gaps := maxi(max_column_depth - 1, 0) * box_gap_y
+	# Tahtaya ekranın %40'ını ayır, üç sırada dokunma alanını en az 48 tut.
+	var stack_budget := view_size.y * 0.60 - board_y - transition_h - slot_h - bottom_h - 4 * gap
+	var box_h := clampf((stack_budget - stack_gaps) / max_column_depth, 48.0, 70.0)
 	box_h = minf(box_h, view_size.y * 0.29 / max_column_depth)
-	var stack_height := max_column_depth * box_h + maxi(max_column_depth - 1, 0) * box_gap_y
-	var boxes_y := view_size.y - bottom_h - 12.0 - stack_height
-	var slots_y := boxes_y - 14.0 - slot_h
-	var board_h := maxf(72.0, slots_y - board_y - transition_h - 16.0)
-	var transition_y := board_y + board_h + 8.0
+	var stack_height := max_column_depth * box_h + stack_gaps
+	var boxes_y := view_size.y - bottom_h - gap - stack_height
+	var slots_y := boxes_y - gap - slot_h
+	var board_h := maxf(72.0, slots_y - board_y - transition_h - 2 * gap)
+	var transition_y := board_y + board_h + gap
 	var slot_rects: Array[Rect2] = []
 	var slot_gap := minf(8.0, width * 0.16 / maxi(1, session.boxes.slots.size()))
 	var slot_width := minf(68.0, (width - slot_gap * maxi(session.boxes.slots.size() - 1, 0)) / maxf(float(session.boxes.slots.size()), 1.0))
@@ -399,6 +402,7 @@ func _refresh_world() -> void:
 				var tile := $World/Sources.get_node_or_null("Source_" + key) as ColorRect
 				if not tile:
 					tile = ColorRect.new()
+					tile.use_parent_material = true
 					tile.name = "Source_" + key
 					tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					$World/Sources.add_child(tile)

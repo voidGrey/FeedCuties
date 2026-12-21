@@ -7,7 +7,7 @@ Kullanıcının paylaştığı görsel, alanların sırasını ve görsel ağır
 | Yukarıdan aşağıya | FeedCuties’te beklenen görünüm |
 |---|---|
 | Üst bilgi | Sağ üstte etkin hız görünür. Dokununca normal oyunda 1× ve 3× arasında geçiş yapılır. Bölüm adı yalnızca sonuç penceresinde gösterilir. |
-| Tahta | Ekranın en geniş ve baskın alanı. Tamamı görünür, hücreler kare kalır. Örnekteki gibi yoğun desenler için alan bırakılır. |
+| Tahta | Üç sıra görünürken dikey ekran yüksekliğinin yaklaşık %40’ını kaplar. Dikdörtgen resim bütünüyle görünür. Kare hücrelere sol üstten ışık gelir. |
 | Geçiş | Çukur tahtanın altında, slotların üstünde ortalanır. Taşıyıcılar yükü sırtında getirir. |
 | Aktif slotlar | Tek yatay sıra. Boş yuva ile renkli, sayaçlı aktif kutu ayırt edilir. |
 | Bekleyen kutular | Her sütunun üst kutusu belirgin, alttakiler daha soluk görünür. Yalnız üst kutu seçilebilir. |
