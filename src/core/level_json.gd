@@ -26,8 +26,6 @@ static func decode(raw: Variant) -> Dictionary:
 		return {}
 	if not _integer(raw.get("parallel", 3), 1, 2147483647):
 		return {}
-	if not _integer(raw.get("spawn_ms", 180), 1, 2147483647):
-		return {}
 	var doc: Dictionary = raw.duplicate(true)
 	doc.locks = []
 	if raw.get("locks") is Array:
@@ -37,7 +35,9 @@ static func decode(raw: Variant) -> Dictionary:
 	doc.slots = int(doc.slots)
 	doc.visible = int(doc.visible)
 	doc.parallel = int(doc.get("parallel", 3))
-	doc.spawn_ms = int(doc.get("spawn_ms", 180))
+	doc.erase("spawn_ms")
+	if doc.get("settings") is Dictionary:
+		doc.settings.erase("spawn_ms")
 	var counts := {}
 	for row in doc.cells:
 		for x in row.size():
@@ -92,7 +92,6 @@ static func to_level(doc: Dictionary) -> Dictionary:
 	return {"name": doc.name, "grid": grid, "pit": entry, "exits": exits,
 		"columns": columns, "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
 		"per_slot": doc.get("parallel", 3),
-		"spawn_ms": doc.get("spawn_ms", 180),
 		"visible": doc.visible, "palette": doc.palette}
 
 

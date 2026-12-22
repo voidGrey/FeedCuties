@@ -277,8 +277,8 @@ func _build(doc: Dictionary, options: Dictionary) -> Array:
 		var colors := available.keys()
 		colors.sort_custom(func(a, b): return available[a] > available[b])
 		var color: String = colors[rng.randi_range(0, mini(1, colors.size() - 1))]
-		# Üst sınırın yarısı ile tamamı arasında seç. Az kalan rengi tek kutuda bitir.
-		var low := ceili(options.units * 0.5)
+		# Erişilebilir kaynak azsa alt sınırı beklemek çözümü kilitleyebilir.
+		var low: int = options.get("min_units", ceili(options.units * 0.5))
 		var high := mini(available[color], options.units)
 		var size := rng.randi_range(low, high) if high > low else high
 		var col := rng.randi_range(0, options.columns - 1)
@@ -309,7 +309,9 @@ func _mix(doc: Dictionary, options: Dictionary, order: Array, steps: Array) -> A
 	var mixed := order.duplicate()
 	var start := 0
 	var moved := 0
-	var priority := str(int(options.get("priority_color", 0)) - 1)
+	var priorities := {}
+	for color in options.get("priority_colors", []):
+		priorities[str(color)] = true
 	while start < order.size() - 1:
 		if cancelled():
 			return []
@@ -331,7 +333,7 @@ func _mix(doc: Dictionary, options: Dictionary, order: Array, steps: Array) -> A
 			if steps[j].color == steps[first].color or steps[j].color == steps[start].color:
 				continue
 			choices.append(j)
-			if steps[j].color == priority:
+			if steps[j].color in priorities:
 				preferred.append(j)
 			var accessible: int = steps[start].open.get(steps[j].color, 0)
 			if accessible == 0:
@@ -392,6 +394,8 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null) -> bool:
 
 
 func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary:
+	if rebuild and not Codec._integer(options.get("min_units", 1), 1, options.get("units", 0)):
+		return {}
 	if options.get("seed", 0) > 0:
 		rng.seed = options.seed
 	elif options.has("seed"):

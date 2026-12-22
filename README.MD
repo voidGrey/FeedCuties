@@ -4,11 +4,17 @@ FeedCuties, Android için geliştirilen dikey ekranlı bir mobil bulmaca oyunu p
 
 ## Proje durumu
 
-Ana sahne "Renkli kavşak" bölümüyle açılıyor. Kutulara dokunarak veya fareyle tıklayarak kutuyu slota alabilir, taşıyıcıların kaynakları çukura götürmesini izleyebilirsiniz. Bölümde iki slot, üç kutu sütunu ve iki derinlikte kırmızı kutular bulunur. Tahta dikdörtgen ve birden fazla satırlı olabilir. Kaynağa ulaşınca kaynak kaybolur; teslimat tamamlanınca slot açılır. Sütun seçimi, hücre hücre hareket, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Bölüm üretim aracı, ekonomi ve jokerler geliştirme planında.
+Ana menü, cihazda kayıtlı sıradaki bölümü açar. İlk bölüm indirilemezse “Renkli kavşak” alıştırması oynanabilir. Alıştırma ilerlemeyi değiştirmez. Kutulara dokunarak veya fareyle tıklayarak kutuyu slota alabilir, taşıyıcıların kaynakları çukura götürmesini izleyebilirsiniz. Bölümde iki slot, üç kutu sütunu ve iki derinlikte kırmızı kutular bulunur. Tahta dikdörtgen ve birden fazla satırlı olabilir. Kaynağa ulaşınca kaynak kaybolur; teslimat tamamlanınca slot açılır. Sütun seçimi, hücre hücre hareket, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Bölümler [atölyeden](tools/map_generator/README.md) yayımlanır.
 
 Kutular her sütunda ayrı kartlar halinde dikey sıralanır. Soluk alt kartlar kendi renk ve adetlerini gösterir; yalnızca tepedeki kart dokunmayla seçilebilir. Slotlarda renk işareti ve kısa adet sayacı, dar telefonlarda da taşmadan gösterilir.
 
-Çözüm için 1 → 1 → 2 → 3 sırasını seçin; her teslimattan sonra sonraki kutuyu seçin. 2 → 3 sırası mavi kaynaklara giden yolu açmadan önce kırmızı kaynakları geride bırakır ve kilitlenir. Numaralar soldan sağa kutu sütunlarını gösterir.
+Alıştırmanın çözümü için 1 → 1 → 2 → 3 sırasını seçin; her teslimattan sonra sonraki kutuyu seçin. 2 → 3 sırası mavi kaynaklara giden yolu açmadan önce kırmızı kaynakları geride bırakır ve kilitlenir. Numaralar soldan sağa kutu sütunlarını gösterir.
+
+## İndirme ve çevrimdışı oyun
+
+Menü açılınca oyun mevcut 100’lük aralığın kalan bölüm numaralarını Supabase üzerinden kontrol eder. Örneğin 90. bölümde 101–200, 190. bölümde 201–300 aralığını da arka planda indirir. Daha önce kaydedilmiş aynı sürümleri tekrar indirmez. İndirme kesilirse tamamlanan dosyalar korunur. Yarım kalan JSON dosyası sonraki denemede baştan alınır.
+
+Kazanılan bölümden sonra sıradaki numara cihazdaki `user://published/progress` dosyasına yazılır. **Devam et** sıradaki bölümü açar. Bölüm henüz yoksa menüye dönülür. **Yeni bölüm ara** veya **Yeniden dene** ile katalog tekrar kontrol edilir. Yayın sırası 1’den başlamalı ve kesintisiz olmalıdır.
 
 ## Gereksinimler
 

@@ -43,6 +43,11 @@ func test_inaccessible_color_moves_forward_independently_of_palette() -> void:
 	assert_true(game.carriers.is_empty())
 	assert_true(game.select_column(order[1]))
 	assert_false(game.carriers.is_empty())
+	for selection in [[1], [0, 1]]:
+		options.priority_colors = selection
+		var selected := generator.generate(doc.duplicate(true), options, true)
+		assert_true(Generator.wins(selected, selected.solutions[0]))
+		assert_eq(selected.columns[selected.solutions[0][0]][0].color, 1)
 	options.shuffle = 0
 	var plain := generator.generate(doc.duplicate(true), options, true)
 	assert_eq(plain.columns[plain.solutions[0][0]][0].color, 0)
@@ -62,11 +67,12 @@ func test_300_capacity_still_counts_down_one_at_a_time() -> void:
 	game._advance_carriers(game.FLIGHT_SECONDS)
 	var count := game.get_node("World/Slots/Slot_0/Count") as Label
 	assert_eq(count.text, "39")
-	game._advance_carriers(0.19)
+	var interval: float = game.GAME_SETTINGS.spawn_ms / 1000.0
+	game._advance_carriers(interval * 0.95)
 	assert_eq(count.text, "39")
-	game._advance_carriers(0.02)
+	game._advance_carriers(interval * 0.1)
 	assert_eq(count.text, "38")
-	game._advance_carriers(0.2)
+	game._advance_carriers(interval)
 	assert_eq(count.text, "37")
 	assert_eq(game.get_node("World/Carriers").get_child_count(), 3)
 
@@ -378,3 +384,60 @@ func test_box_blends_while_outline_favors_a_line_over_a_speck() -> void:
 	var outline := Generator.pixelize(image, 2, 2, -1, {"sampling": Generator.Sampling.OUTLINE})
 	assert_eq(outline.palette[outline.cells[0][0]], "000000")
 	assert_eq(outline.palette[outline.cells[0][1]], "ffffff")
+
+
+func test_mix_menu_roundtrip_and_palette_undo() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/editor.gd").new()
+	window.add_child(editor)
+	editor._display({"columns": [], "palette": ["ff0000", "00ff00", "0000ff"], "cells": [[0, 1, 2]]})
+	editor._fill_colors()
+	editor._select_priority(2)
+	editor._select_priority(4)
+	assert_eq(editor.priority_colors, [0, 2])
+	editor._apply_mix(3)
+	assert_eq(int(editor.fields.shuffle.value), 75)
+	editor._reduce([1, 2])
+	assert_eq(editor.priority_colors, [1])
+	editor._undo_palette()
+	assert_eq(editor.priority_colors, [0, 2])
+	var path := "user://mix-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	editor._select_priority(1)
+	assert_eq(editor.priority_colors, [0, 1, 2])
+	editor._read_work(path)
+	assert_eq(editor.priority_colors, [0, 2])
+	var data := editor.Workspace.read(path)
+	data.settings.erase("priority_colors")
+	data.settings.priority_color = 2
+	data.settings.erase("min_units")
+	data.settings.units = 17
+	assert_true(editor.Workspace.save(path, data, null))
+	editor._read_work(path)
+	assert_eq(editor.priority_colors, [1])
+	assert_eq(int(editor.fields.min_units.value), 9)
+	editor._select_priority(0)
+	assert_eq(editor.priority_colors, [])
+	DirAccess.remove_absolute(path)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_box_limits_allow_only_accessible_remainder_below_minimum() -> void:
+	var doc := {"version": 1, "name": "Tek renk", "palette": ["ff0000"], "cells": [[0, 0, 0, 0, 0, 0, 0]],
+		"slots": 1, "visible": 1}
+	var options := {"columns": 1, "units": 3, "min_units": 3, "minimum": 1,
+		"attempts": 1, "seed": 1, "cover": 0}
+	var generator := Generator.new()
+	var result := generator.generate(doc, options, true)
+	assert_eq(result.columns[0].map(func(box): return box.remaining), [3, 3, 1])
+	result.spawn_ms = 999
+	result.settings.spawn_ms = 999
+	var decoded := Codec.decode(result)
+	assert_false(decoded.has("spawn_ms"))
+	assert_false(decoded.settings.has("spawn_ms"))
+	assert_false(Codec.to_level(decoded).has("spawn_ms"))
+	options.min_units = 4
+	assert_true(generator.generate(doc, options, true).is_empty())

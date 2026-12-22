@@ -2,16 +2,31 @@
 
 Godot 4.7'de `res://tools/map_generator/map_generator.tscn` sahnesini açıp **F6** ile çalıştır. F5 normal oyunu açar. Masaüstünde en az 1090×680 alan kullan. Godot oyunu dar bir alana gömüyorsa ayrı pencerede çalıştır.
 
+## Supabase ile yayınlama
+
+1. Üst çubuktan **Supabase** panelini aç. İlk kullanımda yetkili e-posta adresini ve bu uygulama için yeni bir parola girip **İlk kayıt** seç. E-postadaki bağlantıyla hesabını doğrula. Yönlendirme sayfası açılmasa bile atölyeye dönüp **Giriş yap** seçeneğini dene. Supabase panelindeki yönetici parolanı kullanma.
+2. Paneli kapat ve kutuları doğrula. **Supabase** panelinde **Bölüm no.** sayısal sırayı, **Bölüm adı** katalogda ve JSON’da kullanılacak adı belirler. Adı burada değiştirmek yerel çalışma başlığını etkilemez. **Bölüm versiyonu** yeni kayıtta v1, güncellemede mevcut ve sonraki sürümü gösterir. Sürümü sunucu belirler. **Yayınla** seçip bilgileri kontrol et. Boyut sınırı 5 MB, ad sınırı 120 karakterdir.
+3. Düzenlemek için yerel çalışma dosyanı açıp doğrula. Listeden hedef numarayı seçip **Güncelle** ile onayla. Listeden seçim yalnızca hedef numarayı değiştirir. **Yayından kaldır** oyuncu erişimini kapatır. **Yeniden yayınla** atölyede açık olan bölümü gönderir.
+4. Panel her açıldığında ve başarılı işlemlerden sonra en büyük numaranın bir sonrası önerilir. **+ Yeni bölüm** liste seçimini temizler. Dolu bir numarayı elle yazmak güncelleme başlatmaz.
+5. Windows’ta **Beni hatırla** seçeneği yenileme anahtarını Windows hesabına bağlı DPAPI ile şifreler. Parola saklanmaz. Panel açıldığında oturum yenilenir ve yayın yetkisi tekrar denetlenir. **Çıkış yap** yerel kaydı siler. Paylaşılan Windows hesaplarında bu seçeneği kullanma.
+6. Bağlantı kesilirse veya sürüm değişmişse listeyi yenileyip son durumu kontrol et.
+
+### Sunucu
+
+FeedCuties projesinde [kurulum SQL’i](../../supabase/migrations/202612220001_fc_levels.sql) uygulandı. Yeniden çalıştırma. Yeni kurulumda yönetici `fc_publishers.email` alanına yetkili adresi küçük harfle ekler. Varsayılan Supabase e-posta hizmeti yalnızca proje ekibine gönderim yapar. Harici yayıncı için özel SMTP gerekir.
+
+Katalogda `n` bölüm numarasıdır. Atölye listeyi 100 satırlık sayfalarla okur, JSON dosyalarını indirmez. Eski sürümler ve katalog güncellemesi başarısız olan yüklemeler özel depoda yer kaplamaya devam eder. Temizlik yaparken güncel katalogdaki yolları koru.
+
 1. **Görsel aç** ile PNG, WebP veya JPG seç ya da pencereye sürükle. **Arka planı otomatik ayır** opak resimlerde kenarlardaki baskın renge bağlı alanları temizler ve dış boşlukları kırpar. Gölge kalırsa renk toleransını yükselt, şekil kaybolursa azalt. Bu ayarlar özgün görselden yeniden mozaik üretir, elle yapılan değişiklikleri sıfırlar. Zaten saydam görsellerde işlem atlanır. Karmaşık fotoğraflarda önceden ayıklanmış bir görsel kullan.
 2. **Uzun kenar** başlangıçta 40 hücre, renk sayısı 10. Kenar boşluğu bu ölçüye dahildir. Kısa kenar görselin oranına göre hesaplanır. Zorluk seçimi bunları değiştirmez. Ayar adının üzerine gelerek açıklamayı, ↺ düğmesinde varsayılanı gör. Mevcut kare kayıtlar açıldığında şekillerini korur. Bir FCMAP dosyasını dönüştürmek için uzun kenarı seçip **Görsel ayarlarını uygula** düğmesine bas. Bu işlem veya görsel ayarını değiştirip üretmek elle yapılan düzenlemeleri sıfırlar. Önce bir kopya kaydet. JSON açıldığında yalnızca kayıtlı mozaik vardır.
 3. Renk kutusundan tonu seç veya altına altı haneli HEX kodu yaz. Numaradan fırçayı seç. Sol tuşla boya, sağ tuşla sil. Yarı saydam kenarlarda alfa eşiği %45. Palet numaraları oyun kimliğidir. Aynı tona ayarlanan iki numara farklı kaynak kalır.
-4. **Kutuları üret ve doğrula** her renkteki asker sayısını kaynak sayısıyla eşitler. Kutu miktarı kapasitenin yarısı ile tamamı arasında rastgele seçilir. Erişilebilir kaynak sayısı daha azsa kutu küçülür. Yığma yüzdesi önceki sütunu yeniden seçme olasılığıdır. Hazır ayarlar başlangıç değerleridir, zorluk ölçümü değildir.
-5. Kutu alanında her satır bir sütun, soldaki ilk kutu öndedir. `2x7 1x3` önce 2. renkten 7, sonra 1. renkten 3 asker demektir. Boş satır boş sütundur. Elle değiştirdikten sonra **Elle düzenlenen sırayı doğrula** seç.
-6. **Oyna** bölümü gerçek sahnede açar. **Çözümü izle** seçili sırayı doğrulamadaki gibi tek tek uygular. **Paralel deneme** açıkken boş slotları hemen doldurur. Bu seçenek normal oyunu etkilemez. Her kutunun ayrı çıkış kapasitesi vardır. Dönüşteki askerler ve kaldırılmış kutular bu kapasiteyi tüketmez. Erişilebilir hedefi olmayan kutu bekler. Çözüm araması sırayla seçimleri kontrol eder. Paralel oynatmada hedeflerin alınma sırası değişebileceği için sonuç farklı olabilir. Deneme sınırında sonuç çıkmaması çözümsüzlük kanıtı değildir.
+4. **Kutuları üret ve doğrula** her renkteki birim sayısını kaynak sayısıyla eşitler. Kutu miktarı minimum ve azami birim sayıları arasında rastgele seçilir. Erişilebilir kaynak sayısı daha azsa kutu küçülür. Yığma yüzdesi önceki sütunu yeniden seçme olasılığıdır. Hazır ayarlar başlangıç değerleridir, zorluk ölçümü değildir.
+5. Kutu alanında her satır bir sütun, soldaki ilk kutu öndedir. `2x7 1x3` önce 2. renkten 7, sonra 1. renkten 3 birim demektir. Boş satır boş sütundur. Elle değiştirdikten sonra **Elle düzenlenen sırayı doğrula** seç.
+6. **Oyna** bölümü gerçek sahnede açar. **Çözümü izle** seçili sırayı doğrulamadaki gibi tek tek uygular. **Paralel deneme** açıkken boş slotları hemen doldurur. Bu seçenek normal oyunu etkilemez. Her kutunun ayrı çıkış kapasitesi vardır. Dönüşteki birimler ve kaldırılmış kutular bu kapasiteyi tüketmez. Erişilebilir hedefi olmayan kutu bekler. Çözüm araması sırayla seçimleri kontrol eder. Paralel oynatmada hedeflerin alınma sırası değişebileceği için sonuç farklı olabilir. Deneme sınırında sonuç çıkmaması çözümsüzlük kanıtı değildir.
 7. **Kaydet** ile kutuları üretmeden bile çalışmayı `.fcmap` olarak sakla. **Farklı kaydet** yeni kopyaya geçer. **Dosya aç** ile geri yüklenen çalışma kaynak görseli, ayarları, elle boyanan hücreleri, renk kilitlerini ve kutu metnini içerir. Otomatik tarama başlamaz.
 8. Oynanabilir bölüm için kutuları üret veya **Sırayı doğrula** seç. **JSON aktar** ile `res://levels/` altında oyun verisini kaydet. JSON kaynak görseli içermez.
 
-**Çıkış aralığı (ms)** kutu başına iki asker arasındaki en kısa süredir. Varsayılan 180 ms. Eşzamanlı asker sayısı yalnızca yoldaki askerlerin üst sınırıdır.
+**Çıkış aralığı (ms)** kutu başına iki birim arasındaki en kısa süredir. Oyun ve atölye bu değeri [game_settings.tres](../../config/game_settings.tres) dosyasından okur. Inspector üzerinden Spawn Ms değerini değiştirip kaydet ve atölyeyi yeniden aç. Varsayılan 180 ms. Eski bölümlerdeki çıkış aralığı yok sayılır. Eşzamanlı birim sayısı yalnızca yoldaki birimlerin üst sınırıdır.
 
 ### Üretim ipuçları
 
@@ -67,7 +82,9 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 
 ### Renk sırası
 
-**Öncelikli renk no.** varsayılan olarak 0'dır ve otomatik seçim yapar. Paletten bir numara girersen uygun adaylar arasında bu renk önce değerlendirilir. Aday yoksa otomatik seçim devreye girer. Renk silinirse veya yeni görsel açılırsa seçim sıfırlanır.
+**Öncelik** menüsünde renk örneklerine tıklayarak bir veya birkaç renk seç. Seçilen renklerden uygun kutu yoksa otomatik seçim devreye girer. **Tüm renkler** bekleyen kutu tercihine bakmadan tüm uygun kutular arasından rastgele seçer. Her rengin taşınması garanti edilmez. **Otomatik** seçimi temizler. Çalışma dosyası seçimi saklar. Yeni görsel açıldığında seçim sıfırlanır.
+
+**Hazır ayar uygula** yalnızca karıştırma yüzdesini, öne alma mesafesini ve bekleyen kutu tercihini değiştirir. Kapalı (%0, 8, %80), Hafif (%20, 8, %80), Dengeli (%45, 12, %60) veya Yoğun (%75, 16, %80) seçip kutuları yeniden üret. Renk seçimin korunur.
 
 **Kutuları üret ve doğrula** sırasında en az iki aktif slot varsa ilerideki kutular kendi sütunlarında öne taşınabilir. Böylece henüz erişilemeyen bir renk slotta beklerken diğer kutular yolu açabilir.
 

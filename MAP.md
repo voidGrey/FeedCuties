@@ -3,7 +3,10 @@
 | Yol | Sorumluluk |
 |---|---|
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
-| [project.godot](project.godot) | Godot 4.7, dikey ekran, başlangıç sahnesi ve MCPRuntimeProbe |
+| [project.godot](project.godot) · [Android](export_presets.cfg) | Godot 4.7, dikey ekran, menü, LevelDownloads, MCPRuntimeProbe ve internet izni |
+| [Menü](src/menu.gd) · [LevelDownloads](src/level_downloads.gd) · [Test](tests/integration/test_level_downloads.gd) | Oyuncu ilerlemesi, 100 bölümlük paketler, çevrimdışı kayıt ve sonraki bölüme geçiş |
+| [supabase.gd](src/supabase.gd) | Oyun ve atölyenin ortak proje adresi ve yayımlanabilir istemci anahtarı |
+| [game_settings.tres](config/game_settings.tres) · [game_settings.gd](src/game_settings.gd) | Oyun ve atölyenin ortak birim çıkış aralığı |
 | [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. [Arı](src/bee.gd) kanatlarını gidilen mesafeye göre çırpar. World altında hücre, kaynak, kutu ve taşıyıcı düğümlerini yönetir. Seçimleri ve varışları LevelSession’a iletir. HUD sonuç penceresini gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
@@ -45,3 +48,5 @@
 | [palette.gd](tools/map_generator/palette.gd) | Korunan renklere göre hücre ve kutu indekslerini günceller. Panda paletini uygular. |
 | [canvas.gd](tools/map_generator/canvas.gd) | Mozaik üzerinde yakınlaştırma, kaydırma, boyama ve geri alma |
 | [workspace.gd](tools/map_generator/workspace.gd) | Kaynak görsel ve doğrulanmamış ayarlarla birlikte .fcmap çalışma dosyası okuma ve kaydetme |
+| [publisher.gd](tools/map_generator/publisher.gd) · [SQL](supabase/migrations/202612220001_fc_levels.sql) · [Test](tests/integration/test_publisher.gd) | Supabase yayıncı oturumu, özel JSON deposu, bölüm kataloğu ve sürüm denetimi |
+| [publisher_session.gd](tools/map_generator/publisher_session.gd) | Windows hesabına bağlı şifreli yayıncı oturumu |
