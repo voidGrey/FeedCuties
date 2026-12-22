@@ -9,6 +9,7 @@ var _resume_after_close := false
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_confirm.pressed.connect(_confirm_explanation)
 	hide()
 
