@@ -1,5 +1,9 @@
 extends AcceptDialog
 
+signal downloaded(doc: Dictionary)
+
+const Codec := preload("res://src/core/level_json.gd")
+
 const Server := preload("res://src/supabase.gd")
 const PAGE := 100
 const Session := preload("res://tools/map_generator/publisher_session.gd")
@@ -20,6 +24,7 @@ var login := VBoxContainer.new()
 var controls := VBoxContainer.new()
 var publish: Button
 var withdraw: Button
+var download: Button
 var token := ""
 var refresh_token := ""
 var expires_at := 0
@@ -35,6 +40,7 @@ func _ready() -> void:
 	title = "Supabase · Bölüm yayınlama"
 	ok_button_text = "Kapat"
 	http.timeout = 35
+	http.body_size_limit = 5242880
 	http.max_redirects = 0
 	add_child(http)
 	add_child(confirm)
@@ -42,6 +48,7 @@ func _ready() -> void:
 	confirm.canceled.connect(func(): pending.clear())
 	visibility_changed.connect(func():
 		if not visible:
+			pending.clear()
 			password.clear())
 	var layout := VBoxContainer.new()
 	add_child(layout)
@@ -84,6 +91,7 @@ func _ready() -> void:
 	var actions := HBoxContainer.new()
 	controls.add_child(actions)
 	publish = _action(actions, "Yayınla", _prepare.bind(false))
+	download = _action(actions, "İndir ve düzenle", _prepare_download)
 	withdraw = _action(actions, "Yayından kaldır", _prepare.bind(true))
 	layout.add_child(message)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -113,7 +121,7 @@ func _action(parent: Control, caption: String, action: Callable) -> Button:
 
 func open(get_document: Callable, suggested_name: String) -> void:
 	source = get_document
-	initial_name = suggested_name.strip_edges()
+	initial_name = suggested_name.strip_edges().left(120).strip_edges()
 	popup_centered(Vector2i(620, 540))
 	if busy:
 		return
@@ -260,11 +268,12 @@ func _refresh() -> void:
 	number.editable = false
 	target.text = ""
 	publish.disabled = true
+	download.disabled = true
 	withdraw.disabled = true
 	message.text = "Katalog alınıyor…"
 	var last := 0
 	while true:
-		var page: Variant = await _request("/rest/v1/fc_levels?select=n,title,revision,published&order=n&n=gt.%d&limit=%d" % [last, PAGE])
+		var page: Variant = await _request("/rest/v1/fc_levels?select=n,title,revision,published,path&order=n&n=gt.%d&limit=%d" % [last, PAGE])
 		if not page is Array:
 			rows.clear()
 			catalog.clear()
@@ -307,6 +316,7 @@ func _select_level(index: int) -> void:
 func _selection() -> void:
 	if not loaded:
 		return
+	download.disabled = selected == 0 or not Server.valid_level_path(rows.get(selected, {}).get("path"))
 	var n := number.text.to_int()
 	if n < 1 or n > 2147483647 or number.text != str(n):
 		target.text = "Bölüm numarası için 1 ile 2147483647 arasında bir tam sayı gir."
@@ -323,6 +333,15 @@ func _selection() -> void:
 		version.text = "v%d → v%d" % [row.revision, row.revision + 1]
 		target.text = "Seçilen bölüm · %s (v%d)" % [row.title, row.revision]
 		publish.text = "Güncelle" if row.published else "Yeniden yayınla"
+
+
+func _prepare_download() -> void:
+	if busy or not loaded or token.is_empty() or download.disabled:
+		return
+	var row: Dictionary = rows[selected]
+	pending = {"path": row.path}
+	confirm.dialog_text = "%d · %s (v%d) indirilsin mi?\nAçık çalışma değişecek. Kaydedilmemiş düzenlemeler kaybolacak." % [selected, row.title, row.revision]
+	confirm.popup_centered()
 
 
 func _prepare(remove: bool) -> void:
@@ -347,7 +366,7 @@ func _prepare(remove: bool) -> void:
 			return
 		var doc: Dictionary = source.call()
 		if doc.is_empty() or doc.get("solutions", []).is_empty():
-			message.text = "Yayınlamadan önce kutuları doğrula."
+			message.text = "Önce Kutuları üret ve doğrula veya mevcut kutular için Sırayı doğrula seç."
 			return
 		doc.name = label
 		body = JSON.stringify(doc)
@@ -371,6 +390,19 @@ func _send() -> void:
 	pending = {}
 	if not await _ensure_session():
 		_lock(false)
+		return
+	if args.has("path"):
+		message.text = "Bölüm indiriliyor…"
+		var raw: Variant = await _request("/storage/v1/object/authenticated/fc-levels/" + args.path)
+		_lock(false)
+		if raw == null or not visible:
+			return
+		var doc := Codec.decode(raw)
+		if doc.is_empty():
+			message.text = "Geçersiz bölüm. Açık çalışma korunuyor."
+			return
+		hide()
+		downloaded.emit(doc)
 		return
 	var body: String = args.body
 	args.erase("body")

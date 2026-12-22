@@ -142,6 +142,7 @@ func _ready() -> void:
 	_button(header, "JSON aktar", _save_dialog)
 	var publisher := preload("res://tools/map_generator/publisher.gd").new()
 	add_child(publisher)
+	publisher.downloaded.connect(_open_document)
 	_button(header, "Supabase", func(): publisher.open(_publication, title.text))
 	_button(header, "▶  Oyna", _play, true)
 	var body := _split(panel, false, 362)
@@ -652,7 +653,7 @@ func _read_work(path: String) -> void:
 	priority_colors = priorities
 	_display(data.doc)
 	boxes.text = data.boxes
-	status.text = "Çalışma açıldı. Oynamak için kutuları üretin veya sırayı doğrulayın."
+	status.text = "Kutu sırası boş. Önce Kutuları üret ve doğrula seç." if boxes.text.strip_edges().is_empty() else "Çalışma açıldı. Sırayı doğrula seç."
 
 
 func _dialog(json: bool, save: bool, work := false) -> void:
@@ -689,39 +690,7 @@ func _open(path: String) -> void:
 		if doc.is_empty():
 			status.text = "Geçersiz JSON. Izgara, palet ve kutu toplamlarını kontrol edin."
 			return
-		work_path = ""
-		image_settings = {}
-		source = null
-		displayed_source = null
-		board.fit()
-		title.text = doc.name
-		preset.select(int(doc.get("difficulty", 0)))
-		fields.shuffle.value = 0
-		fields.lookahead.value = 8
-		fields.blocked_bias.value = 80
-		priority_colors = []
-		sampling.select(Generator.Sampling.LANCZOS)
-		for key in TONE_KEYS:
-			fields[key].value = FIELDS[key][1]
-		if doc.get("settings") is Dictionary:
-			if Codec._integer(doc.settings.get("sampling"), 0, sampling.item_count - 1):
-				sampling.select(int(doc.settings.sampling))
-			cutout.button_pressed = doc.settings.get("cutout", true) == true
-			trim.button_pressed = doc.settings.get("trim", true) == true
-			for key in FIELDS:
-				if doc.settings.get(key) is float:
-					fields[key].value = doc.settings[key]
-			if not doc.settings.has("min_units"):
-				fields.min_units.value = ceili(fields.units.value * 0.5)
-		fields.side.value = maxi(doc.cells.size(), doc.cells[0].size())
-		fields.slots.value = doc.slots
-		fields.parallel.value = doc.parallel
-		fields.visible.value = doc.visible
-		fields.columns.value = doc.columns.size()
-		if not doc.get("solutions") is Array:
-			doc.solutions = []
-		_display(doc)
-		_generate(false)
+		_open_document(doc)
 		return
 	var image := Image.load_from_file(path)
 	if image == null or image.is_empty():
@@ -755,6 +724,45 @@ func _pixelize(after := -1) -> void:
 	job_options = options
 	next_action = after
 	_begin("Görsel işleniyor", Generator.pixelize.bind(source, options.side, 24 if options.panda else options.colors, options.tolerance if options.cutout else -1, options, generator))
+
+
+func _open_document(doc: Dictionary) -> void:
+	if busy:
+		status.text = "İşlem devam ediyor. Bitince bölümü tekrar aç."
+		return
+	work_path = ""
+	image_settings = {}
+	source = null
+	displayed_source = null
+	board.fit()
+	title.text = doc.name
+	preset.select(int(doc.get("difficulty", 0)))
+	fields.shuffle.value = 0
+	fields.lookahead.value = 8
+	fields.blocked_bias.value = 80
+	priority_colors = []
+	sampling.select(Generator.Sampling.LANCZOS)
+	for key in TONE_KEYS:
+		fields[key].value = FIELDS[key][1]
+	if doc.get("settings") is Dictionary:
+		if Codec._integer(doc.settings.get("sampling"), 0, sampling.item_count - 1):
+			sampling.select(int(doc.settings.sampling))
+		cutout.button_pressed = doc.settings.get("cutout", true) == true
+		trim.button_pressed = doc.settings.get("trim", true) == true
+		for key in FIELDS:
+			if doc.settings.get(key) is float:
+				fields[key].value = doc.settings[key]
+		if not doc.settings.has("min_units"):
+			fields.min_units.value = ceili(fields.units.value * 0.5)
+	fields.side.value = maxi(doc.cells.size(), doc.cells[0].size())
+	fields.slots.value = doc.slots
+	fields.parallel.value = doc.parallel
+	fields.visible.value = doc.visible
+	fields.columns.value = doc.columns.size()
+	if not doc.get("solutions") is Array:
+		doc.solutions = []
+	_display(doc)
+	_generate(false)
 
 
 func _image_ready(doc: Dictionary) -> void:
@@ -1108,8 +1116,7 @@ func _play(automatic := false) -> void:
 	window.close_requested.connect(window.queue_free)
 	add_child(window)
 	var game := Game.instantiate()
-	game.speed_steps = [1, 2, 3, 5, 8, 10] as Array[int]
-	game.starting_level = Codec.to_level(board.doc)
+	game.setup_preview(Codec.to_level(board.doc))
 	window.add_child(game)
 	window.popup_centered(Vector2i(360, 700))
 	if automatic:

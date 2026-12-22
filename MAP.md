@@ -49,5 +49,5 @@
 | [palette.gd](tools/map_generator/palette.gd) | Korunan renklere göre hücre ve kutu indekslerini günceller. Panda paletini uygular. |
 | [canvas.gd](tools/map_generator/canvas.gd) | Mozaik üzerinde yakınlaştırma, kaydırma, boyama ve geri alma |
 | [workspace.gd](tools/map_generator/workspace.gd) | Kaynak görsel ve doğrulanmamış ayarlarla birlikte .fcmap çalışma dosyası okuma ve kaydetme |
-| [publisher.gd](tools/map_generator/publisher.gd) · [SQL](supabase/migrations/202612220001_fc_levels.sql) · [Test](tests/integration/test_publisher.gd) | Supabase yayıncı oturumu, özel JSON deposu, bölüm kataloğu ve sürüm denetimi |
+| [publisher.gd](tools/map_generator/publisher.gd) · [SQL](supabase/migrations/202612220001_fc_levels.sql) · [Test](tests/integration/test_publisher.gd) | Supabase yayıncı oturumu, katalogdan doğrulanmış JSON indirme, yayınlama ve sürüm denetimi |
 | [publisher_session.gd](tools/map_generator/publisher_session.gd) | Windows hesabına bağlı şifreli yayıncı oturumu |

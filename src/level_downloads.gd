@@ -187,7 +187,7 @@ func _download_pack(first: int) -> bool:
 		if not row is Dictionary or not Codec._integer(row.get("n"), low, high) or not Codec._integer(row.get("revision"), 1, 2147483647):
 			return false
 		var path: Variant = row.get("path")
-		if not path is String or path.length() != 37 or not path.ends_with(".json") or not path.left(32).is_valid_hex_number(false):
+		if not Server.valid_level_path(path):
 			return false
 		available[int(row.n)] = row
 	# Yalnızca geçerli katalog yanıtı yayından kaldırılan bölümleri geçersiz kılar.

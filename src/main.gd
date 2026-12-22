@@ -29,10 +29,17 @@ var _carrier_motion: Dictionary = {}
 var _cooldowns := {}
 const CARRIER_STEP_SECONDS := 0.35
 var _manual := false
+const PREVIEW_SPEEDS := [1, 2, 3, 5, 8, 10]
+var _preview_index := -1
 var _free := false
 var _background := false
 @onready var _purchase := $HUD/Purchase
 @onready var _speed: Button = $HUD/Speed
+
+
+func setup_preview(level: Dictionary) -> void:
+	starting_level = level
+	_preview_index = 0
 
 
 func _ready() -> void:
@@ -110,6 +117,10 @@ func _notification(what: int) -> void:
 
 
 func _cycle_speed() -> void:
+	if _preview_index >= 0:
+		_preview_index = (_preview_index + 1) % PREVIEW_SPEEDS.size()
+		_update_speed_label()
+		return
 	if _free or _purchase.visible or session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
 		return
 	if campaign.seconds <= 0:
@@ -122,6 +133,9 @@ func _cycle_speed() -> void:
 
 
 func _update_speed_label() -> void:
+	if _preview_index >= 0:
+		_speed.text = "▶▶ %d×" % PREVIEW_SPEEDS[_preview_index]
+		return
 	var left := ceili(campaign.seconds)
 	var timer := "∞" if _free else "%02d:%02d" % [floori(left / 60.0), left % 60]
 	_speed.text = "▶▶ %d×  %s" % [3 if _manual or _free else 1, timer]
@@ -140,7 +154,11 @@ func _process(delta: float) -> void:
 		if before != ceili(campaign.seconds):
 			_update_speed_label()
 	# Aynı karede birden çok çıkış ve varış olabilsin. Editörün saati değişmez.
-	for step in (3 if boost > 0 else 1):
+	var steps := 3 if boost > 0 else 1
+	if _preview_index >= 0:
+		steps = PREVIEW_SPEEDS[_preview_index]
+		boost = delta
+	for step in steps:
 		if not is_in_motion() and _cooldowns.is_empty() and _carrier_motion.is_empty():
 			break
 		_advance_carriers(delta if step == 0 else boost)
@@ -325,7 +343,7 @@ func play_column(column_index: int) -> bool:
 	var box := $World/Boxes.get_node_or_null("Box_%d_0" % column_index) as Sprite2D
 	if not box or not session.select_column(column_index):
 		return false
-	if not session.has_waiting_boxes():
+	if _preview_index < 0 and not session.has_waiting_boxes():
 		_free = true
 		_manual = false
 		campaign.flush_time()

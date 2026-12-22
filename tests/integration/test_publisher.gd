@@ -138,3 +138,65 @@ func test_number_name_and_size_errors_are_independent() -> void:
 	panel._prepare(false)
 	assert_true(panel.message.text.begins_with("JSON boyutu"))
 	assert_true(panel.pending.is_empty())
+
+
+func test_download_requires_selection_confirmation_and_valid_document() -> void:
+	var panel := OfflinePublisher.new()
+	add_child_autofree(panel)
+	panel.token = "test"
+	var path := "a".repeat(32) + ".json"
+	var row := {"n": 2, "title": "panda", "revision": 3, "published": true, "path": path}
+	var received := []
+	panel.downloaded.connect(func(doc): received.append(doc))
+	panel.replies = [[row], null, {"version": 1}, JSON.parse_string(FileAccess.get_file_as_string("res://levels/panda.json"))]
+	await panel.open(func(): return {}, "x".repeat(182))
+	assert_eq(panel.level_name.text.length(), 120)
+	assert_true(panel.download.disabled)
+	panel._select_level(0)
+	assert_false(panel.download.disabled)
+	panel._prepare_download()
+	assert_true(panel.confirm.dialog_text.contains("v3"))
+	panel.confirm.canceled.emit()
+	panel.confirm.hide()
+	await panel._send()
+	assert_eq(panel.calls.size(), 1)
+	for i in 3:
+		panel._prepare_download()
+		panel.confirm.hide()
+		await panel._send()
+		assert_eq(panel.calls.back(), ["/storage/v1/object/authenticated/fc-levels/" + path, null])
+		assert_eq(received.size(), 1 if i == 2 else 0)
+	assert_false(panel.visible)
+	assert_true(received[0].has("columns"))
+	panel.rows[2].path = "../invalid.json"
+	panel._selection()
+	assert_true(panel.download.disabled)
+
+
+func test_workshop_opens_download_and_previews_without_spending() -> void:
+	var host := Window.new()
+	add_child_autofree(host)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	host.add_child(editor)
+	editor.work_path = "user://existing.fcmap"
+	var doc := {"version": 1, "name": "Test", "palette": ["ff0000"], "cells": [[0]],
+		"columns": [[{"color": 0, "remaining": 1}]], "slots": 1, "visible": 1,
+		"settings": {"minimum": 1.0}, "solutions": [[0]]}
+	editor._open_document(preload("res://src/core/level_json.gd").decode(doc))
+	while editor.busy:
+		await get_tree().process_frame
+	assert_eq(editor.work_path, "")
+	assert_false(editor._publication().is_empty())
+	var balance := LevelDownloads.seconds
+	editor._play()
+	var window := editor.get_child(-1)
+	var game := window.get_child(0)
+	var button: Button = game.get_node("HUD/Speed")
+	for speed in [1, 2, 3, 5, 8, 10]:
+		assert_eq(button.text, "▶▶ %d×" % speed)
+		button.pressed.emit()
+	assert_true(game.play_column(0))
+	assert_eq(button.text, "▶▶ 1×")
+	game._process(0.5)
+	assert_eq(LevelDownloads.seconds, balance)
+	assert_false(game.get_node("HUD/Purchase").visible)

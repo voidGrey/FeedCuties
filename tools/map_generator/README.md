@@ -6,6 +6,10 @@ Godot 4.7'de `res://tools/map_generator/map_generator.tscn` sahnesini açıp **F
 
 ## Supabase ile yayınlama
 
+**Buluttan düzenleme** için önce açık çalışmanı kaydet. Supabase panelinde bölümü seçip **İndir ve düzenle** düğmesine bas. Onaydan sonra atölye JSON’u açar ve kutu sırasını yeniden doğrular. Kaynak görsel JSON’da bulunmaz. İndirme yerel dosyanın üzerine yazmaz. Değişiklikleri göndermek için paneli tekrar aç, aynı bölüm numarasını ve sürümü kontrol et, **Güncelle** seç. Yeni bölüm açarsan ayrı bir kayıt oluşturursun.
+
+Kutu sırası boş bir FCMAP açtıysan önce **Kutuları üret ve doğrula** seç. Yeni yayın için önerilen ad en fazla 120 karakterdir. Uzun dosya adlarında bu öneriyi düzenleyebilirsin.
+
 1. Üst çubuktan **Supabase** panelini aç. İlk kullanımda yetkili e-posta adresini ve bu uygulama için yeni bir parola girip **İlk kayıt** seç. E-postadaki bağlantıyla hesabını doğrula. Yönlendirme sayfası açılmasa bile atölyeye dönüp **Giriş yap** seçeneğini dene. Supabase panelindeki yönetici parolanı kullanma.
 2. Paneli kapat ve kutuları doğrula. **Supabase** panelinde **Bölüm no.** sayısal sırayı, **Bölüm adı** katalogda ve JSON’da kullanılacak adı belirler. Adı burada değiştirmek yerel çalışma başlığını etkilemez. **Bölüm versiyonu** yeni kayıtta v1, güncellemede mevcut ve sonraki sürümü gösterir. Sürümü sunucu belirler. **Yayınla** seçip bilgileri kontrol et. Boyut sınırı 5 MB, ad sınırı 120 karakterdir.
 3. Düzenlemek için yerel çalışma dosyanı açıp doğrula. Listeden hedef numarayı seçip **Güncelle** ile onayla. Listeden seçim yalnızca hedef numarayı değiştirir. **Yayından kaldır** oyuncu erişimini kapatır. **Yeniden yayınla** atölyede açık olan bölümü gönderir.
