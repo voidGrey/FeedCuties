@@ -25,6 +25,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [017](#017) | Birden fazla slot ve kutu sütununu göster | Kabul edildi · 71/71 test geçti | [#24](https://github.com/voidGrey/FeedCuties/pull/24) |
 | [018](#018) | Çok satırlı örnek bölümü oynanabilir hale getir | Kabul edildi · 74/74 test geçti | [#25](https://github.com/voidGrey/FeedCuties/pull/25) |
 | [025](#025) | Kaynak mozaiği ve bölüm atölyesi | Kabul edildi · 103/103 test geçti | [#30](https://github.com/voidGrey/FeedCuties/pull/30) |
+| [029](#029) | Özel blok verisi, atölye ve ilk karşılaşma | Kabul edildi · 127/127 test geçti | [#34](https://github.com/voidGrey/FeedCuties/pull/34) |
 
 ## 001
 
@@ -314,3 +315,33 @@ Kabul için atölyeden üretilen bölüm JSON olarak yüklenmeli, çözümü do�
 ### Kabul
 
 [#30](https://github.com/voidGrey/FeedCuties/pull/30) · a108672b üzerinde 103/103 test ve 935 doğrulama geçti. Dinozorda 19 üretimin çözümü doğrulandı. Masaüstünde üç dikey boyut kontrol edildi. Fiziksel Android kontrolü bekliyor.
+
+## 029
+
+Özel blok verisi, atölye ve ilk karşılaşma
+
+**Önkoşul** — 028 main’e birleşmiş olmalı.
+
+**İlgili alanlar** — `LevelData`, `LevelJson`, `tools/map_generator/workspace.gd`, `generator.gd`, atölye sahnesi, `src/main.gd` ve cihaz kaydı.
+
+### Davranış
+
+Eski JSON ve .fcmap dosyaları özel nesnesiz açılır. Çalışma dosyası üretim ayarlarını ve elle sabitlenen yerleşimleri, oyun verisi kesinleşmiş düzeni saklar. Mekanik alanlarını ilgili kartta ekle.
+
+Atölyede Özel Bloklar bölümünü aç. Uygun aday başına bağımsız yüzde, adet sınırı ve elle yerleştirme için ortak akışı kur. Yeniden üretim elle konanları korur, çakışmayı bildirir. Bir kutu tek özel tür taşır.
+
+Taslak çözülmeden kaydedilebilir. Düzen değişince eski çözüm geçersiz olur. Oynanabilir dışa aktarım ve yayın güncel jokersiz çözüm doğrulamasından geçer.
+
+Tür ekranda ilk göründüğünde başlık, kısa açıklama, hareketli örnek ve Anladım düğmesi göster. Oyun, otomatik hamleler ve süre durur, örnek çalışır. Aynı türü tekilleştir, farklı türleri sırala. Onaylanan türü cihazda kalıcı tut. Atölyede oyuncu kaydını değiştirmeden tekrar göster.
+
+### Kabul testleri
+
+Eski dosya, taslak dönüşü, geçersiz çözüm, ekran dışı öğe, iki eşzamanlı tür, yeniden başlatma ve atölye tekrarı. Henüz gerçek tür yoksa test verisi kullan.
+
+### 029–036 ortak kabul kuralları
+
+- Her mekanik kendi kartında oyun, görsel ve animasyon, ilk görünüm açıklaması, elle düzenleme, olasılıklı üretim, kayıt ve çözüm desteğiyle teslim edilir. Harita nesneleri için uygun yerleşim adaylarını kullan. Elle eklenenleri yeniden üretimde koru.
+- Oyun ve çözücü aynı LevelSession kurallarını kullanır. Görsel gizlilik veriyi değiştirmez. Hatalı veriyi gerekçesiyle bildir. .fcmap ve JSON dönüşünü, geçerli çözümün oynatılmasını ve geçersiz dışa aktarımı sına.
+- MAP.md ve decisions.md üzerinden güncel sahipleri kontrol et. Luna GDScript ve GUT testlerini, Astra sahne, bağlantı, dikey ekran kontrolü ve belgeleri üstlenir. AGENTS.md doğrulama ve teslim kurallarını uygula.
+
+**Kabul notu** — Geriye uyumluluk kullanıcı kararıyla kabul koşulundan çıkarıldı. İlk mekanik 030 kartında eklenecek.

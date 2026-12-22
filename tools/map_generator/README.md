@@ -104,3 +104,11 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 ### Oynatma hızı
 
 **Oyna** ve **Çözümü izle** pencerelerinde sağ üst düğme etkin hızı gösterir. Her tıklamada 1× → 2× → 3× → 5× → 8× → 10× → 1× sırasıyla ilerler. Hız yalnızca açık oyun sahnesine uygulanır.
+
+## Özel Bloklar
+
+Tür seçip uygun kutu başına yüzdeyi ve toplam adet sınırını ayarla. Kutuyu seçerek **Elle ekle** ile sabitle veya **Elle sil** ile kaldır. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur. İlk gerçek tür 030 kartında eklenecek.
+
+Çözülmemiş taslağı .fcmap olarak saklayabilirsin. Yeniden üretimde önce sabit konumlar ayrılır. JSON içe aktarımında kesinleşmiş türler sabit sayılır. Düzeni değiştirdikten sonra **Sırayı doğrula** seçeneğini kullan. Dışa aktarım ve yayın öncesinde kayıtlı sıralar jokersiz oynatılarak kontrol edilir.
+
+**Tekrar göster** seçilen türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
