@@ -24,10 +24,36 @@ func _ready() -> void:
 	_vibration.toggled.connect(_set_vibration)
 	_load_settings()
 	_show_home()
+	if get_tree().current_scene == self:
+		LevelDownloads.changed.connect(_update_play)
+		LevelDownloads.start()
+
+
+func _update_play() -> void:
+	if LevelDownloads.has_current():
+		%Play.text = "▶  Bölüm %d" % LevelDownloads.current
+	elif LevelDownloads.busy:
+		%Play.text = "İndiriliyor…"
+	elif LevelDownloads.current == 1:
+		%Play.text = "Alıştırma"
+	else:
+		%Play.text = "Yeniden dene" if LevelDownloads.failed else "Yeni bölüm ara"
 
 
 func _open_game() -> void:
-	get_tree().change_scene_to_file(MAIN_SCENE)
+	var level := LevelDownloads.playable()
+	if level.is_empty() and (LevelDownloads.busy or LevelDownloads.current > 1):
+		LevelDownloads.sync_levels(true)
+		return
+	var game := preload(MAIN_SCENE).instantiate()
+	if not level.is_empty():
+		game.starting_level = level
+		game.campaign = LevelDownloads
+		game.campaign_number = LevelDownloads.current
+	elif not LevelDownloads.busy:
+		LevelDownloads.sync_levels(true)
+	if get_tree().change_scene_to_node(game) != OK:
+		game.queue_free()
 
 
 func _open_shop() -> void:

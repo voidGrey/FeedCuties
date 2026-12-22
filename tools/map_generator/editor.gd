@@ -1,5 +1,7 @@
 extends PanelContainer
 
+const GAME_SETTINGS := preload("res://config/game_settings.tres")
+
 const Workspace := preload("res://tools/map_generator/workspace.gd")
 var work_path := ""
 const Generator := preload("res://tools/map_generator/generator.gd")
@@ -51,16 +53,15 @@ const FIELDS := {
 	"alpha": ["Opaklık eşiği %", 45, "Bu değerin altında kalan yarı saydam pikseller boş hücre olur."],
 	"padding": ["Kenar boşluğu", 0, "Şeklin her tarafında bırakılacak boş hücre sayısı."],
 	"slots": ["Aktif kutu yeri", 4, "Aynı anda çalışabilecek kutu sayısı."],
-	"parallel": ["Aynı anda yola çıkan", 3, "Her kutudan aynı anda kaynağa gidebilen asker sayısı. Dönenler sayılmaz."],
-	"spawn_ms": ["Çıkış aralığı (ms)", 180, "Aynı kutudan çıkan iki asker arasındaki süre. 1000 ms bir saniyedir."],
+	"parallel": ["Aynı anda yola çıkan", 3, "Her kutudan aynı anda kaynağa gidebilen birim sayısı. Dönenler sayılmaz."],
 	"columns": ["Kutu sütunu", 4, "Alt bölümde yan yana duran kutu kuyruklarının sayısı."],
 	"visible": ["Görünen sıra", 3, "Her sütunda öndeki kutu dahil kaç sıra gösterileceği."],
-	"units": ["Kutudaki azami asker", 24, "Miktar üst sınırın yarısı ile tamamı arasında rastgele seçilir. Erişilebilir kaynak azsa kutu küçülür."],
+	"min_units": ["Kutudaki minimum birim", 12, "Erişilebilir kaynak bu sayıdan azsa kutu küçülür."],
+	"units": ["Kutudaki azami birim", 24, "Kutu miktarı minimum ve azami değerler arasında rastgele seçilir."],
 	"cover": ["Üst üste dizme %", 30, "Üretilen kutunun bir öncekiyle aynı sütuna eklenme olasılığı."],
 	"shuffle": ["Renk karıştırma %", 20, "Uygun bir seçimde ilerideki farklı bir rengi öne alma olasılığı. Öncelik henüz açılmamış renklerde. 0 kapatır."],
 	"lookahead": ["Öne alma (hamle)", 8, "Bir kutunun çözüm sırasındaki yerinden en fazla kaç hamle önce sunulabileceği."],
 	"blocked_bias": ["Bekleyen kutu tercihi %", 80, "Öne alma sırasında önce hiç çalışamayan, sonra kısmen çalışabilen kutuları tercih etme olasılığı. 0 tüm uygun renklerden rastgele seçer."],
-	"priority_color": ["Öncelikli renk no.", 0, "0 otomatik seçimdir. Palet numarası girerseniz karıştırma sırasında uygun kutular arasında bu renk önce değerlendirilir."],
 	"minimum": ["İstenen çözüm sayısı", 1, "Kaydetmeden önce bulunması gereken farklı jokersiz sütun sıraları."],
 	"attempts": ["Arama denemesi", 24, "Yeterli çözüm bulunamazsa kaç denemeden sonra durulacağı."],
 	"seed": ["Üretim tohumu", 0, "Aynı pozitif sayı ve aynı ayarlarla aynı dizilimi üretin. 0 rastgele seçer."],
@@ -76,7 +77,11 @@ const UNLOCK := preload("res://tools/map_generator/unlock.svg")
 var displayed_source: Image
 var keep_button: Button
 var previous := {}
-var previous_priority := 0
+var previous_priority := []
+var priority_colors := []
+var color_menu := MenuButton.new()
+const MIX_PRESETS := {"Kapalı": [0, 8, 80], "Hafif": [20, 8, 80],
+	"Dengeli": [45, 12, 60], "Yoğun": [75, 16, 80]}
 var undo_button: Button
 var color_mode := OptionButton.new()
 var sampling := OptionButton.new()
@@ -135,6 +140,9 @@ func _ready() -> void:
 	_button(header, "Kaydet", _save_work.bind(false))
 	_button(header, "Farklı kaydet", _save_work.bind(true))
 	_button(header, "JSON aktar", _save_dialog)
+	var publisher := preload("res://tools/map_generator/publisher.gd").new()
+	add_child(publisher)
+	_button(header, "Supabase", func(): publisher.open(_publication, title.text))
 	_button(header, "▶  Oyna", _play, true)
 	var body := _split(panel, false, 362)
 	var sidebar := _card(body, 314)
@@ -179,11 +187,23 @@ func _ready() -> void:
 			trim.button_pressed = true
 			left.add_child(trim)
 		if key == "slots":
-			left = _fold(groups, "Kutular ve askerler")
+			left = _fold(groups, "Kutular ve birimler")
+			_label(left, "Çıkış aralığı · %d ms (oyun ayarı)" % GAME_SETTINGS.spawn_ms, 14)
 		if key == "minimum":
 			left = _fold(groups, "Çözüm araması", true)
 		if key == "shuffle":
 			left = _fold(groups, "Renk sırası")
+			var quick := MenuButton.new()
+			quick.text = "Hazır ayar uygula ▾"
+			for caption in MIX_PRESETS:
+				quick.get_popup().add_item(caption)
+			quick.get_popup().index_pressed.connect(_apply_mix)
+			left.add_child(quick)
+			left.add_child(color_menu)
+			color_menu.get_popup().hide_on_checkable_item_selection = false
+			color_menu.get_popup().index_pressed.connect(_select_priority)
+			color_menu.about_to_popup.connect(_fill_colors)
+			_color_caption()
 		var line := _row(left)
 		line.add_theme_constant_override("separation", 5)
 		var label := _label(line, FIELDS[key][0], 14)
@@ -191,7 +211,7 @@ func _ready() -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_PASS
 		label.tooltip_text = FIELDS[key][2]
 		var spin := SpinBox.new()
-		spin.min_value = 0 if key in ["padding", "cover", "shuffle", "blocked_bias", "priority_color", "merge", "seed", "tolerance", "border", "alpha"] else 1
+		spin.min_value = 0 if key in ["padding", "cover", "shuffle", "blocked_bias", "merge", "seed", "tolerance", "border", "alpha"] else 1
 		spin.allow_greater = key not in ["cover", "shuffle", "blocked_bias", "merge", "tolerance", "border", "alpha"]
 		spin.max_value = 255 if key == "tolerance" else 100
 		if key in TONE_KEYS:
@@ -273,7 +293,7 @@ func _ready() -> void:
 	output.size_flags_horizontal = Control.SIZE_FILL
 	var queue := _card(output, 245)
 	_label(queue, "Kutu sırası", 18)
-	_label(queue, "Her satır bir sütun. İlk kutu solda.\nRenk × asker sayısı    ·    1x5  2x3", 13)
+	_label(queue, "Her satır bir sütun. İlk kutu solda.\nRenk × birim sayısı    ·    1x5  2x3", 13)
 	_text_area(queue, boxes)
 	boxes.text_changed.connect(_invalidate)
 	_button(queue, "Sırayı doğrula", _generate.bind(false))
@@ -482,14 +502,62 @@ func _text_area(parent: Node, area: TextEdit) -> void:
 
 
 func _default(key: String) -> int:
+	if key == "min_units":
+		return ceili(_default("units") * 0.5)
 	var index := DIFFICULTY.find(key)
 	return FIELDS[key][1] if index < 0 else PRESETS[preset.text][index]
+
+
+func _apply_mix(index: int) -> void:
+	var values: Array = MIX_PRESETS.values()[index]
+	fields.shuffle.value = values[0]
+	fields.lookahead.value = values[1]
+	fields.blocked_bias.value = values[2]
+
+
+func _color_caption() -> void:
+	var caption := "Otomatik"
+	if not priority_colors.is_empty():
+		caption = "%d renk seçili" % priority_colors.size()
+		if priority_colors.size() == board.doc.palette.size():
+			caption = "Tüm renkler"
+		elif priority_colors.size() == 1:
+			caption = "Renk %d" % (priority_colors[0] + 1)
+	color_menu.text = "Öncelik · " + caption + " ▾"
+
+
+func _fill_colors() -> void:
+	var popup := color_menu.get_popup()
+	popup.clear()
+	popup.add_item("Otomatik")
+	popup.add_item("Tüm renkler")
+	var colors: Array = board.doc.get("palette", [])
+	popup.set_item_disabled(1, colors.is_empty())
+	for i in colors.size():
+		var swatch := Image.create(18, 18, false, Image.FORMAT_RGB8)
+		swatch.fill(Color(colors[i]))
+		popup.add_icon_check_item(ImageTexture.create_from_image(swatch), "%d   #%s" % [i + 1, colors[i]])
+		popup.set_item_checked(i + 2, i in priority_colors)
+
+
+func _select_priority(index: int) -> void:
+	if index < 2:
+		priority_colors = [] if index == 0 else range(board.doc.palette.size())
+	else:
+		var color := index - 2
+		if color in priority_colors:
+			priority_colors.erase(color)
+		else:
+			priority_colors.append(color)
+		color_menu.get_popup().set_item_checked(index, color in priority_colors)
+	_color_caption()
+	_invalidate()
 
 
 func _preset(index: int) -> void:
 	preset.select(index)
 	for key in fields:
-		if key in DIFFICULTY:
+		if key in DIFFICULTY or key == "min_units":
 			fields[key].value = _default(key)
 		defaults[key].tooltip_text = "Varsayılana dön  ·  %d" % _default(key)
 
@@ -510,6 +578,7 @@ func _write_work(path: String) -> void:
 	var settings := _image_options()
 	for key in fields:
 		settings[key] = int(fields[key].value)
+	settings.priority_colors = priority_colors
 	var data := {"title": title.text, "settings": settings, "applied": image_settings,
 		"doc": {"cells": board.doc.cells, "palette": board.doc.palette, "locks": board.doc.locks},
 		"boxes": boxes.text, "difficulty": preset.selected, "colors": color_mode.selected,
@@ -526,7 +595,23 @@ func _read_work(path: String) -> void:
 	if data.is_empty():
 		status.text = "Çalışma dosyası okunamadı."
 		return
-	data.settings.merge({"shuffle": 0, "lookahead": 8, "blocked_bias": 80, "priority_color": 0})
+	data.settings.merge({"shuffle": 0, "lookahead": 8, "blocked_bias": 80})
+	if Codec._integer(data.settings.get("units"), 1, 2147483647):
+		data.settings.merge({"min_units": ceili(data.settings.units * 0.5)})
+	var selected: Variant = data.settings.get("priority_colors", [])
+	var legacy: Variant = data.settings.get("priority_color", 0)
+	var count: int = data.doc.palette.size()
+	if not selected is Array or not Codec._integer(legacy, 0, count):
+		status.text = "Geçersiz renk önceliği."
+		return
+	var priorities := []
+	if not data.settings.has("priority_colors") and legacy > 0:
+		priorities.append(int(legacy) - 1)
+	for color in selected:
+		if not Codec._integer(color, 0, count - 1) or int(color) in priorities:
+			status.text = "Geçersiz renk önceliği."
+			return
+		priorities.append(int(color))
 	for options in [data.settings, data.applied]:
 		options.merge({"sampling": Generator.Sampling.LANCZOS})
 		for key in TONE_KEYS:
@@ -564,6 +649,7 @@ func _read_work(path: String) -> void:
 	work_path = path
 	title.text = data.title
 	board.fit()
+	priority_colors = priorities
 	_display(data.doc)
 	boxes.text = data.boxes
 	status.text = "Çalışma açıldı. Oynamak için kutuları üretin veya sırayı doğrulayın."
@@ -612,7 +698,7 @@ func _open(path: String) -> void:
 		fields.shuffle.value = 0
 		fields.lookahead.value = 8
 		fields.blocked_bias.value = 80
-		fields.priority_color.value = 0
+		priority_colors = []
 		sampling.select(Generator.Sampling.LANCZOS)
 		for key in TONE_KEYS:
 			fields[key].value = FIELDS[key][1]
@@ -624,10 +710,11 @@ func _open(path: String) -> void:
 			for key in FIELDS:
 				if doc.settings.get(key) is float:
 					fields[key].value = doc.settings[key]
+			if not doc.settings.has("min_units"):
+				fields.min_units.value = ceili(fields.units.value * 0.5)
 		fields.side.value = maxi(doc.cells.size(), doc.cells[0].size())
 		fields.slots.value = doc.slots
 		fields.parallel.value = doc.parallel
-		fields.spawn_ms.value = doc.spawn_ms
 		fields.visible.value = doc.visible
 		fields.columns.value = doc.columns.size()
 		if not doc.get("solutions") is Array:
@@ -681,13 +768,17 @@ func _image_ready(doc: Dictionary) -> void:
 	doc.solutions = []
 	if options.panda:
 		Palette.panda(doc)
-	var priority := int(fields.priority_color.value) - 1
-	var new_priority := 0
+	var new_priority := []
 	if source == displayed_source:
 		Palette.restore_locks(doc, board.doc, 4 if options.panda else options.colors)
-		if priority >= 0 and priority < board.doc.palette.size():
-			new_priority = doc.palette.find(board.doc.palette[priority]) + 1
-	fields.priority_color.value = new_priority
+		if priority_colors.size() == board.doc.palette.size():
+			new_priority = range(doc.palette.size())
+		else:
+			for priority in priority_colors:
+				var next: int = doc.palette.find(board.doc.palette[priority])
+				if next >= 0 and next not in new_priority:
+					new_priority.append(next)
+	priority_colors = new_priority
 	displayed_source = source
 	board.fit()
 	_display(doc)
@@ -705,6 +796,7 @@ func _display(doc: Dictionary, preserve_undo := false) -> void:
 	if not doc.has("locks"):
 		doc.locks = []
 	board.doc = doc
+	_color_caption()
 	_update_locks()
 	board.history.clear()
 	paint_undo.disabled = true
@@ -813,8 +905,11 @@ func _reduce(keep: Array) -> void:
 					return
 		doc.columns = columns
 	previous = doc.duplicate(true)
-	previous_priority = int(fields.priority_color.value)
-	fields.priority_color.value = keep.find(previous_priority - 1) + 1
+	previous_priority = priority_colors
+	priority_colors = []
+	for color in previous_priority:
+		if color in keep:
+			priority_colors.append(keep.find(color))
 	var colors := keep.map(func(i): return doc.palette[i])
 	Palette.remap_colors(doc, colors, keep)
 	_display(doc, true)
@@ -823,7 +918,7 @@ func _reduce(keep: Array) -> void:
 
 func _undo_palette() -> void:
 	if not previous.is_empty():
-		fields.priority_color.value = previous_priority
+		priority_colors = previous_priority
 		_display(previous)
 		_invalidate()
 
@@ -874,12 +969,12 @@ func _generate(rebuild: bool) -> void:
 		return
 	var doc := board.doc.duplicate(true)
 	doc.name = title.text
-	if rebuild and options.shuffle > 0 and options.priority_color > doc.palette.size():
-		status.text = "Öncelikli renk için paletteki bir numarayı veya otomatik seçim için 0 girin."
-		return
+	options.priority_colors = priority_colors.duplicate()
 	doc.slots = options.slots
 	doc.parallel = options.parallel
-	doc.spawn_ms = options.spawn_ms
+	if rebuild and options.min_units > options.units:
+		status.text = "Minimum birim sayısı azami birim sayısını aşamaz."
+		return
 	doc.visible = options.visible
 	if doc.cells.all(func(row): return row.count(-1) == row.size()):
 		status.text = "En az bir kaynak gerekli."
@@ -887,7 +982,7 @@ func _generate(rebuild: bool) -> void:
 	if not rebuild:
 		doc.columns = _read_columns()
 		if Codec.decode(doc).is_empty():
-			status.text = "Kutu biçimini ve her rengin toplam asker sayısını kontrol edin."
+			status.text = "Kutu biçimini ve her rengin toplam birim sayısını kontrol edin."
 			return
 		options.columns = doc.columns.size()
 	_begin("Kutular hazırlanıyor" if rebuild else "Kutu sırası doğrulanıyor", generator.generate.bind(doc, options, rebuild))
@@ -974,6 +1069,12 @@ func _verified() -> bool:
 		return false
 	board.doc.name = title.text.strip_edges()
 	return true
+
+
+func _publication() -> Dictionary:
+	if busy or solutions.text.is_empty():
+		return {}
+	return Codec.decode(board.doc)
 
 
 func _save_dialog() -> void:

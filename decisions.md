@@ -1,5 +1,15 @@
 # Teknik kararlar
 
+## Bölüm indirme ve ilerleme
+
+LevelDownloads sahneler arasında çalışır. 100’lük aralıkların 90. bölümünden itibaren sonraki aralığı da ister. Böylece menüden oyuna geçiş indirmeyi kesmez.
+Sürüm ve içerik aynı dosyada saklanır. Yalnızca doğrulanmış JSON eski dosyanın yerini alır. Ağ kesintisi yerel bölümleri silmez.
+
+## Bölüm yayını
+
+Atölye doğrulanmış JSON’u her yüklemede yeni bir yola yazar. Katalog, dosya yüklenince beklenen sürümü kontrol ederek yolu değiştirir. Böylece yarım yükleme veya eski bir oturum güncel bölümü ezmez.
+Oyuncular yalnızca yayındaki dosyaları okuyabilir. Sunucu yazma yetkisini doğrulanmış hesap ve yayıncı listesiyle sınırlar.
+
 ## Dikdörtgen mozaik ve kaynak yüzeyi
 
 JSON ve FCMAP boyutlarını satır sayısı ve ortak satır genişliği belirler. Böylece eski kare kayıtlar geçerli kalır ve yeni görseller gereksiz boş satır ya da sütun taşımaz.
@@ -66,5 +76,7 @@ Böylece bir teslimat sonraki oyunun kaynaklarını veya sayaçlarını değişt
 ## Bölüm üretimi
 
 Atölye bağımsız bir F6 sahnesidir. Oyun yalnızca sürümlü JSON verisini okur. Böylece Android kaynak paketine üretici girmez.
-JSON bölümlerinde her kutunun bağımsız çıkış kapasitesi vardır. Böylece ilk kutu diğer kutuların askerlerini bekletemez. Hedef rezervasyonları tüm kutular için ortaktır.
+JSON bölümlerinde her kutunun bağımsız çıkış kapasitesi vardır. Böylece ilk kutu diğer kutuların birimlerini bekletemez. Hedef rezervasyonları tüm kutular için ortaktır.
+Oyun ve atölye çıkış aralığını aynı `config/game_settings.tres` kaynağından okur.
+Eski bölüm dosyalarındaki süre yok sayılır. Böylece hız ayarı tüm bölümlerde tek yerden değişir.
 Çözüm araması seçimleri sırayla doğrular. Oynatıcı boş slotları paralel doldurduğunda kaynaklara varış sırası değişebilir.

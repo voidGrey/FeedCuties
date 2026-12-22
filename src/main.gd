@@ -1,5 +1,7 @@
 extends Control
 
+const GAME_SETTINGS := preload("res://config/game_settings.tres")
+
 const LevelSessionModel = preload("res://src/core/level_session.gd")
 const LevelDataModel = preload("res://src/core/level_data.gd")
 const GridPathsModel = preload("res://src/core/grid_paths.gd")
@@ -8,6 +10,9 @@ const BOX_COLORS := {"red": Color("#ff515e"), "blue": Color("#3199ff")}
 
 var session: LevelSession
 var level_name := ""
+var campaign_number := 0
+const Campaign := preload("res://src/level_downloads.gd")
+var campaign: Campaign
 var starting_level: Dictionary = LevelDataModel.PLAYABLE_EXAMPLE
 @export_file("*.json") var level_file := ""
 var display_regions: Dictionary = {}
@@ -38,7 +43,22 @@ func _ready() -> void:
 		else:
 			starting_level = custom
 	load_level(starting_level)
-	_content.get_node("Retry").pressed.connect(func(): load_level(_level))
+	_content.get_node("Retry").pressed.connect(_continue_or_retry)
+
+
+func _continue_or_retry() -> void:
+	if campaign_number == 0 or session.outcome != LevelSessionModel.Outcome.Result.WIN:
+		load_level(_level)
+		return
+	if campaign_number == campaign.current and not campaign.complete(campaign_number):
+		_content.get_node("Details").text = "İlerleme kaydedilemedi. Tekrar dene."
+		return
+	var next := campaign.playable()
+	if next.is_empty():
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+		return
+	campaign_number = campaign.current
+	load_level(next)
 
 
 func load_level(level: Dictionary) -> void:
@@ -135,7 +155,7 @@ func _advance_carriers(delta: float) -> void:
 		if not motion.departed:
 			if _flights.has(motion.slot) or _cooldowns.has(motion.slot) or not session.depart(carrier_id):
 				continue
-			_cooldowns[motion.slot] = _level.get("spawn_ms", 180) / 1000.0
+			_cooldowns[motion.slot] = GAME_SETTINGS.spawn_ms / 1000.0
 			motion.route = GridPathsModel.route_to_source_neighbor(session.grid, motion.end_cell, motion.source_cell)
 			motion.departed = true
 			changed = true
@@ -436,6 +456,11 @@ func _refresh_boxes() -> void:
 		_pose_flight(slot)
 	_result.visible = _flights.is_empty() and not message.is_empty()
 	if not message.is_empty():
+		if campaign_number > 0:
+			var won := session.outcome == LevelSessionModel.Outcome.Result.WIN
+			_content.get_node("Retry").text = "Devam et" if won else "Tekrar dene"
+			if won and campaign_number == campaign.current:
+				campaign.complete(campaign_number)
 		_content.get_node("Title").text = message
 		_content.get_node("Details").text = "%s\nTeslim edilen  •  %d" % [level_name, _delivered]
 
