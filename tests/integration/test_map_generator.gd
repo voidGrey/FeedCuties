@@ -4,6 +4,36 @@ const Generator := preload("res://tools/map_generator/generator.gd")
 const Codec := preload("res://src/core/level_json.gd")
 const Palette := preload("res://tools/map_generator/palette.gd")
 const Board := preload("res://tools/map_generator/canvas.gd")
+const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
+
+
+func test_special_block_type_is_preserved_and_invalid_data_is_rejected() -> void:
+	var doc := {"version": 1, "name": "Deneme", "palette": ["123456"],
+		"cells": [[0]], "columns": [[{"color": 0, "remaining": 1, "special_type": "test_kind"}]],
+		"slots": 1, "visible": 1, "special_blocks": {"test_kind": {"percent": 50, "limit": 1}}}
+	var decoded := Codec.decode(doc)
+	assert_false(decoded.is_empty())
+	assert_eq(decoded.columns[0][0].special_type, "test_kind")
+	assert_eq(decoded.special_blocks.test_kind.percent, 50)
+	doc.columns[0][0].special_type = ""
+	assert_true(Codec.decode(doc).is_empty())
+	doc.columns[0][0].special_type = "test_kind"
+	doc.special_blocks.test_kind.limit = 1000
+	assert_true(Codec.decode(doc).is_empty())
+
+
+func test_special_block_generation_keeps_manual_and_caps_independent_type() -> void:
+	var columns := [[{"color": 0, "remaining": 1, "special_type": "test_kind"}],
+		[{"color": 1, "remaining": 1}], [{"color": 1, "remaining": 1}]]
+	var result := SpecialBlockRules.apply(columns,
+		{"special_blocks": {"test_kind": {"percent": 100, "limit": 2}}}, ["test_kind"], 5)
+	var count := 0
+	for column in result:
+		for box in column:
+			if box.get("special_type", "") == "test_kind":
+				count += 1
+	assert_eq(count, 2)
+	assert_eq(result[0][0].special_type, "test_kind")
 
 
 func test_tone_controls_target_dark_and_light_pixels_separately() -> void:
@@ -28,9 +58,16 @@ func test_inaccessible_color_moves_forward_independently_of_palette() -> void:
 	var doc := {"name": "Katmanlar", "palette": ["084230", "eecd3f"],
 		"cells": [[1, 1, 1], [0, 0, 0], [0, 0, 0]], "slots": 2, "visible": 2}
 	var options := {"columns": 2, "units": 3, "minimum": 1, "attempts": 3,
-		"seed": 5, "cover": 0, "shuffle": 100, "lookahead": 10, "blocked_bias": 100}
+		"seed": 5, "cover": 0, "shuffle": 100, "lookahead": 10, "blocked_bias": 100,
+		"special_types": ["test_kind"], "special_blocks": {"test_kind": {"percent": 100, "limit": 1}}}
 	var generator := Generator.new()
 	var mixed := generator.generate(doc.duplicate(true), options, true)
+	var generated_specials := 0
+	for column in mixed.columns:
+		for box in column:
+			if box.get("special_type", "") == "test_kind":
+				generated_specials += 1
+	assert_eq(generated_specials, 1)
 	var order: Array = mixed.solutions[0]
 	assert_true(Generator.wins(mixed, order))
 	doc.palette = ["1166ff", "222222"]

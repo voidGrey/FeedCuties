@@ -113,6 +113,11 @@ var tool_buttons := []
 var paint_undo: Button
 var preset := OptionButton.new()
 var replay := OptionButton.new()
+var special_kind := OptionButton.new()
+var special_percent := SpinBox.new()
+var special_limit := SpinBox.new()
+var special_target := OptionButton.new()
+var special_summary := Label.new()
 var parallel_replay := CheckBox.new()
 var paint_hint := Label.new()
 
@@ -298,6 +303,35 @@ func _ready() -> void:
 	_text_area(queue, boxes)
 	boxes.text_changed.connect(_invalidate)
 	_button(queue, "Sırayı doğrula", _generate.bind(false))
+	var special_group := _fold(sidebar, "Özel Bloklar")
+	_label(special_group, "Henüz özel blok türü eklenmedi.", 12)
+	var special_row := _row(special_group)
+	special_kind.add_item("Tür bulunmuyor")
+	special_kind.disabled = true
+	special_kind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	special_row.add_child(special_kind)
+	special_percent.min_value = 0
+	special_percent.max_value = 100
+	special_percent.suffix = "%"
+	special_percent.value = 0
+	special_percent.custom_minimum_size.x = 88
+	special_row.add_child(special_percent)
+	special_limit.min_value = 0
+	special_limit.max_value = 999
+	special_limit.value = 0
+	special_limit.custom_minimum_size.x = 88
+	special_row.add_child(special_limit)
+	var special_actions := _row(special_group)
+	special_target.add_item("Tür bulunmuyor")
+	special_target.disabled = true
+	special_percent.editable = false
+	special_limit.editable = false
+	special_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	special_actions.add_child(special_target)
+	_button(special_actions, "Elle ekle", _special_add)
+	_button(special_actions, "Elle sil", _special_remove)
+	_button(special_group, "Tekrar göster", _special_replay)
+	special_group.add_child(special_summary)
 	var right := _card(output, 245)
 	_label(right, "Çözüm sıraları", 18)
 	_label(right, "Soldan sağa sütun numaraları", 13)
@@ -581,7 +615,8 @@ func _write_work(path: String) -> void:
 		settings[key] = int(fields[key].value)
 	settings.priority_colors = priority_colors
 	var data := {"title": title.text, "settings": settings, "applied": image_settings,
-		"doc": {"cells": board.doc.cells, "palette": board.doc.palette, "locks": board.doc.locks},
+		"doc": {"cells": board.doc.cells, "palette": board.doc.palette, "locks": board.doc.locks,
+			"columns": board.doc.get("columns", []), "special_blocks": board.doc.get("special_blocks", {})},
 		"boxes": boxes.text, "difficulty": preset.selected, "colors": color_mode.selected,
 		"background": background_mode.selected, "parallel_replay": parallel_replay.button_pressed}
 	if Workspace.save(path, data, displayed_source):
@@ -652,6 +687,9 @@ func _read_work(path: String) -> void:
 	board.fit()
 	priority_colors = priorities
 	_display(data.doc)
+	board.doc.columns = data.doc.get("columns", [])
+	board.doc.special_blocks = data.doc.get("special_blocks", {})
+	_refresh_special_targets()
 	boxes.text = data.boxes
 	status.text = "Kutu sırası boş. Önce Kutuları üret ve doğrula seç." if boxes.text.strip_edges().is_empty() else "Çalışma açıldı. Sırayı doğrula seç."
 
@@ -1064,6 +1102,7 @@ func _finish(doc: Dictionary) -> void:
 		status.text = "Sınır içinde yeterli çözüm bulunamadı. Sütun veya deneme sayısını artırın."
 		return
 	_display(doc)
+	_refresh_special_targets()
 	doc.difficulty = preset.selected
 	var lines := PackedStringArray()
 	for order in doc.solutions:
@@ -1079,6 +1118,35 @@ func _verified() -> bool:
 		return false
 	board.doc.name = title.text.strip_edges()
 	return true
+
+
+func _refresh_special_targets() -> void:
+	special_target.clear()
+	special_target.add_item("Tür bulunmuyor")
+	special_target.disabled = true
+	special_summary.text = "Elle yerleştirme tür eklenince kullanılabilir."
+
+
+func _special_add() -> void:
+	if special_target.disabled or special_target.item_count == 0:
+		status.text = "Önce kutuları üretin."
+		return
+	status.text = "Henüz özel blok türü eklenmedi."
+
+
+func _special_remove() -> void:
+	if special_target.disabled or special_target.item_count == 0:
+		status.text = "Önce kutuları üretin."
+		return
+	status.text = "Henüz özel blok türü eklenmedi."
+
+
+func _special_replay() -> void:
+	var encounter := get_node_or_null("FirstEncounter")
+	if encounter and encounter.has_method("open_for_workshop"):
+		encounter.open_for_workshop()
+	else:
+		status.text = "İlk karşılaşma açıklaması henüz bağlı değil."
 
 
 func _publication() -> Dictionary:

@@ -1,0 +1,35 @@
+extends CanvasLayer
+
+@onready var _title: Label = $Panel/VBox/Title
+@onready var _description: Label = $Panel/VBox/Description
+@onready var _example: Control = $Panel/VBox/Example
+@onready var _confirm: Button = $Panel/VBox/Confirm
+
+var _resume_after_close := false
+
+
+func _ready() -> void:
+	_confirm.pressed.connect(_confirm_explanation)
+	hide()
+
+
+func open_for_workshop() -> void:
+	open("Özel bloklar", "Bu bölümde özel blok türü henüz eklenmedi.", true)
+
+
+func open(title_text: String, description_text: String, workshop := false) -> void:
+	_title.text = title_text
+	_description.text = description_text
+	_resume_after_close = not get_tree().paused
+	get_tree().paused = true
+	show()
+	_example.set_process(true)
+	if _example.has_method("start_example"):
+		_example.start_example(workshop)
+
+
+func _confirm_explanation() -> void:
+	hide()
+	_example.set_process(false)
+	if _resume_after_close:
+		get_tree().paused = false

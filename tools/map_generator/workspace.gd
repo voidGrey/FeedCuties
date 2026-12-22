@@ -53,7 +53,10 @@ static func read(path: String) -> Dictionary:
 			locks.append(int(value))
 	doc.locks = locks
 	doc.version = 1
-	doc.columns = []
+	if not doc.get("columns") is Array:
+		doc.columns = []
+	if not doc.get("special_blocks", {}) is Dictionary:
+		doc.special_blocks = {}
 	doc.solutions = []
 	raw.image = null
 	if raw.has("png"):

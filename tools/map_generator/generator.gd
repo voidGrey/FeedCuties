@@ -3,6 +3,7 @@ extends RefCounted
 const Codec := preload("res://src/core/level_json.gd")
 const Data := preload("res://src/core/level_data.gd")
 const Outcome := preload("res://src/core/level_outcome.gd")
+const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
 signal progress(stage: String, done: int, total: int)
@@ -448,4 +449,6 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		return {}
 	doc.solutions = solutions
 	doc.settings = options
+	if options.get("special_types", []) is Array and not options.get("special_types", []).is_empty():
+		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, int(options.get("seed", 1)))
 	return doc

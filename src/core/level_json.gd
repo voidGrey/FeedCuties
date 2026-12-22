@@ -62,10 +62,21 @@ static func decode(raw: Variant) -> Dictionary:
 				return {}
 			box.color = int(box.color)
 			box.remaining = int(box.remaining)
+			if box.has("special_type") and (not box.special_type is String or box.special_type.is_empty()):
+				return {}
 			counts[box.color] = counts.get(box.color, 0) - box.remaining
 	for count in counts.values():
 		if count != 0:
 			return {}
+	if doc.has("special_blocks"):
+		if not doc.special_blocks is Dictionary:
+			return {}
+		for kind in doc.special_blocks:
+			var config: Variant = doc.special_blocks[kind]
+			if not kind is String or kind.is_empty() or not config is Dictionary:
+				return {}
+			if not _integer(config.get("percent"), 0, 100) or not _integer(config.get("limit"), 0, 999):
+				return {}
 	return doc
 
 
@@ -95,7 +106,7 @@ static func to_level(doc: Dictionary) -> Dictionary:
 			box.color = str(box.color)
 	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "grid": grid, "pit": entry, "exits": exits,
 		"columns": columns, "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
-		"per_slot": doc.get("parallel", 3),
+		"per_slot": doc.get("parallel", 3), "special_blocks": doc.get("special_blocks", {}).duplicate(true),
 		"visible": doc.visible, "palette": doc.palette}
 
 
