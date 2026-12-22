@@ -1,12 +1,5 @@
 extends RefCounted
 
-static func record_response(records: Dictionary, kind: String, workshop: bool) -> Dictionary:
-	var updated := records.duplicate(true)
-	if not workshop and not kind.is_empty():
-		updated[kind] = true
-	return updated
-
-
 static func has_seen(records: Dictionary, kind: String) -> bool:
 	return records.get(kind, false) == true
 

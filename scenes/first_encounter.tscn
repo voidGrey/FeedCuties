@@ -86,7 +86,6 @@ modulate = Color(1,0.62,0.25,1)
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Panel/VBox/Example"]
 libraries = {&"": SubResource("Library")}
-autoplay = "bounce"
 
 [node name="Description" type="Label" parent="Panel/VBox"]
 layout_mode = 2

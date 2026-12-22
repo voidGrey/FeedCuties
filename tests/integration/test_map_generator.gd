@@ -5,7 +5,6 @@ const Codec := preload("res://src/core/level_json.gd")
 const Palette := preload("res://tools/map_generator/palette.gd")
 const Board := preload("res://tools/map_generator/canvas.gd")
 const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
-const EncounterRecords := preload("res://src/core/encounter_records.gd")
 
 
 func test_special_block_type_is_preserved_and_invalid_data_is_rejected() -> void:
@@ -44,19 +43,6 @@ func test_special_block_generation_keeps_manual_and_caps_independent_type() -> v
 			if box.get("special_type", "") == "other_test":
 				other_count += 1
 	assert_eq(other_count, 1)
-
-
-func test_workshop_replay_does_not_record_first_encounter_answer() -> void:
-	var records := {"existing": true}
-	var after_workshop := EncounterRecords.record_response(records, "test_kind", true)
-	assert_eq(after_workshop, records)
-	assert_false(EncounterRecords.has_seen(after_workshop, "test_kind"))
-	var after_answer := EncounterRecords.record_response(after_workshop, "test_kind", false)
-	assert_true(EncounterRecords.has_seen(after_answer, "test_kind"))
-	var path := "user://029_first_encounter_test.json"
-	assert_true(EncounterRecords.save_file(path, after_answer))
-	assert_true(EncounterRecords.has_seen(EncounterRecords.load_file(path), "test_kind"))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func test_tone_controls_target_dark_and_light_pixels_separately() -> void:
@@ -501,3 +487,59 @@ func test_box_limits_allow_only_accessible_remainder_below_minimum() -> void:
 	assert_false(Codec.to_level(decoded).has("spawn_ms"))
 	options.min_units = 4
 	assert_true(generator.generate(doc, options, true).is_empty())
+
+
+func test_manual_special_draft_replay_and_solution_guard() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	editor.title.text = "Deneme"
+	var doc := {"version": 1, "name": "Deneme", "palette": ["ff0000"], "cells": [[0]], "slots": 1, "visible": 1,
+		"columns": [[{"color": 0, "remaining": 1}]], "solutions": [[0]], "special_types": ["ilk", "ikinci"],
+		"special_blocks": {"ilk": {"percent": 0, "limit": 1}, "ikinci": {"percent": 100, "limit": 1}}}
+	editor._finish(doc)
+	assert_false(editor._publication().is_empty())
+	editor._special_add()
+	assert_true(editor._publication().is_empty())
+	assert_true(editor.board.doc.solutions.is_empty())
+	editor.special_kind.select(1)
+	editor._on_special_kind_changed(1)
+	editor._special_add()
+	assert_eq(editor.board.doc.columns[0][0].special_type, "ilk")
+	editor._special_replay()
+	var panel := editor.get_node("FirstEncounter")
+	assert_eq(panel._kind, "ikinci")
+	panel.get_node("Panel/VBox/Confirm").pressed.emit()
+	assert_false(get_tree().paused)
+	var path := "user://special-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	editor._read_work(path)
+	DirAccess.remove_absolute(path)
+	var pins: Array = editor._manual_special_placements()
+	assert_eq(pins.size(), 1)
+	var settings := {"special_blocks": doc.special_blocks, "manual_placements": pins}
+	var columns := [[{"color": 0, "remaining": 1}]]
+	var result := SpecialBlockRules.apply(columns, settings, ["ikinci", "ilk"], 1)
+	assert_eq(result[0][0].special_type, "ilk")
+	columns[0][0].remaining = 2
+	assert_true(SpecialBlockRules.apply(columns, settings, ["ikinci", "ilk"], 1).is_empty())
+	doc.columns = result
+	doc.solutions = [[0]]
+	editor._finish(doc)
+	var exported: Dictionary = editor._publication()
+	assert_false(exported.has("special_blocks"))
+	assert_false(exported.columns[0][0].has("special_fixed"))
+	assert_eq(exported.columns[0][0].special_type, "ilk")
+	var restored := Codec.decode(JSON.parse_string(JSON.stringify(exported)))
+	editor._import_specials(restored)
+	assert_true(restored.columns[0][0].special_fixed)
+	assert_eq(restored.special_types, ["ilk"])
+	editor.board.doc.solutions = [[]]
+	assert_true(editor._publication().is_empty())
+	var invalid_path := "user://invalid-%d.json" % Time.get_ticks_usec()
+	editor._save(invalid_path)
+	assert_false(FileAccess.file_exists(invalid_path))
+	await get_tree().process_frame
+	await get_tree().process_frame

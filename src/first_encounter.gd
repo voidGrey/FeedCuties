@@ -18,26 +18,28 @@ func _ready() -> void:
 	hide()
 
 
-func open_for_workshop() -> void:
-	open("Özel bloklar", "Henüz özel blok türü eklenmedi.", true, "")
-
-
-func open(title_text: String, description_text: String, workshop := false, kind := "") -> void:
-	_title.text = title_text
-	_description.text = description_text
+func present(kind: String, workshop := false) -> void:
+	if visible:
+		return
+	_title.text = kind.capitalize()
+	_description.text = "Bu kutu özel bir özellik taşıyor. Kutunun üstündeki işarete dikkat et."
 	_kind = kind
 	_workshop = workshop
 	_resume_after_close = not get_tree().paused
 	get_tree().paused = true
 	show()
-	_example.set_process(true)
-	if _example.has_method("start_example"):
-		_example.start_example(workshop)
+	_example.get_node("AnimationPlayer").play("bounce")
+	_confirm.grab_focus()
 
 
 func _confirm_explanation() -> void:
-	answered.emit(_kind, _workshop)
+	_example.get_node("AnimationPlayer").stop()
 	hide()
-	_example.set_process(false)
 	if _resume_after_close:
+		get_tree().paused = false
+	answered.emit(_kind, _workshop)
+
+
+func _exit_tree() -> void:
+	if visible and _resume_after_close:
 		get_tree().paused = false

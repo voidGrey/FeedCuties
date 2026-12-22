@@ -36,6 +36,7 @@ var _preview_index := -1
 var _free := false
 var _background := false
 var _encounter_records: Dictionary = {}
+var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
 @onready var _speed: Button = $HUD/Speed
 
@@ -46,10 +47,9 @@ func setup_preview(level: Dictionary) -> void:
 
 
 func _ready() -> void:
-	_load_encounter_records()
-	var first_encounter := get_node_or_null("FirstEncounter")
-	if first_encounter and first_encounter.has_signal("answered"):
-		first_encounter.answered.connect(_on_first_encounter_answered)
+	if _preview_index < 0:
+		_load_encounter_records()
+	$FirstEncounter.answered.connect(_on_first_encounter_answered)
 	if not campaign:
 		campaign = LevelDownloads
 	_purchase.bought.connect(_cycle_speed)
@@ -443,18 +443,14 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 		return {"color": "", "label": "", "remaining": 0}
 	var box: Dictionary = session.boxes.columns[column_index][box_index]
 	var color: String = box.get("color", "red")
-	return {
-		"color": color,
-		"label": _color_label(color),
-		"remaining": int(box.get("remaining", 0)),
-		"special_type": str(box.get("special_type", "")),
-	}
+	var data := {"color": color, "label": _color_label(color), "remaining": int(box.get("remaining", 0))}
+	if box.has("special_type"):
+		data.special_type = box.special_type
+	return data
 
 
 func _check_first_encounter() -> void:
-	var encounter := get_node_or_null("FirstEncounter")
-	if not encounter or not encounter.has_method("open"):
-		return
+	var encounter := $FirstEncounter
 	if encounter.visible:
 		return
 	var visible_boxes: Array = []
@@ -469,25 +465,19 @@ func _check_first_encounter() -> void:
 		var kind := str(box.get("special_type", ""))
 		if kind.is_empty() or EncounterRecords.has_seen(_encounter_records, kind):
 			continue
-		var config: Dictionary = _level.get("special_blocks", {}).get(kind, {})
-		var explanation := str(config.get("description", "Bu özel blok türüyle ilk kez karşılaşıyorsun."))
-		encounter.open("Özel blok", explanation, false, kind)
+		encounter.present(kind, _preview_index >= 0)
 		return
 
 
 func _on_first_encounter_answered(kind: String, workshop: bool) -> void:
-	if workshop or kind.is_empty():
-		return
-	_encounter_records = EncounterRecords.record_response(_encounter_records, kind, workshop)
-	_save_encounter_records()
+	_encounter_records[kind] = true
+	if not workshop and not EncounterRecords.save_file(encounter_records_path, _encounter_records):
+		push_warning("Özel blok onayı kaydedilemedi.")
+	_check_first_encounter()
 
 
 func _load_encounter_records() -> void:
-	_encounter_records = EncounterRecords.load_file(ENCOUNTERS_PATH)
-
-
-func _save_encounter_records() -> void:
-	EncounterRecords.save_file(ENCOUNTERS_PATH, _encounter_records)
+	_encounter_records = EncounterRecords.load_file(encounter_records_path)
 
 
 func _slot_presentation(slot_index: int = 0) -> Dictionary:
