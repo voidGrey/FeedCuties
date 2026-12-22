@@ -77,6 +77,12 @@ static func decode(raw: Variant) -> Dictionary:
 				return {}
 			if not _integer(config.get("percent"), 0, 100) or not _integer(config.get("limit"), 0, 999):
 				return {}
+	if doc.has("special_types"):
+		if not doc.special_types is Array:
+			return {}
+		for kind in doc.special_types:
+			if not kind is String or kind.is_empty():
+				return {}
 	return doc
 
 
@@ -107,6 +113,7 @@ static func to_level(doc: Dictionary) -> Dictionary:
 	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "grid": grid, "pit": entry, "exits": exits,
 		"columns": columns, "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
 		"per_slot": doc.get("parallel", 3), "special_blocks": doc.get("special_blocks", {}).duplicate(true),
+		"special_types": doc.get("special_types", []).duplicate(),
 		"visible": doc.visible, "palette": doc.palette}
 
 

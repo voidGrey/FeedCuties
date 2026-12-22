@@ -449,6 +449,8 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		return {}
 	doc.solutions = solutions
 	doc.settings = options
+	doc.special_blocks = options.get("special_blocks", {}).duplicate(true)
+	doc.special_types = options.get("special_types", []).duplicate()
 	if options.get("special_types", []) is Array and not options.get("special_types", []).is_empty():
 		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, int(options.get("seed", 1)))
 	return doc

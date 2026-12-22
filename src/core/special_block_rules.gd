@@ -19,6 +19,18 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 		var chance := clampi(int(config.get("percent", 0)), 0, 100)
 		var maximum := maxi(0, int(config.get("limit", 0)))
 		var count: int = used.get(kind, 0)
+		for placement in settings.get("manual_placements", []):
+			if str(placement.get("type", "")) != kind:
+				continue
+			var ci := int(placement.get("column", -1))
+			var bi := int(placement.get("box", -1))
+			if ci < 0 or ci >= result.size() or bi < 0 or bi >= result[ci].size():
+				continue
+			var target: Dictionary = result[ci][bi]
+			if int(target.get("color", -1)) == int(placement.get("color", -2)) and int(target.get("remaining", -1)) == int(placement.get("remaining", -2)):
+				if count < maximum and not target.has("special_type"):
+					target.special_type = kind
+					count += 1
 		for column in result:
 			for box in column:
 				if count >= maximum:

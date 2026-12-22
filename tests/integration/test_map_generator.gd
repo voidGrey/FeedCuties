@@ -5,6 +5,7 @@ const Codec := preload("res://src/core/level_json.gd")
 const Palette := preload("res://tools/map_generator/palette.gd")
 const Board := preload("res://tools/map_generator/canvas.gd")
 const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
+const EncounterRecords := preload("res://src/core/encounter_records.gd")
 
 
 func test_special_block_type_is_preserved_and_invalid_data_is_rejected() -> void:
@@ -34,6 +35,28 @@ func test_special_block_generation_keeps_manual_and_caps_independent_type() -> v
 				count += 1
 	assert_eq(count, 2)
 	assert_eq(result[0][0].special_type, "test_kind")
+	var other_type := SpecialBlockRules.apply(result,
+		{"special_blocks": {"test_kind": {"percent": 100, "limit": 2}, "other_test": {"percent": 100, "limit": 1}}},
+		["test_kind", "other_test"], 8)
+	var other_count := 0
+	for column in other_type:
+		for box in column:
+			if box.get("special_type", "") == "other_test":
+				other_count += 1
+	assert_eq(other_count, 1)
+
+
+func test_workshop_replay_does_not_record_first_encounter_answer() -> void:
+	var records := {"existing": true}
+	var after_workshop := EncounterRecords.record_response(records, "test_kind", true)
+	assert_eq(after_workshop, records)
+	assert_false(EncounterRecords.has_seen(after_workshop, "test_kind"))
+	var after_answer := EncounterRecords.record_response(after_workshop, "test_kind", false)
+	assert_true(EncounterRecords.has_seen(after_answer, "test_kind"))
+	var path := "user://029_first_encounter_test.json"
+	assert_true(EncounterRecords.save_file(path, after_answer))
+	assert_true(EncounterRecords.has_seen(EncounterRecords.load_file(path), "test_kind"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
 func test_tone_controls_target_dark_and_light_pixels_separately() -> void:

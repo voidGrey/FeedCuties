@@ -318,7 +318,7 @@ func _ready() -> void:
 	special_row.add_child(special_percent)
 	special_limit.min_value = 0
 	special_limit.max_value = 999
-	special_limit.value = 0
+	special_limit.value = 999
 	special_limit.custom_minimum_size.x = 88
 	special_row.add_child(special_limit)
 	var special_actions := _row(special_group)
@@ -332,6 +332,9 @@ func _ready() -> void:
 	_button(special_actions, "Elle sil", _special_remove)
 	_button(special_group, "Tekrar göster", _special_replay)
 	special_group.add_child(special_summary)
+	special_kind.item_selected.connect(_on_special_kind_changed)
+	special_percent.value_changed.connect(_store_special_settings)
+	special_limit.value_changed.connect(_store_special_settings)
 	var right := _card(output, 245)
 	_label(right, "Çözüm sıraları", 18)
 	_label(right, "Soldan sağa sütun numaraları", 13)
@@ -616,7 +619,8 @@ func _write_work(path: String) -> void:
 	settings.priority_colors = priority_colors
 	var data := {"title": title.text, "settings": settings, "applied": image_settings,
 		"doc": {"cells": board.doc.cells, "palette": board.doc.palette, "locks": board.doc.locks,
-			"columns": board.doc.get("columns", []), "special_blocks": board.doc.get("special_blocks", {})},
+			"columns": board.doc.get("columns", []), "special_blocks": board.doc.get("special_blocks", {}),
+			"special_types": board.doc.get("special_types", [])},
 		"boxes": boxes.text, "difficulty": preset.selected, "colors": color_mode.selected,
 		"background": background_mode.selected, "parallel_replay": parallel_replay.button_pressed}
 	if Workspace.save(path, data, displayed_source):
@@ -689,6 +693,7 @@ func _read_work(path: String) -> void:
 	_display(data.doc)
 	board.doc.columns = data.doc.get("columns", [])
 	board.doc.special_blocks = data.doc.get("special_blocks", {})
+	board.doc.special_types = data.doc.get("special_types", [])
 	_refresh_special_targets()
 	boxes.text = data.boxes
 	status.text = "Kutu sırası boş. Önce Kutuları üret ve doğrula seç." if boxes.text.strip_edges().is_empty() else "Çalışma açıldı. Sırayı doğrula seç."
@@ -1005,9 +1010,13 @@ func _generate(rebuild: bool) -> void:
 		status.text = "Önce bir görsel açın."
 		return
 	var options := {}
+	_store_special_settings(0.0)
 	for key in fields:
 		options[key] = int(fields[key].value)
 	options.merge(_image_options())
+	options.special_types = board.doc.get("special_types", []).duplicate()
+	options.special_blocks = board.doc.get("special_blocks", {}).duplicate(true)
+	options.manual_placements = _manual_special_placements()
 	if options.slots > Image.MAX_WIDTH or options.columns > Image.MAX_WIDTH:
 		status.text = "Slot veya sütun sayısı Godot'un görüntü genişliğini aşıyor."
 		return
@@ -1101,8 +1110,20 @@ func _finish(doc: Dictionary) -> void:
 	if doc.is_empty():
 		status.text = "Sınır içinde yeterli çözüm bulunamadı. Sütun veya deneme sayısını artırın."
 		return
+	var missing_manual := false
+	for place in _manual_special_placements():
+		var ci: int = place.column
+		var bi: int = place.box
+		if ci >= doc.get("columns", []).size() or bi >= doc.columns[ci].size():
+			missing_manual = true
+			continue
+		var regenerated: Dictionary = doc.columns[ci][bi]
+		if regenerated.get("color", -1) != place.color or regenerated.get("remaining", -1) != place.remaining:
+			missing_manual = true
 	_display(doc)
 	_refresh_special_targets()
+	if missing_manual:
+		status.text = "Elle sabitlenen bazı blokların kutu eşleşmesi bulunamadı. Yerleşimleri kontrol edin."
 	doc.difficulty = preset.selected
 	var lines := PackedStringArray()
 	for order in doc.solutions:
@@ -1121,24 +1142,98 @@ func _verified() -> bool:
 
 
 func _refresh_special_targets() -> void:
+	var kinds: Array = board.doc.get("special_types", [])
+	special_kind.clear()
 	special_target.clear()
-	special_target.add_item("Tür bulunmuyor")
-	special_target.disabled = true
-	special_summary.text = "Elle yerleştirme tür eklenince kullanılabilir."
+	if kinds.is_empty():
+		special_kind.add_item("Tür bulunmuyor")
+		special_kind.disabled = true
+		special_target.add_item("Önce kutuları üretin")
+		special_target.disabled = true
+		special_percent.editable = false
+		special_limit.editable = false
+		special_summary.text = "Henüz özel blok türü eklenmedi."
+		return
+	special_kind.disabled = false
+	special_percent.editable = true
+	special_limit.editable = true
+	for kind in kinds:
+		special_kind.add_item(str(kind))
+	for ci in board.doc.get("columns", []).size():
+		for bi in board.doc.columns[ci].size():
+			var box: Dictionary = board.doc.columns[ci][bi]
+			special_target.add_item("Sütun %d · Kutu %d · renk %d" % [ci + 1, bi + 1, int(box.get("color", 0)) + 1])
+			special_target.set_item_metadata(special_target.item_count - 1, [ci, bi])
+	special_target.disabled = special_target.item_count == 0
+	_on_special_kind_changed(special_kind.selected)
+
+
+func _manual_special_placements() -> Array:
+	var placements := []
+	for ci in board.doc.get("columns", []).size():
+		for bi in board.doc.columns[ci].size():
+			var box: Dictionary = board.doc.columns[ci][bi]
+			if box.has("special_type"):
+				placements.append({"column": ci, "box": bi, "color": box.color,
+					"remaining": box.remaining, "type": box.special_type})
+	return placements
+
+
+func _on_special_kind_changed(index: int) -> void:
+	if index < 0 or index >= special_kind.item_count:
+		return
+	var kind := special_kind.get_item_text(index)
+	var config: Dictionary = board.doc.get("special_blocks", {}).get(kind, {"percent": 0, "limit": 999})
+	special_percent.value = int(config.get("percent", 0))
+	special_limit.value = int(config.get("limit", 0))
+	var count := 0
+	for placement in _manual_special_placements():
+		if placement.type == kind:
+			count += 1
+	special_summary.text = "%s · %d kutu elle sabitlenmiş" % [kind, count]
+
+
+func _store_special_settings(_value: float) -> void:
+	if special_kind.disabled or special_kind.selected < 0:
+		return
+	var kind := special_kind.get_item_text(special_kind.selected)
+	var settings: Dictionary = board.doc.get("special_blocks", {})
+	settings[kind] = {"percent": int(special_percent.value), "limit": int(special_limit.value)}
+	board.doc.special_blocks = settings
 
 
 func _special_add() -> void:
 	if special_target.disabled or special_target.item_count == 0:
 		status.text = "Önce kutuları üretin."
 		return
-	status.text = "Henüz özel blok türü eklenmedi."
+	var kind := special_kind.get_item_text(special_kind.selected)
+	var target: Array = special_target.get_item_metadata(special_target.selected)
+	var box: Dictionary = board.doc.columns[target[0]][target[1]]
+	var settings: Dictionary = board.doc.get("special_blocks", {})
+	var config: Dictionary = settings.get(kind, {"percent": 0, "limit": 999})
+	if box.has("special_type") and box.special_type != kind:
+		status.text = "Bu kutuda başka bir özel tür var. Önce onu silin."
+		return
+	var current_count := 0
+	for placement in _manual_special_placements():
+		if placement.type == kind:
+			current_count += 1
+	if box.get("special_type", "") != kind and current_count >= int(config.get("limit", 999)):
+		status.text = "Özel blok üst sınırına ulaşıldı."
+		return
+	box.special_type = kind
+	board.doc.special_blocks = settings
+	_refresh_special_targets()
 
 
 func _special_remove() -> void:
 	if special_target.disabled or special_target.item_count == 0:
 		status.text = "Önce kutuları üretin."
 		return
-	status.text = "Henüz özel blok türü eklenmedi."
+	var target: Array = special_target.get_item_metadata(special_target.selected)
+	var box: Dictionary = board.doc.columns[target[0]][target[1]]
+	box.erase("special_type")
+	_refresh_special_targets()
 
 
 func _special_replay() -> void:
