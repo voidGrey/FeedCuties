@@ -1164,6 +1164,9 @@ func _verified() -> bool:
 
 func _refresh_special_targets() -> void:
 	var kinds: Array = board.doc.get("special_types", [])
+	if not board.doc.is_empty() and not "hidden_box" in kinds:
+		kinds.append("hidden_box")
+		board.doc.special_types = kinds
 	special_kind.clear()
 	special_target.clear()
 	if kinds.is_empty():
@@ -1242,6 +1245,9 @@ func _special_add() -> void:
 	var target: Array = special_target.get_item_metadata(special_target.selected)
 	if target[0] is String:
 		status.text = "Kaydedilmiş sabit yerleşimi üretmeden yeniden atayamazsınız."
+		return
+	if kind == "hidden_box" and int(target[1]) == 0:
+		status.text = "Gizli kutu başlangıçta ön sıraya yerleştirilemez."
 		return
 	var box: Dictionary = board.doc.columns[target[0]][target[1]]
 	var settings: Dictionary = board.doc.get("special_blocks", {})

@@ -543,3 +543,23 @@ func test_manual_special_draft_replay_and_solution_guard() -> void:
 	assert_false(FileAccess.file_exists(invalid_path))
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func test_hidden_box_generation_limits_and_forbidden_front() -> void:
+	var columns = [[{"color": 0, "remaining": 1}, {"color": 1, "remaining": 2}, {"color": 2, "remaining": 3}]]
+	var settings = {"special_blocks": {"hidden_box": {"percent": 0, "limit": 99}}}
+	var zero = SpecialBlockRules.apply(columns, settings, ["hidden_box"], 123)
+	assert_false(zero[0][1].has("special_type"))
+	settings["special_blocks"]["hidden_box"]["percent"] = 100
+	var all = SpecialBlockRules.apply(columns, settings, ["hidden_box"], 123)
+	assert_false(all[0][0].has("special_type"))
+	assert_eq(all[0][1].special_type, "hidden_box")
+	assert_eq(all[0][2].special_type, "hidden_box")
+	assert_eq(all[0][1].color, 1)
+	assert_eq(all[0][1].remaining, 2)
+	settings["special_blocks"]["hidden_box"]["limit"] = 1
+	var limited = SpecialBlockRules.apply(columns, settings, ["hidden_box"], 123)
+	assert_eq(limited[0][1].special_type, "hidden_box")
+	assert_false(limited[0][2].has("special_type"))
+	settings["manual_placements"] = [{"type": "hidden_box", "column": 0, "box": 0, "color": 0, "remaining": 1}]
+	assert_true(SpecialBlockRules.apply(columns, settings, ["hidden_box"], 123).is_empty())

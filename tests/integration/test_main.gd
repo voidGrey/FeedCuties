@@ -585,3 +585,45 @@ func test_visible_encounters_pause_queue_and_persist() -> void:
 		assert_eq(FileAccess.file_exists(path), not preview)
 		game.hide()
 	DirAccess.remove_absolute(path)
+
+
+func test_hidden_box_presentation_and_normal_slot_progression() -> void:
+	var game = _fixed_scene()
+	add_child_autofree(game)
+	await get_tree().process_frame
+	game.session.boxes.columns[0] = [{"color": "red", "remaining": 1}, {"color": "blue", "remaining": 2, "special_type": "hidden_box"}]
+	var covered: Dictionary = game._box_presentation(0, 1)
+	assert_eq(covered.color, "?")
+	assert_eq(covered.remaining, "?")
+	assert_true(covered.hidden)
+	assert_true(game.session.boxes.select_column(0))
+	var opened: Dictionary = game._box_presentation(0)
+	assert_eq(opened.color, "blue")
+	assert_eq(opened.remaining, 2)
+	assert_false(opened.has("hidden"))
+	assert_false(opened.has("special_type"))
+	assert_eq(game._box_presentation(0), opened)
+	assert_true(game.session.boxes.deliver(0, 1))
+	assert_true(game.session.boxes.select_column(0))
+	assert_eq(game._slot_presentation(0).color, "blue")
+	assert_eq(game._slot_presentation(0).remaining, 2)
+	assert_true(game.session.boxes.deliver(0, 1))
+	assert_eq(game._slot_presentation(0).remaining, 1)
+	assert_true(game.session.boxes.deliver(0, 1))
+	assert_null(game.session.boxes.slots[0])
+
+func test_hidden_box_encounter_animates_while_paused() -> void:
+	var game = _fixed_scene()
+	add_child_autofree(game)
+	await get_tree().process_frame
+	var panel = game.get_node("FirstEncounter")
+	panel.present("hidden_box", true)
+	var package: Control = panel.get_node("Panel/VBox/Example/Block/Package")
+	assert_true(get_tree().paused)
+	await get_tree().create_timer(1.3, true).timeout
+	assert_lt(package.scale.y, 1.0)
+	panel.get_node("Panel/VBox/Confirm").pressed.emit()
+	await get_tree().process_frame
+	assert_false(panel.visible)
+	assert_false(get_tree().paused)
+	assert_false(panel.get_node("Panel/VBox/Example/Block").has_node("Package"))

@@ -11,6 +11,8 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 	for type_value in available_types:
 		allowed[str(type_value)] = true
 	for column in result:
+		if not column.is_empty() and column[0].get("special_type", "") == "hidden_box" and column[0].get("special_fixed", false):
+			return []
 		for box in column:
 			if box.get("special_type", "") == "":
 				box.erase("special_type")
@@ -29,6 +31,8 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 		var ci := int(placement.get("column", -1))
 		var bi := int(placement.get("box", -1))
 		if ci < 0 or ci >= result.size() or bi < 0 or bi >= result[ci].size():
+			return []
+		if kind == "hidden_box" and bi == 0:
 			return []
 		var target: Dictionary = result[ci][bi]
 		if int(target.get("color", -1)) != int(placement.get("color", -2)) or int(target.get("remaining", -1)) != int(placement.get("remaining", -2)):
@@ -51,7 +55,10 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 		if count > maximum:
 			return []
 		for column in result:
-			for box in column:
+			for bi in range(column.size()):
+				var box: Dictionary = column[bi]
+				if kind == "hidden_box" and bi == 0:
+					continue
 				if count >= maximum:
 					continue
 				if not box.has("special_type") and rng.randi_range(1, 100) <= chance:

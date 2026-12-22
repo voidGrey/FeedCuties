@@ -21,6 +21,7 @@ var display_regions: Dictionary = {}
 const CUBE := preload("res://art/cube.png")
 const Bee := preload("res://src/bee.gd")
 const FLIGHT_SECONDS := 0.32
+const HIDDEN_BOX := preload("uid://cjsajsvpi0sdd")
 var _flights := {}
 const PIT := preload("res://art/pit.svg")
 var _level: Dictionary
@@ -442,9 +443,11 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 	if column_index < 0 or column_index >= session.boxes.columns.size() or box_index < 0 or box_index >= session.boxes.columns[column_index].size():
 		return {"color": "", "label": "", "remaining": 0}
 	var box: Dictionary = session.boxes.columns[column_index][box_index]
+	if box.get("special_type", "") == "hidden_box" and box_index > 0:
+		return {"color": "?", "label": "?", "remaining": "?", "special_type": "hidden_box", "hidden": true}
 	var color: String = box.get("color", "red")
 	var data := {"color": color, "label": _color_label(color), "remaining": int(box.get("remaining", 0))}
-	if box.has("special_type"):
+	if box.has("special_type") and box.special_type != "hidden_box":
 		data.special_type = box.special_type
 	return data
 
@@ -576,8 +579,8 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		if layer.has_node(key):
 			layer.get_node(key).free()
 		return
-	var box := _sprite(layer, key, CUBE, rect, _presentation_color(data.color))
-	box.modulate.a = 0.54 if waiting else 1.0
+	var box := _sprite(layer, key, HIDDEN_BOX if data.get("hidden", false) else CUBE, rect, Color.WHITE if data.get("hidden", false) else _presentation_color(data.color))
+	box.modulate.a = 0.85 if data.get("hidden", false) else (0.54 if waiting else 1.0)
 	var count := box.get_node_or_null("Count") as Label
 	if not count:
 		count = Label.new()
@@ -591,6 +594,7 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		count.add_theme_color_override("font_outline_color", Color("462a41"))
 		box.add_child(count)
 	count.text = str(data.remaining)
+	count.visible = not data.get("hidden", false)
 	var special := box.get_node_or_null("SpecialType") as Label
 	if not special:
 		special = Label.new()
@@ -603,8 +607,8 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		special.add_theme_color_override("font_outline_color", Color("462a41"))
 		special.add_theme_constant_override("outline_size", 4)
 		box.add_child(special)
-	special.visible = not str(data.get("special_type", "")).is_empty()
-	special.text = str(data.get("special_type", "")).replace("_", " ").capitalize()
+	special.visible = not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
+	special.text = "Gizli Kutu" if data.get("hidden", false) else str(data.get("special_type", "")).replace("_", " ").capitalize()
 
 
 func _sync_carriers() -> void:
