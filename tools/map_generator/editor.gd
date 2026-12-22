@@ -147,8 +147,8 @@ func _ready() -> void:
 	_button(header, "▶  Oyna", _play, true)
 	var body := _split(panel, false, 362)
 	var sidebar := _card(body, 314)
-	_label(sidebar, "Üretim ayarları", 18)
-	for key in PRESETS:
+	_label(sidebar, "Zorluk", 18)
+	for key in Codec.DIFFICULTIES:
 		preset.add_item(key)
 	preset.tooltip_text = "Kutu dağılımını ve çözüm hedefini değiştirir. Görselin çözünürlüğünü korur."
 	sidebar.add_child(preset)

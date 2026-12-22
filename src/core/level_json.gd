@@ -1,5 +1,7 @@
 extends RefCounted
 
+const DIFFICULTIES := ["Easy", "Normal", "Hard", "Extreme"]
+
 static func valid_grid(cells: Variant) -> bool:
 	if not cells is Array or cells.is_empty() or not cells[0] is Array or cells[0].is_empty():
 		return false
@@ -27,7 +29,7 @@ static func decode(raw: Variant) -> Dictionary:
 	if not _integer(raw.get("parallel", 3), 1, 2147483647):
 		return {}
 	var doc: Dictionary = raw.duplicate(true)
-	if not _integer(doc.get("difficulty", 0), 0, 3):
+	if not _integer(doc.get("difficulty", 0), 0, DIFFICULTIES.size() - 1):
 		return {}
 	doc.locks = []
 	if raw.get("locks") is Array:

@@ -25,6 +25,10 @@ var controls := VBoxContainer.new()
 var publish: Button
 var withdraw: Button
 var download: Button
+var change_difficulty: Button
+var difficulty_dialog := ConfirmationDialog.new()
+var difficulty := OptionButton.new()
+var difficulty_info := Label.new()
 var token := ""
 var refresh_token := ""
 var expires_at := 0
@@ -44,6 +48,17 @@ func _ready() -> void:
 	http.max_redirects = 0
 	add_child(http)
 	add_child(confirm)
+	add_child(difficulty_dialog)
+	difficulty_dialog.ok_button_text = "Güncelle"
+	difficulty_dialog.cancel_button_text = "Vazgeç"
+	var choices := VBoxContainer.new()
+	difficulty_dialog.add_child(choices)
+	choices.add_child(difficulty_info)
+	choices.add_child(difficulty)
+	for name_text in Codec.DIFFICULTIES:
+		difficulty.add_item(name_text)
+	difficulty_dialog.confirmed.connect(_save_difficulty)
+	difficulty_dialog.canceled.connect(func(): pending.clear())
 	confirm.confirmed.connect(_send)
 	confirm.canceled.connect(func(): pending.clear())
 	visibility_changed.connect(func():
@@ -92,6 +107,7 @@ func _ready() -> void:
 	controls.add_child(actions)
 	publish = _action(actions, "Yayınla", _prepare.bind(false))
 	download = _action(actions, "İndir ve düzenle", _prepare_download)
+	change_difficulty = _action(actions, "Zorluğu değiştir", _prepare_difficulty)
 	withdraw = _action(actions, "Yayından kaldır", _prepare.bind(true))
 	layout.add_child(message)
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -269,6 +285,7 @@ func _refresh() -> void:
 	target.text = ""
 	publish.disabled = true
 	download.disabled = true
+	change_difficulty.disabled = true
 	withdraw.disabled = true
 	message.text = "Katalog alınıyor…"
 	var last := 0
@@ -317,6 +334,7 @@ func _selection() -> void:
 	if not loaded:
 		return
 	download.disabled = selected == 0 or not Server.valid_level_path(rows.get(selected, {}).get("path"))
+	change_difficulty.disabled = download.disabled or not rows[selected].published
 	var n := number.text.to_int()
 	if n < 1 or n > 2147483647 or number.text != str(n):
 		target.text = "Bölüm numarası için 1 ile 2147483647 arasında bir tam sayı gir."
@@ -344,6 +362,39 @@ func _prepare_download() -> void:
 	confirm.popup_centered()
 
 
+func _prepare_difficulty() -> void:
+	if busy or not loaded or token.is_empty() or change_difficulty.disabled:
+		return
+	pending = {"path": rows[selected].path, "level": selected}
+	await _send()
+
+
+func _save_difficulty() -> void:
+	if not pending.has("doc"):
+		return
+	var doc: Dictionary = pending.doc
+	pending.erase("doc")
+	if difficulty.selected == int(doc.get("difficulty", 0)):
+		pending.clear()
+		message.text = "Zorluk aynı kaldı. Yeni sürüm oluşturulmadı."
+		return
+	doc.difficulty = difficulty.selected
+	pending.body = _encode(doc)
+	if pending.body.is_empty():
+		pending.clear()
+		return
+	await _send()
+
+
+func _encode(doc: Dictionary) -> String:
+	var body := JSON.stringify(doc)
+	var bytes := body.to_utf8_buffer().size()
+	if bytes > 5242880:
+		message.text = "JSON boyutu %d bayt. Depolama sınırı 5 MB (5242880 bayt)." % bytes
+		return ""
+	return body
+
+
 func _prepare(remove: bool) -> void:
 	if busy or token.is_empty() or not loaded:
 		return
@@ -369,10 +420,8 @@ func _prepare(remove: bool) -> void:
 			message.text = "Önce Kutuları üret ve doğrula veya mevcut kutular için Sırayı doğrula seç."
 			return
 		doc.name = label
-		body = JSON.stringify(doc)
-		var bytes := body.to_utf8_buffer().size()
-		if bytes > 5242880:
-			message.text = "JSON boyutu %d bayt. Depolama sınırı 5 MB (5242880 bayt)." % bytes
+		body = _encode(doc)
+		if body.is_empty():
 			return
 		question = "%d · %s (v%d) yayınlansın mı?" % [n, label, revision + 1]
 		if revision:
@@ -400,6 +449,15 @@ func _send() -> void:
 		var doc := Codec.decode(raw)
 		if doc.is_empty():
 			message.text = "Geçersiz bölüm. Açık çalışma korunuyor."
+			return
+		if args.has("level"):
+			var row: Dictionary = rows[args.level]
+			pending = {"num": args.level, "expected": int(row.revision), "label": row.title, "doc": raw}
+			difficulty.select(int(raw.get("difficulty", 0)))
+			difficulty_dialog.title = "Zorluk · %d · %s" % [args.level, row.title]
+			difficulty_info.text = "Mevcut zorluk: %s   ·   v%d → v%d" % [difficulty.text, row.revision, row.revision + 1]
+			message.text = "Yalnızca buluttaki bölümün zorluğu değişir."
+			difficulty_dialog.popup_centered(Vector2i(420, 130))
 			return
 		hide()
 		downloaded.emit(doc)

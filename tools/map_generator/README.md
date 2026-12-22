@@ -6,6 +6,8 @@ Godot 4.7'de `res://tools/map_generator/map_generator.tscn` sahnesini açıp **F
 
 ## Supabase ile yayınlama
 
+**Yalnızca zorluğu değiştirmek** için yayındaki bölümü seç, **Zorluğu değiştir** düğmesine bas ve yeni değeri **Güncelle** ile onayla. Bu işlem buluttaki JSON’un yalnızca `difficulty` değerini değiştirir. Kutu sırası ve açık çalışma korunur. Aynı değeri onaylamak yeni sürüm oluşturmaz. Eski bölümlerde zorluk belirtilmemişse Easy görünür. Atölyenin solundaki **Zorluk** seçimi ise yerel kutu üretim ayarlarını değiştirir.
+
 **Buluttan düzenleme** için önce açık çalışmanı kaydet. Supabase panelinde bölümü seçip **İndir ve düzenle** düğmesine bas. Onaydan sonra atölye JSON’u açar ve kutu sırasını yeniden doğrular. Kaynak görsel JSON’da bulunmaz. İndirme yerel dosyanın üzerine yazmaz. Değişiklikleri göndermek için paneli tekrar aç, aynı bölüm numarasını ve sürümü kontrol et, **Güncelle** seç. Yeni bölüm açarsan ayrı bir kayıt oluşturursun.
 
 Kutu sırası boş bir FCMAP açtıysan önce **Kutuları üret ve doğrula** seç. Yeni yayın için önerilen ad en fazla 120 karakterdir. Uzun dosya adlarında bu öneriyi düzenleyebilirsin.

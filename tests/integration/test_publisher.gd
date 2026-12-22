@@ -200,3 +200,39 @@ func test_workshop_opens_download_and_previews_without_spending() -> void:
 	game._process(0.5)
 	assert_eq(LevelDownloads.seconds, balance)
 	assert_false(game.get_node("HUD/Purchase").visible)
+
+
+func test_cloud_difficulty_only_updates_selected_revision() -> void:
+	var panel := OfflinePublisher.new()
+	add_child_autofree(panel)
+	panel.token = "test"
+	var row := {"n": 2, "title": "Panda", "revision": 3, "published": true, "path": "b".repeat(32) + ".json"}
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/panda.json"))
+	doc.erase("difficulty")
+	var expected := doc.duplicate(true)
+	expected.difficulty = 2.0
+	panel.replies = [[row], doc, doc, doc, {}, 4, []]
+	await panel.open(func(): return {}, "Yerel")
+	assert_true(panel.change_difficulty.disabled)
+	panel._select_level(0)
+	assert_false(panel.change_difficulty.disabled)
+	await panel._prepare_difficulty()
+	assert_eq(panel.difficulty.text, "Easy")
+	panel.difficulty_dialog.canceled.emit()
+	panel.difficulty_dialog.hide()
+	assert_true(panel.pending.is_empty())
+	await panel._prepare_difficulty()
+	panel.difficulty_dialog.hide()
+	await panel._save_difficulty()
+	assert_eq(panel.calls.size(), 3)
+	doc.difficulty = 1.0
+	await panel._prepare_difficulty()
+	assert_eq(panel.difficulty.text, "Normal")
+	panel.difficulty.select(2)
+	panel.difficulty_dialog.hide()
+	await panel._save_difficulty()
+	assert_eq(panel.calls[4][1], expected)
+	assert_eq(panel.calls[5][0], "/rest/v1/rpc/fc_publish")
+	assert_eq(int(panel.calls[5][1].num), 2)
+	assert_eq(int(panel.calls[5][1].expected), 3)
+	assert_eq(panel.calls[5][1].label, "Panda")
