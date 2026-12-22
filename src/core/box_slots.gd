@@ -51,3 +51,14 @@ func deliver(slot_index: int, character_count: int = 1) -> bool:
 	else:
 		box["remaining"] = remaining
 	return true
+
+
+func has_waiting_boxes() -> bool:
+	return columns.any(func(column: Array) -> bool: return not column.is_empty())
+
+
+func has_selectable_box() -> bool:
+	for column in columns:
+		if not column.is_empty() and column[0] is Dictionary and int(column[0].get("remaining", 0)) > 0:
+			return true
+	return false

@@ -14,6 +14,9 @@ var _page_name := ""
 
 
 func _ready() -> void:
+	$Page/Pack.pressed.connect($Purchase.open.bind(LevelDownloads))
+	LevelDownloads.changed.connect(_update_balance)
+	_update_balance()
 	%Play.pressed.connect(_open_game)
 	%Shop.pressed.connect(_open_shop)
 	%Skills.pressed.connect(_open_skills)
@@ -27,6 +30,14 @@ func _ready() -> void:
 	if get_tree().current_scene == self:
 		LevelDownloads.changed.connect(_update_play)
 		LevelDownloads.start()
+		LevelDownloads.refresh_settings()
+		_update_balance()
+
+
+func _update_balance() -> void:
+	$Home/Gold.text = str(LevelDownloads.gold)
+	$Page/Pack.text = "3× Hızlandırma • %d sn\n%d gold  /  Bakiye %d" % [
+		LevelDownloads.settings.seconds, LevelDownloads.settings.price, LevelDownloads.gold]
 
 
 func _update_play() -> void:
@@ -74,6 +85,7 @@ func _show_page(title: String, page_name: String) -> void:
 	_home.hide()
 	_page.show()
 	%Options.visible = page_name == "settings"
+	$Page/Pack.visible = page_name == "shop"
 
 
 func _show_home() -> void:
@@ -94,6 +106,9 @@ func _notification(what: int) -> void:
 
 
 func _handle_back() -> void:
+	if $Purchase.visible:
+		$Purchase.hide()
+		return
 	if not _page_name.is_empty():
 		_show_home()
 	elif OS.get_name() == "Android":

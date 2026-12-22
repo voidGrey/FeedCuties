@@ -1,5 +1,7 @@
 # Bölüm atölyesi
 
+Doğrulanan bölümün JSON dosyasında `difficulty` seçilen hazır ayarın sıra numarasıdır. Easy, Normal, Hard ve Extreme sırasıyla 0–3 değerlerini alır. Eski dosyalarda alan yoksa oyun Easy ödülü verir.
+
 Godot 4.7'de `res://tools/map_generator/map_generator.tscn` sahnesini açıp **F6** ile çalıştır. F5 normal oyunu açar. Masaüstünde en az 1090×680 alan kullan. Godot oyunu dar bir alana gömüyorsa ayrı pencerede çalıştır.
 
 ## Supabase ile yayınlama

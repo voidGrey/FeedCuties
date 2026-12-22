@@ -6,6 +6,7 @@
 | [project.godot](project.godot) · [Android](export_presets.cfg) | Godot 4.7, dikey ekran, menü, LevelDownloads, MCPRuntimeProbe ve internet izni |
 | [Menü](src/menu.gd) · [LevelDownloads](src/level_downloads.gd) · [Test](tests/integration/test_level_downloads.gd) | Oyuncu ilerlemesi, 100 bölümlük paketler, çevrimdışı kayıt ve sonraki bölüme geçiş |
 | [supabase.gd](src/supabase.gd) | Oyun ve atölyenin ortak proje adresi ve yayımlanabilir istemci anahtarı |
+| [Satın alma](scenes/purchase.tscn) · [Kod](src/purchase.gd) · [Ayarlar](supabase/migrations/202612220002_fc_economy.sql) | Menü ve oyun ortak onay penceresini kullanır. LevelDownloads yerel bakiyeyi, ödülü ve günlük ayar önbelleğini yönetir. |
 | [game_settings.tres](config/game_settings.tres) · [game_settings.gd](src/game_settings.gd) | Oyun ve atölyenin ortak birim çıkış aralığı |
 | [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. [Arı](src/bee.gd) kanatlarını gidilen mesafeye göre çırpar. World altında hücre, kaynak, kutu ve taşıyıcı düğümlerini yönetir. Seçimleri ve varışları LevelSession’a iletir. HUD sonuç penceresini gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |

@@ -14,7 +14,9 @@ Alıştırmanın çözümü için 1 → 1 → 2 → 3 sırasını seçin; her te
 
 Menü açılınca oyun mevcut 100’lük aralığın kalan bölüm numaralarını Supabase üzerinden kontrol eder. Örneğin 90. bölümde 101–200, 190. bölümde 201–300 aralığını da arka planda indirir. Daha önce kaydedilmiş aynı sürümleri tekrar indirmez. İndirme kesilirse tamamlanan dosyalar korunur. Yarım kalan JSON dosyası sonraki denemede baştan alınır.
 
-Kazanılan bölümden sonra sıradaki numara cihazdaki `user://published/progress` dosyasına yazılır. **Devam et** sıradaki bölümü açar. Bölüm henüz yoksa menüye dönülür. **Yeni bölüm ara** veya **Yeniden dene** ile katalog tekrar kontrol edilir. Yayın sırası 1’den başlamalı ve kesintisiz olmalıdır.
+Kazanılan bölümden sonra sıradaki numara, gold ve hızlandırma süresi cihazdaki `user://published/progress` dosyasına birlikte yazılır. Eski kayıtlar bölüm numarasını korur. **Devam et** sıradaki bölümü açar. Bölüm henüz yoksa menüye dönülür. **Yeni bölüm ara** veya **Yeniden dene** ile katalog tekrar kontrol edilir. Yayın sırası 1’den başlamalı ve kesintisiz olmalıdır.
+
+Mağazadan veya süresi bitmiş hız düğmesinden 50 gold karşılığında 600 saniye alınabilir. Son kutu seçildiğinde 3× ücretsiz olur. [Ekonomi migration’ı](supabase/migrations/202612220002_fc_economy.sql) uygulandığında oyun menü açılışında en fazla 24 saatte bir güncel paketi ve ödülleri okur. Bağlantı yoksa son geçerli ayarları veya gömülü değerleri kullanır. Oyuncu bakiyesi sunucuya gönderilmez.
 
 ## Gereksinimler
 

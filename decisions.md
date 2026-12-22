@@ -80,3 +80,7 @@ JSON bölümlerinde her kutunun bağımsız çıkış kapasitesi vardır. Böyle
 Oyun ve atölye çıkış aralığını aynı `config/game_settings.tres` kaynağından okur.
 Eski bölüm dosyalarındaki süre yok sayılır. Böylece hız ayarı tüm bölümlerde tek yerden değişir.
 Çözüm araması seçimleri sırayla doğrular. Oynatıcı boş slotları paralel doldurduğunda kaynaklara varış sırası değişebilir.
+
+## 027 · Süreli hızlandırma
+
+İlerleme, gold ve süre aynı geçici dosyadan tek işlemle yayımlanır. Böylece bölüm ilerleyip ödül kaybolmaz. Ayar isteği öncesinde deneme zamanı ayrı kaydedilir. Hatalı yanıt günlük sınırı veya oyuncu bakiyesini değiştirmez.

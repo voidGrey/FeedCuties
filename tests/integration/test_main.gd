@@ -5,18 +5,22 @@ const MainScene = preload("res://scenes/main.tscn")
 
 func test_speed_cycles_and_scales_only_this_game() -> void:
 	var game := MainScene.instantiate()
+	game.campaign = preload("res://src/level_downloads.gd").new()
+	game.campaign.directory = "user://speed-test"
+	game.campaign.seconds = 10.0
+	add_child_autofree(game.campaign)
 	add_child_autofree(game)
 	game.set_process(false)
 	var button: Button = game.get_node("HUD/Speed")
 	var original_scale := Engine.time_scale
-	assert_eq(button.text, "▶▶ 1×")
+	assert_eq(button.text, "▶▶ 1×  00:10")
 	assert_true(game.play_column(0))
 	button.pressed.emit()
-	assert_eq(button.text, "▶▶ 3×")
+	assert_eq(button.text, "▶▶ 3×  00:10")
 	game._process(0.11)
 	assert_false(game.has_node("World/Slots/Slot_0"))
 	button.pressed.emit()
-	assert_eq(button.text, "▶▶ 1×")
+	assert_eq(button.text, "▶▶ 1×  00:10")
 	assert_eq(Engine.time_scale, original_scale)
 const SessionModel = preload("res://src/core/level_session.gd")
 

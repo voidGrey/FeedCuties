@@ -136,15 +136,9 @@ func _update_outcome() -> void:
 		operations_active,
 		_can_assign_target,
 		boxes.slots.has(null),
-		_has_selectable_box()
+		boxes.has_selectable_box()
 	)
 
 
-func _has_selectable_box() -> bool:
-	for column in boxes.columns:
-		if column.is_empty():
-			continue
-		var box: Variant = column[0]
-		if box is Dictionary and int(box.get("remaining", 0)) > 0:
-			return true
-	return false
+func has_waiting_boxes() -> bool:
+	return boxes.has_waiting_boxes()
