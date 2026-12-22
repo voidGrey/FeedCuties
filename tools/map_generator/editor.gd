@@ -695,6 +695,7 @@ func _open(path: String) -> void:
 		displayed_source = null
 		board.fit()
 		title.text = doc.name
+		preset.select(int(doc.get("difficulty", 0)))
 		fields.shuffle.value = 0
 		fields.lookahead.value = 8
 		fields.blocked_bias.value = 80
@@ -1055,6 +1056,7 @@ func _finish(doc: Dictionary) -> void:
 		status.text = "Sınır içinde yeterli çözüm bulunamadı. Sütun veya deneme sayısını artırın."
 		return
 	_display(doc)
+	doc.difficulty = preset.selected
 	var lines := PackedStringArray()
 	for order in doc.solutions:
 		replay.add_item("Sıra %d" % (lines.size() + 1))

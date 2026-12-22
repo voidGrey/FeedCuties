@@ -3,6 +3,14 @@ extends GutTest
 class Downloads extends "res://src/level_downloads.gd":
 	var calls := []
 	var replies := []
+	var offers := []
+	var fail_write := false
+
+	func _store(path: String, content: String) -> bool:
+		return not fail_write and super._store(path, content)
+
+	func _fetch_settings() -> Variant:
+		return offers.pop_front()
 
 	func _fetch(path: String) -> Variant:
 		calls.append(path)
@@ -106,11 +114,127 @@ func test_win_advances_once_and_continue_opens_cached_level() -> void:
 	add_child_autofree(game)
 	game.set_process(false)
 	assert_true(game.play_column(0))
+	assert_eq(game.get_node("HUD/Speed").text, "▶▶ 3×  ∞")
 	game._advance_carriers(5.0)
 	assert_eq(downloads.current, 2)
 	game._refresh_boxes()
 	assert_eq(downloads.current, 2)
+	assert_eq(downloads.gold, 20)
 	game.get_node("HUD/Result/Card/Content/Retry").pressed.emit()
 	assert_eq(game.level_name, "İki")
 	assert_eq(game.campaign_number, 2)
+	assert_eq(game.get_node("HUD/Speed").text, "▶▶ 1×  00:00")
 	assert_eq(downloads.calls.size(), 3)
+
+
+func test_progress_migrates_and_reward_and_purchases_survive_restart() -> void:
+	assert_true(downloads._store(downloads.directory + "/progress", "7"))
+	downloads.replies = [[]]
+	downloads.start()
+	assert_eq(downloads.current, 7)
+	assert_eq(downloads.gold, 0)
+	assert_false(downloads.buy(downloads.settings))
+	assert_true(downloads.complete(7, 3))
+	assert_false(downloads.complete(7, 3))
+	assert_eq(downloads.gold, 100)
+	assert_true(downloads.buy(downloads.settings))
+	assert_true(downloads.buy(downloads.settings))
+	downloads.consume(0.25)
+	downloads.flush_time()
+	var next := Downloads.new()
+	add_child_autofree(next)
+	next.directory = downloads.directory
+	next.replies = [[]]
+	next.start()
+	assert_eq(next.current, 8)
+	assert_eq(next.seconds, 1199.75)
+	assert_eq(next.gold, 0)
+
+
+func test_save_failure_keeps_both_balances_and_level() -> void:
+	downloads.gold = 70
+	downloads.seconds = 3.5
+	downloads.fail_write = true
+	assert_false(downloads.buy(downloads.settings))
+	assert_false(downloads.complete(1))
+	assert_eq(downloads.gold, 70)
+	assert_eq(downloads.seconds, 3.5)
+	assert_eq(downloads.current, 1)
+
+
+func test_daily_settings_keep_last_good_offer_and_existing_time() -> void:
+	downloads.seconds = 12.5
+	var old := downloads.settings
+	var offer := old.duplicate()
+	offer.price = 60
+	downloads.offers = [[offer], [{"price": 1}], null]
+	downloads.refresh_settings(100)
+	downloads.refresh_settings(86499)
+	assert_eq(downloads.offers.size(), 2)
+	downloads.settings = old
+	downloads.refresh_settings(86500)
+	assert_eq(downloads.settings.price, 60)
+	downloads.refresh_settings(86501)
+	assert_eq(downloads.offers.size(), 1)
+	downloads.refresh_settings(172900)
+	assert_eq(downloads.settings.price, 60)
+	assert_eq(downloads.seconds, 12.5)
+	downloads.gold = 100
+	assert_false(downloads.buy(old))
+
+
+func test_modal_cancel_confirm_once_pause_and_fractional_expiry() -> void:
+	var game := preload("res://scenes/main.tscn").instantiate()
+	game.campaign = downloads
+	add_child_autofree(game)
+	game.set_process(false)
+	var dialog := game.get_node("HUD/Purchase")
+	var buy := dialog.get_node("Card/Rows/Buy")
+	downloads.gold = 100
+	game._cycle_speed()
+	assert_true(dialog.visible)
+	assert_false(game.play_column(0))
+	dialog.get_node("Card/Rows/Cancel").pressed.emit()
+	assert_eq(downloads.gold, 100)
+	game._cycle_speed()
+	buy.pressed.emit()
+	buy.pressed.emit()
+	assert_eq(downloads.gold, 50)
+	game._process(1.0)
+	assert_eq(downloads.seconds, 599.0)
+	game.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	game._process(2.0)
+	game.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	get_tree().paused = true
+	game._process(2.0)
+	get_tree().paused = false
+	dialog.open(downloads)
+	game._process(2.0)
+	dialog.hide()
+	assert_eq(downloads.seconds, 599.0)
+	downloads.seconds = 0.25
+	game._process(1.0)
+	assert_eq(downloads.seconds, 0.0)
+	assert_eq(game.get_node("HUD/Speed").text, "▶▶ 1×  00:00")
+
+
+func test_only_successful_last_selection_stops_manual_charge() -> void:
+	var game := preload("res://scenes/main.tscn").instantiate()
+	game.campaign = downloads
+	downloads.seconds = 5.0
+	add_child_autofree(game)
+	game.set_process(false)
+	game._cycle_speed()
+	assert_false(game.play_column(99))
+	assert_true(game.play_column(0))
+	assert_true(game.play_column(1))
+	assert_false(game.play_column(2))
+	game._process(0.1)
+	assert_almost_eq(downloads.seconds, 4.9, 0.001)
+	game.load_level(preload("res://src/core/level_json.gd").to_level(doc("Son")))
+	game._cycle_speed()
+	assert_true(game.play_column(0))
+	assert_eq(game.get_node("HUD/Speed").text, "▶▶ 3×  ∞")
+	game._process(1.0)
+	assert_almost_eq(downloads.seconds, 4.9, 0.001)
+	assert_eq(downloads.gold, 0)

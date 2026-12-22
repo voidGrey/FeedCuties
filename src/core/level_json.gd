@@ -27,6 +27,8 @@ static func decode(raw: Variant) -> Dictionary:
 	if not _integer(raw.get("parallel", 3), 1, 2147483647):
 		return {}
 	var doc: Dictionary = raw.duplicate(true)
+	if not _integer(doc.get("difficulty", 0), 0, 3):
+		return {}
 	doc.locks = []
 	if raw.get("locks") is Array:
 		for index in raw.locks:
@@ -89,7 +91,7 @@ static func to_level(doc: Dictionary) -> Dictionary:
 	for column in columns:
 		for box in column:
 			box.color = str(box.color)
-	return {"name": doc.name, "grid": grid, "pit": entry, "exits": exits,
+	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "grid": grid, "pit": entry, "exits": exits,
 		"columns": columns, "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
 		"per_slot": doc.get("parallel", 3),
 		"visible": doc.visible, "palette": doc.palette}

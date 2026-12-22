@@ -10,6 +10,11 @@ const LIMIT := 5242880
 
 var directory := "user://published"
 var current := 1
+var gold := 0
+var seconds := 0.0
+var settings := {"price": 50, "seconds": 600, "easy": 20, "normal": 40, "hard": 70, "extreme": 100}
+const REWARDS := ["easy", "normal", "hard", "extreme"]
+var _dirty := false
 var busy := false
 var failed := false
 var started := false
@@ -30,7 +35,17 @@ func start() -> void:
 		started = true
 		var path := directory + "/progress"
 		if FileAccess.file_exists(path):
-			current = maxi(1, FileAccess.get_file_as_string(path).to_int())
+			var saved := FileAccess.get_file_as_string(path).strip_edges()
+			if saved.is_valid_int():
+				current = maxi(1, saved.to_int())
+			else:
+				var state = JSON.parse_string(saved)
+				if state is Dictionary and Codec._integer(state.get("level"), 1, 2147483647) \
+						and Codec._integer(state.get("gold"), 0, 1000000000000) \
+						and (state.get("seconds") is float or state.get("seconds") is int) and state.seconds >= 0:
+					current = int(state.level)
+					gold = int(state.gold)
+					seconds = state.seconds
 	sync_levels()
 
 
@@ -52,10 +67,42 @@ func _store(path: String, text: String) -> bool:
 	return ok and DirAccess.rename_absolute(temp, path) == OK
 
 
-func complete(n: int) -> bool:
-	if n != current or not _store(directory + "/progress", str(n + 1)):
+func _save(level: int, balance: int, time: float) -> bool:
+	var state := {"level": level, "gold": balance, "seconds": time}
+	if not _store(directory + "/progress", JSON.stringify(state)):
 		return false
-	current += 1
+	current = level
+	gold = balance
+	seconds = time
+	_dirty = false
+	return true
+
+
+func buy(offer: Dictionary) -> bool:
+	if offer != settings or gold < settings.price or not _save(current, gold - settings.price, seconds + settings.seconds):
+		return false
+	changed.emit()
+	return true
+
+
+func consume(delta: float) -> void:
+	var previous := seconds
+	seconds = maxf(0.0, seconds - delta)
+	_dirty = true
+	if ceili(previous) != ceili(seconds):
+		flush_time()
+
+
+func flush_time() -> void:
+	if _dirty:
+		_save(current, gold, seconds)
+
+
+func complete(n: int, difficulty := 0) -> bool:
+	if n != current or difficulty < 0 or difficulty >= REWARDS.size():
+		return false
+	if not _save(n + 1, gold + settings[REWARDS[difficulty]], seconds):
+		return false
 	changed.emit()
 	sync_levels()
 	return true
@@ -81,9 +128,13 @@ func has_current() -> bool:
 
 
 func _fetch(path: String) -> Variant:
-	if _http.request(Server.HOST + path, ["apikey: " + Server.KEY]) != OK:
+	return await _request(_http, path)
+
+
+func _request(http: HTTPRequest, path: String) -> Variant:
+	if http.request(Server.HOST + path, ["apikey: " + Server.KEY]) != OK:
 		return null
-	var reply: Array = await _http.request_completed
+	var reply: Array = await http.request_completed
 	if reply[0] != HTTPRequest.RESULT_SUCCESS or reply[1] != 200:
 		return null
 	var parser := JSON.new()
@@ -165,3 +216,44 @@ func _download_pack(first: int) -> bool:
 		if n == current:
 			changed.emit()
 	return ok
+
+
+func _apply_settings(data: Variant) -> bool:
+	if not data is Dictionary or not Codec._integer(data.get("price"), 1, 1000000) or not Codec._integer(data.get("seconds"), 1, 86400):
+		return false
+	for key in REWARDS:
+		if not Codec._integer(data.get(key), 20, 100):
+			return false
+	var validated := {}
+	for key in settings:
+		validated[key] = int(data[key])
+	settings = validated
+	return true
+
+
+func refresh_settings(now := int(Time.get_unix_time_from_system())) -> void:
+	var path := directory + "/economy"
+	if FileAccess.file_exists(path):
+		var cache = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if cache is Dictionary:
+			_apply_settings(cache.get("settings"))
+			if Codec._integer(cache.get("attempt"), 0, 1000000000000) and now - cache.attempt < 86400:
+				return
+	# Başarısız istekler de günlük sınıra dahil.
+	if not _store(path, JSON.stringify({"attempt": now, "settings": settings})):
+		return
+	var rows = await _fetch_settings()
+	if rows is Array and rows.size() == 1 and _apply_settings(rows[0]):
+		_store(path, JSON.stringify({"attempt": now, "settings": settings}))
+		changed.emit()
+
+
+func _fetch_settings() -> Variant:
+	var request := HTTPRequest.new()
+	request.timeout = 10
+	request.body_size_limit = 4096
+	request.max_redirects = 0
+	add_child(request)
+	var data = await _request(request, "/rest/v1/fc_economy?select=price,seconds,easy,normal,hard,extreme")
+	request.queue_free()
+	return data

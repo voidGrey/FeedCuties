@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/purchase.tscn" id="purchase"]
+
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Texture2D" path="res://art/wood.svg" id="2"]
 [ext_resource type="Shader" path="res://art/mosaic.gdshader" id="3_mosaic"]
@@ -163,7 +165,7 @@ custom_minimum_size = Vector2(68,34)
 layout_mode = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -84.0
+offset_left = -151.0
 offset_right = -16.0
 offset_top = 7.0
 offset_bottom = 51.0
@@ -283,3 +285,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/normal = SubResource("Blue")
 text = "Tekrar oyna"
+
+[node name="Purchase" parent="HUD" instance=ExtResource("purchase")]
+layout_mode = 1

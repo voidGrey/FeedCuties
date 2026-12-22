@@ -28,14 +28,18 @@ var _delivered := 0
 var _carrier_motion: Dictionary = {}
 var _cooldowns := {}
 const CARRIER_STEP_SECONDS := 0.35
-var speed_steps: Array[int] = [1, 3]
-var _speed_index := 0
+var _manual := false
+var _free := false
+var _background := false
+@onready var _purchase := $HUD/Purchase
 @onready var _speed: Button = $HUD/Speed
 
 
 func _ready() -> void:
+	if not campaign:
+		campaign = LevelDownloads
+	_purchase.bought.connect(_cycle_speed)
 	_speed.pressed.connect(_cycle_speed)
-	_update_speed_label()
 	if not level_file.is_empty():
 		var custom := preload("res://src/core/level_json.gd").load_file(level_file)
 		if custom.is_empty():
@@ -50,7 +54,7 @@ func _continue_or_retry() -> void:
 	if campaign_number == 0 or session.outcome != LevelSessionModel.Outcome.Result.WIN:
 		load_level(_level)
 		return
-	if campaign_number == campaign.current and not campaign.complete(campaign_number):
+	if campaign_number == campaign.current and not campaign.complete(campaign_number, _level.get("difficulty", 0)):
 		_content.get_node("Details").text = "İlerleme kaydedilemedi. Tekrar dene."
 		return
 	var next := campaign.playable()
@@ -62,6 +66,11 @@ func _continue_or_retry() -> void:
 
 
 func load_level(level: Dictionary) -> void:
+	campaign.flush_time()
+	_manual = false
+	_free = false
+	_purchase.hide()
+	_update_speed_label()
 	_level = level
 	_delivered = 0
 	for layer in [$World/Cells, $World/Sources, $World/Slots, $World/Boxes, $World/Carriers]:
@@ -76,8 +85,22 @@ func load_level(level: Dictionary) -> void:
 	_refresh_world()
 
 
+func _exit_tree() -> void:
+	if campaign:
+		campaign.flush_time()
+
+
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_background = true
+		if campaign:
+			campaign.flush_time()
+	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
+		_background = false
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _purchase.visible:
+			_purchase.hide()
+			return
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_layout(size)
@@ -87,21 +110,40 @@ func _notification(what: int) -> void:
 
 
 func _cycle_speed() -> void:
-	_speed_index = (_speed_index + 1) % speed_steps.size()
+	if _free or _purchase.visible or session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
+		return
+	if campaign.seconds <= 0:
+		_purchase.open(campaign)
+		return
+	_manual = not _manual
+	if not _manual:
+		campaign.flush_time()
 	_update_speed_label()
 
 
 func _update_speed_label() -> void:
-	_speed.text = "▶▶ %d×" % speed_steps[_speed_index]
-	_speed.tooltip_text = "Oyun hızı • Sonraki %d×" % speed_steps[(_speed_index + 1) % speed_steps.size()]
+	var left := ceili(campaign.seconds)
+	var timer := "∞" if _free else "%02d:%02d" % [floori(left / 60.0), left % 60]
+	_speed.text = "▶▶ %d×  %s" % [3 if _manual or _free else 1, timer]
+	_speed.disabled = _free
 
 
 func _process(delta: float) -> void:
+	if _background or _purchase.visible or get_tree().paused:
+		return
+	var boost := delta if _free else 0.0
+	if _manual and session.outcome == LevelSessionModel.Outcome.Result.CONTINUE:
+		boost = minf(delta, campaign.seconds)
+		var before := ceili(campaign.seconds)
+		campaign.consume(boost)
+		_manual = campaign.seconds > 0
+		if before != ceili(campaign.seconds):
+			_update_speed_label()
 	# Aynı karede birden çok çıkış ve varış olabilsin. Editörün saati değişmez.
-	for step in speed_steps[_speed_index]:
+	for step in (3 if boost > 0 else 1):
 		if not is_in_motion() and _cooldowns.is_empty() and _carrier_motion.is_empty():
 			break
-		_advance_carriers(delta)
+		_advance_carriers(delta if step == 0 else boost)
 
 
 func _advance_carriers(delta: float) -> void:
@@ -277,10 +319,17 @@ func _input(event: InputEvent) -> void:
 
 
 func play_column(column_index: int) -> bool:
+	if _purchase.visible or _background or get_tree().paused:
+		return false
 	var slot := session.boxes.slots.find(null)
 	var box := $World/Boxes.get_node_or_null("Box_%d_0" % column_index) as Sprite2D
 	if not box or not session.select_column(column_index):
 		return false
+	if not session.has_waiting_boxes():
+		_free = true
+		_manual = false
+		campaign.flush_time()
+		_update_speed_label()
 	_flights[slot] = {"column": column_index, "elapsed": 0.0, "start": box.position, "gap": display_regions.stack_gap}
 	box.reparent($World/Slots)
 	box.name = "Slot_%d" % slot
@@ -456,11 +505,12 @@ func _refresh_boxes() -> void:
 		_pose_flight(slot)
 	_result.visible = _flights.is_empty() and not message.is_empty()
 	if not message.is_empty():
+		campaign.flush_time()
 		if campaign_number > 0:
 			var won := session.outcome == LevelSessionModel.Outcome.Result.WIN
 			_content.get_node("Retry").text = "Devam et" if won else "Tekrar dene"
 			if won and campaign_number == campaign.current:
-				campaign.complete(campaign_number)
+				campaign.complete(campaign_number, _level.get("difficulty", 0))
 		_content.get_node("Title").text = message
 		_content.get_node("Details").text = "%s\nTeslim edilen  •  %d" % [level_name, _delivered]
 
