@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/first_encounter.tscn" id="encounter"]
+
 [ext_resource type="PackedScene" path="res://scenes/purchase.tscn" id="purchase"]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
@@ -288,3 +290,5 @@ text = "Tekrar oyna"
 
 [node name="Purchase" parent="HUD" instance=ExtResource("purchase")]
 layout_mode = 1
+
+[node name="FirstEncounter" parent="." instance=ExtResource("encounter")]

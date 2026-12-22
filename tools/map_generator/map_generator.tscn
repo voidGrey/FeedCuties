@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/first_encounter.tscn" id="encounter"]
+
 [ext_resource type="Script" path="res://tools/map_generator/editor.gd" id="1"]
 
 [node name="MapGenerator" type="PanelContainer"]
@@ -9,3 +11,5 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+
+[node name="FirstEncounter" parent="." instance=ExtResource("encounter")]
