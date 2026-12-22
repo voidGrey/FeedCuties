@@ -84,3 +84,8 @@ Eski bölüm dosyalarındaki süre yok sayılır. Böylece hız ayarı tüm böl
 ## 027 · Süreli hızlandırma
 
 İlerleme, gold ve süre aynı geçici dosyadan tek işlemle yayımlanır. Böylece bölüm ilerleyip ödül kaybolmaz. Ayar isteği öncesinde deneme zamanı ayrı kaydedilir. Hatalı yanıt günlük sınırı veya oyuncu bakiyesini değiştirmez.
+
+## 029 · Özel blokların yerleşimi ve tanıtımı
+
+Çalışma dosyası üretim ayarlarını ve sabit konumları saklar. Oynanabilir JSON yalnız kesinleşen kutu türlerini taşır. Böylece oyun açılışında dağıtım tekrarlanmaz.
+İlk karşılaşma onayları cihazda ayrı tutulur. Atölye oturumu kendi belleğini kullandığı için önizleme oyuncunun anlatımını tüketmez.

@@ -3,6 +3,7 @@ extends RefCounted
 const Codec := preload("res://src/core/level_json.gd")
 const Data := preload("res://src/core/level_data.gd")
 const Outcome := preload("res://src/core/level_outcome.gd")
+const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
 signal progress(stage: String, done: int, total: int)
@@ -396,6 +397,11 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null) -> bool:
 func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary:
 	if rebuild and not Codec._integer(options.get("min_units", 1), 1, options.get("units", 0)):
 		return {}
+	var has_special_types: bool = options.get("special_types", []) is Array and not options.get("special_types", []).is_empty()
+	if has_special_types and not rebuild:
+		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, int(options.get("seed", 1)))
+		if doc.columns.is_empty():
+			return {"generation_error": "Elle sabitlenen özel blok yerleşimi artık aynı kutuya uymuyor veya tür sınırı aşılıyor."}
 	if options.get("seed", 0) > 0:
 		rng.seed = options.seed
 	elif options.has("seed"):
@@ -421,6 +427,10 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		progress.emit("Deneme %d / %d   ·   %d çözüm bulundu" % [i + 1, options.attempts, solutions.size()], 0, 0)
 		if rebuild and (i == 0 or (i % 8 == 0 and solutions.size() <= 1)):
 			base = _build(doc, options)
+			if has_special_types and not base.is_empty():
+				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, int(options.get("seed", 1)))
+				if doc.columns.is_empty() or not wins(doc, base, self):
+					return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
 			solutions = []
 			if not base.is_empty():
 				solutions.append(base)
@@ -447,5 +457,8 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 	if solutions.size() < options.minimum:
 		return {}
 	doc.solutions = solutions
-	doc.settings = options
+	doc.settings = options.duplicate(true)
+	doc.settings.erase("special_types")
+	doc.settings.erase("special_blocks")
+	doc.settings.erase("manual_placements")
 	return doc

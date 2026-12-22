@@ -4,6 +4,45 @@ const Generator := preload("res://tools/map_generator/generator.gd")
 const Codec := preload("res://src/core/level_json.gd")
 const Palette := preload("res://tools/map_generator/palette.gd")
 const Board := preload("res://tools/map_generator/canvas.gd")
+const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
+
+
+func test_special_block_type_is_preserved_and_invalid_data_is_rejected() -> void:
+	var doc := {"version": 1, "name": "Deneme", "palette": ["123456"],
+		"cells": [[0]], "columns": [[{"color": 0, "remaining": 1, "special_type": "test_kind"}]],
+		"slots": 1, "visible": 1, "special_blocks": {"test_kind": {"percent": 50, "limit": 1}}}
+	var decoded := Codec.decode(doc)
+	assert_false(decoded.is_empty())
+	assert_eq(decoded.columns[0][0].special_type, "test_kind")
+	assert_eq(decoded.special_blocks.test_kind.percent, 50)
+	doc.columns[0][0].special_type = ""
+	assert_true(Codec.decode(doc).is_empty())
+	doc.columns[0][0].special_type = "test_kind"
+	doc.special_blocks.test_kind.limit = 1000
+	assert_true(Codec.decode(doc).is_empty())
+
+
+func test_special_block_generation_keeps_manual_and_caps_independent_type() -> void:
+	var columns := [[{"color": 0, "remaining": 1, "special_type": "test_kind"}],
+		[{"color": 1, "remaining": 1}], [{"color": 1, "remaining": 1}]]
+	var result := SpecialBlockRules.apply(columns,
+		{"special_blocks": {"test_kind": {"percent": 100, "limit": 2}}}, ["test_kind"], 5)
+	var count := 0
+	for column in result:
+		for box in column:
+			if box.get("special_type", "") == "test_kind":
+				count += 1
+	assert_eq(count, 2)
+	assert_eq(result[0][0].special_type, "test_kind")
+	var other_type := SpecialBlockRules.apply(result,
+		{"special_blocks": {"test_kind": {"percent": 100, "limit": 2}, "other_test": {"percent": 100, "limit": 1}}},
+		["test_kind", "other_test"], 8)
+	var other_count := 0
+	for column in other_type:
+		for box in column:
+			if box.get("special_type", "") == "other_test":
+				other_count += 1
+	assert_eq(other_count, 1)
 
 
 func test_tone_controls_target_dark_and_light_pixels_separately() -> void:
@@ -28,9 +67,16 @@ func test_inaccessible_color_moves_forward_independently_of_palette() -> void:
 	var doc := {"name": "Katmanlar", "palette": ["084230", "eecd3f"],
 		"cells": [[1, 1, 1], [0, 0, 0], [0, 0, 0]], "slots": 2, "visible": 2}
 	var options := {"columns": 2, "units": 3, "minimum": 1, "attempts": 3,
-		"seed": 5, "cover": 0, "shuffle": 100, "lookahead": 10, "blocked_bias": 100}
+		"seed": 5, "cover": 0, "shuffle": 100, "lookahead": 10, "blocked_bias": 100,
+		"special_types": ["test_kind"], "special_blocks": {"test_kind": {"percent": 100, "limit": 1}}}
 	var generator := Generator.new()
 	var mixed := generator.generate(doc.duplicate(true), options, true)
+	var generated_specials := 0
+	for column in mixed.columns:
+		for box in column:
+			if box.get("special_type", "") == "test_kind":
+				generated_specials += 1
+	assert_eq(generated_specials, 1)
 	var order: Array = mixed.solutions[0]
 	assert_true(Generator.wins(mixed, order))
 	doc.palette = ["1166ff", "222222"]
@@ -441,3 +487,59 @@ func test_box_limits_allow_only_accessible_remainder_below_minimum() -> void:
 	assert_false(Codec.to_level(decoded).has("spawn_ms"))
 	options.min_units = 4
 	assert_true(generator.generate(doc, options, true).is_empty())
+
+
+func test_manual_special_draft_replay_and_solution_guard() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	editor.title.text = "Deneme"
+	var doc := {"version": 1, "name": "Deneme", "palette": ["ff0000"], "cells": [[0]], "slots": 1, "visible": 1,
+		"columns": [[{"color": 0, "remaining": 1}]], "solutions": [[0]], "special_types": ["ilk", "ikinci"],
+		"special_blocks": {"ilk": {"percent": 0, "limit": 1}, "ikinci": {"percent": 100, "limit": 1}}}
+	editor._finish(doc)
+	assert_false(editor._publication().is_empty())
+	editor._special_add()
+	assert_true(editor._publication().is_empty())
+	assert_true(editor.board.doc.solutions.is_empty())
+	editor.special_kind.select(1)
+	editor._on_special_kind_changed(1)
+	editor._special_add()
+	assert_eq(editor.board.doc.columns[0][0].special_type, "ilk")
+	editor._special_replay()
+	var panel := editor.get_node("FirstEncounter")
+	assert_eq(panel._kind, "ikinci")
+	panel.get_node("Panel/VBox/Confirm").pressed.emit()
+	assert_false(get_tree().paused)
+	var path := "user://special-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	editor._read_work(path)
+	DirAccess.remove_absolute(path)
+	var pins: Array = editor._manual_special_placements()
+	assert_eq(pins.size(), 1)
+	var settings := {"special_blocks": doc.special_blocks, "manual_placements": pins}
+	var columns := [[{"color": 0, "remaining": 1}]]
+	var result := SpecialBlockRules.apply(columns, settings, ["ikinci", "ilk"], 1)
+	assert_eq(result[0][0].special_type, "ilk")
+	columns[0][0].remaining = 2
+	assert_true(SpecialBlockRules.apply(columns, settings, ["ikinci", "ilk"], 1).is_empty())
+	doc.columns = result
+	doc.solutions = [[0]]
+	editor._finish(doc)
+	var exported: Dictionary = editor._publication()
+	assert_false(exported.has("special_blocks"))
+	assert_false(exported.columns[0][0].has("special_fixed"))
+	assert_eq(exported.columns[0][0].special_type, "ilk")
+	var restored := Codec.decode(JSON.parse_string(JSON.stringify(exported)))
+	editor._import_specials(restored)
+	assert_true(restored.columns[0][0].special_fixed)
+	assert_eq(restored.special_types, ["ilk"])
+	editor.board.doc.solutions = [[]]
+	assert_true(editor._publication().is_empty())
+	var invalid_path := "user://invalid-%d.json" % Time.get_ticks_usec()
+	editor._save(invalid_path)
+	assert_false(FileAccess.file_exists(invalid_path))
+	await get_tree().process_frame
+	await get_tree().process_frame

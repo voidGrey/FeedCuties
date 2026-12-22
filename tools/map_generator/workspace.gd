@@ -53,6 +53,34 @@ static func read(path: String) -> Dictionary:
 			locks.append(int(value))
 	doc.locks = locks
 	doc.version = 1
+	if not doc.get("special_blocks", {}) is Dictionary:
+		return {}
+	var special_types: Variant = doc.get("special_types", [])
+	var manual_specials: Variant = doc.get("manual_specials", [])
+	if not special_types is Array or not manual_specials is Array:
+		return {}
+	for kind in special_types:
+		if not kind is String or kind.is_empty():
+			return {}
+	for kind in doc.get("special_blocks", {}):
+		var config: Variant = doc.special_blocks[kind]
+		if not kind in special_types or not config is Dictionary:
+			return {}
+		if not Codec._integer(config.get("percent"), 0, 100) or not Codec._integer(config.get("limit"), 0, 999):
+			return {}
+	var manual_keys := {}
+	for placement in manual_specials:
+		if not placement is Dictionary:
+			return {}
+		for key in ["column", "box", "color", "remaining"]:
+			if not Codec._integer(placement.get(key), 0, 2147483647):
+				return {}
+		if not placement.get("type") is String or not placement.type in special_types:
+			return {}
+		var pair := "%d:%d" % [placement.column, placement.box]
+		if manual_keys.has(pair):
+			return {}
+		manual_keys[pair] = true
 	doc.columns = []
 	doc.solutions = []
 	raw.image = null

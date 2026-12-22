@@ -6,7 +6,7 @@
 
 [Mobil yerleşim ve görsel referans](references/README.md) dikey oyun ekranının alanlarını ve ölçekleme kurallarını tanımlar.
 
-Aktif kart yok. [025 · Kaynak mozaiği ve bölüm atölyesi](COMPLETED.md#025) tamamlandı.
+[029 · Özel blok altyapısı](COMPLETED.md#029) tamamlandı. Sıradaki mekanik 030 · Gizli kutu.
 
 Açık işleri [GitHub PR listesinden](https://github.com/voidGrey/FeedCuties/pulls) izle. Bir kartın önkoşulları main'e birleşince uygulamaya başla.
 

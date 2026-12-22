@@ -41,6 +41,8 @@
 
 | Dosya | Sorumluluk |
 | --- | --- |
+| [Özel bloklar](src/core/special_block_rules.gd) | Sabit kutuları ayırır, ardından tür başına yüzde ve adet sınırı uygular |
+| [İlk karşılaşma](scenes/first_encounter.tscn) · [Cihaz kaydı](src/core/encounter_records.gd) | Görünür türlerin sırayla anlatımı, duraklatma ve cihazdaki onaylar |
 | [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
 | [generator.gd](tools/map_generator/generator.gd) | Görsel oranını koruyan mozaik üretimi, palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama |
 | [mosaic.gdshader](art/mosaic.gdshader) | Oyun sahnesindeki paletli kaynak hücrelerinin yüzey ışığı ve gölgesi |

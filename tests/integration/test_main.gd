@@ -553,3 +553,35 @@ func _fixed_scene() -> Control:
 	var main: Control = MainScene.instantiate()
 	main.starting_level = preload("res://src/core/level_data.gd").FIXED_EXAMPLE
 	return main
+
+
+func test_visible_encounters_pause_queue_and_persist() -> void:
+	var path := "user://encounters-%d.json" % Time.get_ticks_usec()
+	var doc := {"name": "Deneme", "cells": [[0, 0, 0, 0]], "palette": ["ff7700"], "slots": 1, "visible": 1,
+		"columns": [[{"color": 0, "remaining": 1, "special_type": "ilk"}, {"color": 0, "remaining": 1, "special_type": "gizli"}],
+			[{"color": 0, "remaining": 1, "special_type": "ilk"}], [{"color": 0, "remaining": 1, "special_type": "ikinci"}]]}
+	for preview in [true, false, false]:
+		var game := MainScene.instantiate()
+		game.encounter_records_path = path
+		var level := preload("res://src/core/level_json.gd").to_level(doc)
+		if preview:
+			game.setup_preview(level)
+		else:
+			game.starting_level = level
+		var restart := FileAccess.file_exists(path)
+		add_child_autofree(game)
+		var panel := game.get_node("FirstEncounter")
+		if not restart:
+			for kind in ["ilk", "ikinci"]:
+				assert_true(panel.visible)
+				assert_eq(panel._kind, kind)
+				assert_true(get_tree().paused)
+				assert_false(game.can_process())
+				assert_true(panel.get_node("Panel/VBox/Example/AnimationPlayer").can_process())
+				assert_true(panel.get_node("Panel/VBox/Example/AnimationPlayer").is_playing())
+				panel.get_node("Panel/VBox/Confirm").pressed.emit()
+		assert_false(panel.visible)
+		assert_false(get_tree().paused)
+		assert_eq(FileAccess.file_exists(path), not preview)
+		game.hide()
+	DirAccess.remove_absolute(path)

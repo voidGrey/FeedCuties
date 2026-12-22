@@ -5,8 +5,10 @@ const GAME_SETTINGS := preload("res://config/game_settings.tres")
 const LevelSessionModel = preload("res://src/core/level_session.gd")
 const LevelDataModel = preload("res://src/core/level_data.gd")
 const GridPathsModel = preload("res://src/core/grid_paths.gd")
+const EncounterRecords = preload("res://src/core/encounter_records.gd")
 const MUTED := Color("#817e91")
 const BOX_COLORS := {"red": Color("#ff515e"), "blue": Color("#3199ff")}
+const ENCOUNTERS_PATH := "user://special_encounters.json"
 
 var session: LevelSession
 var level_name := ""
@@ -33,6 +35,8 @@ const PREVIEW_SPEEDS := [1, 2, 3, 5, 8, 10]
 var _preview_index := -1
 var _free := false
 var _background := false
+var _encounter_records: Dictionary = {}
+var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
 @onready var _speed: Button = $HUD/Speed
 
@@ -43,6 +47,9 @@ func setup_preview(level: Dictionary) -> void:
 
 
 func _ready() -> void:
+	if _preview_index < 0:
+		_load_encounter_records()
+	$FirstEncounter.answered.connect(_on_first_encounter_answered)
 	if not campaign:
 		campaign = LevelDownloads
 	_purchase.bought.connect(_cycle_speed)
@@ -436,11 +443,41 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 		return {"color": "", "label": "", "remaining": 0}
 	var box: Dictionary = session.boxes.columns[column_index][box_index]
 	var color: String = box.get("color", "red")
-	return {
-		"color": color,
-		"label": _color_label(color),
-		"remaining": int(box.get("remaining", 0)),
-	}
+	var data := {"color": color, "label": _color_label(color), "remaining": int(box.get("remaining", 0))}
+	if box.has("special_type"):
+		data.special_type = box.special_type
+	return data
+
+
+func _check_first_encounter() -> void:
+	var encounter := $FirstEncounter
+	if encounter.visible:
+		return
+	var visible_boxes: Array = []
+	for slot in session.boxes.slots:
+		if slot is Dictionary:
+			visible_boxes.append(slot)
+	for ci in mini(session.boxes.columns.size(), display_regions.box_stacks.size()):
+		var visible_count: int = display_regions.box_stacks[ci].size()
+		for bi in mini(visible_count, session.boxes.columns[ci].size()):
+			visible_boxes.append(session.boxes.columns[ci][bi])
+	for box in visible_boxes:
+		var kind := str(box.get("special_type", ""))
+		if kind.is_empty() or EncounterRecords.has_seen(_encounter_records, kind):
+			continue
+		encounter.present(kind, _preview_index >= 0)
+		return
+
+
+func _on_first_encounter_answered(kind: String, workshop: bool) -> void:
+	_encounter_records[kind] = true
+	if not workshop and not EncounterRecords.save_file(encounter_records_path, _encounter_records):
+		push_warning("Özel blok onayı kaydedilemedi.")
+	_check_first_encounter()
+
+
+func _load_encounter_records() -> void:
+	_encounter_records = EncounterRecords.load_file(encounter_records_path)
 
 
 func _slot_presentation(slot_index: int = 0) -> Dictionary:
@@ -522,6 +559,7 @@ func _refresh_boxes() -> void:
 	for slot in _flights:
 		_pose_flight(slot)
 	_result.visible = _flights.is_empty() and not message.is_empty()
+	_check_first_encounter()
 	if not message.is_empty():
 		campaign.flush_time()
 		if campaign_number > 0:
@@ -553,6 +591,20 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		count.add_theme_color_override("font_outline_color", Color("462a41"))
 		box.add_child(count)
 	count.text = str(data.remaining)
+	var special := box.get_node_or_null("SpecialType") as Label
+	if not special:
+		special = Label.new()
+		special.name = "SpecialType"
+		special.size = Vector2(CUBE.get_width(), 28)
+		special.position = Vector2(-special.size.x / 2.0, -CUBE.get_width() / 2.0 - 28)
+		special.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		special.add_theme_font_size_override("font_size", 18)
+		special.add_theme_color_override("font_color", Color("fff4a6"))
+		special.add_theme_color_override("font_outline_color", Color("462a41"))
+		special.add_theme_constant_override("outline_size", 4)
+		box.add_child(special)
+	special.visible = not str(data.get("special_type", "")).is_empty()
+	special.text = str(data.get("special_type", "")).replace("_", " ").capitalize()
 
 
 func _sync_carriers() -> void:
