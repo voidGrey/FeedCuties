@@ -4,62 +4,93 @@ extends RefCounted
 # JSON bölümlerinde tüm çıkışlar ve çukur aynı açık koridordadır.
 # Kaynak alındığında yollar yalnızca kısalabilir. Her kullanılan giriş için
 # yeni hücreden başlayarak yalnızca mesafesi değişen alanı tara.
+# Arama ve zorluk ölçümü bu sınıfı her arıda kullandığı için veriler paketli dizilerdedir.
 class Frontier:
-	var distances := {}
-	var sources := {}
+	const UNREACHED := 2147483647
+	var _width: int
+	var _height: int
+	var _distances := PackedInt32Array()
+	# Renk başına sıralı kaynaklar. Her sayı mesafe, satır ve sütunu bu öncelikle taşır.
+	var _sources := {}
 
 	func _init(grid: Array, entry: Vector2i) -> void:
-		distances[entry] = 0
+		_height = grid.size()
+		_width = grid[0].size()
+		_distances.resize(_width * _height)
+		_distances.fill(UNREACHED)
+		_distances[entry.y * _width + entry.x] = 0
 		_expand(grid, entry)
 
 	func opened(grid: Array, cell: Vector2i) -> void:
-		for color in sources:
-			sources[color].erase(cell)
-		if distances.has(cell):
-			_expand(grid, cell)
+		var distance := distance_to(cell)
+		if distance == UNREACHED:
+			return
+		for color in _sources:
+			_drop(_sources[color], _key(distance, cell.x, cell.y))
+		_expand(grid, cell)
 
-	func _expand(grid: Array, start: Vector2i) -> void:
-		var queue: Array[Vector2i] = [start]
-		var head := 0
-		while head < queue.size():
-			var pos := queue[head]
-			head += 1
-			var distance: int = distances[pos] + 1
-			for next in GridPaths._neighbors(pos):
-				if not GridPaths._inside(grid, next) or distances.get(next, 2147483647) <= distance:
-					continue
-				var cell: Variant = grid[next.y][next.x]
-				if cell == null:
-					distances[next] = distance
-					queue.append(next)
-				elif cell is Dictionary:
-					distances[next] = distance
-					if not sources.has(cell.color):
-						sources[cell.color] = {}
-					sources[cell.color][next] = distance
+	func distance_to(cell: Vector2i) -> int:
+		return _distances[cell.y * _width + cell.x]
 
-	## Kaynakları mesafe, satır ve sütun sırasıyla döndürür. Tek sayıya paketlenen
-	## sıra yerleşik sıralamayla kurulur, çünkü arama ve ölçüm burayı her arıda çağırır.
-	func candidates(color: String) -> Array[Vector2i]:
-		var cells: Dictionary = sources.get(color, {})
-		var keys := PackedInt64Array()
-		keys.resize(cells.size())
-		var i := 0
-		for cell: Vector2i in cells:
-			keys[i] = (int(cells[cell]) << 32) | (cell.y << 16) | cell.x
-			i += 1
-		keys.sort()
-		var result: Array[Vector2i] = []
-		for key in keys:
-			result.append(Vector2i(key & 0xffff, (key >> 16) & 0xffff))
-		return result
+	func reached(cell: Vector2i) -> bool:
+		return distance_to(cell) != UNREACHED
+
+	func has_source(color: String, cell: Vector2i) -> bool:
+		return reached(cell) and _sources.has(color) and _sources[color].has(_key(distance_to(cell), cell.x, cell.y))
+
+	## Kaynakları mesafe, satır ve sütun sırasıyla verir. Hücreyi `cell_of` çözer.
+	func candidates(color: String) -> PackedInt64Array:
+		return _sources.get(color, PackedInt64Array())
+
+	static func cell_of(key: int) -> Vector2i:
+		return Vector2i(key & 0xffff, (key >> 16) & 0xffff)
 
 	func counts() -> Dictionary:
 		var result := {}
-		for color in sources:
-			if not sources[color].is_empty():
-				result[color] = sources[color].size()
+		for color in _sources:
+			if not _sources[color].is_empty():
+				result[color] = _sources[color].size()
 		return result
+
+	static func _key(distance: int, x: int, y: int) -> int:
+		return (distance << 32) | (y << 16) | x
+
+	static func _drop(keys: PackedInt64Array, key: int) -> void:
+		var at := keys.bsearch(key)
+		if at < keys.size() and keys[at] == key:
+			keys.remove_at(at)
+
+	func _expand(grid: Array, start: Vector2i) -> void:
+		var queue := PackedInt32Array([start.y * _width + start.x])
+		var head := 0
+		while head < queue.size():
+			var index := queue[head]
+			head += 1
+			var distance := _distances[index] + 1
+			var x := index % _width
+			var y := index / _width
+			for side in 4:
+				var nx := x + (int(side == 2) - int(side == 1))
+				var ny := y + (int(side == 3) - int(side == 0))
+				if nx < 0 or ny < 0 or nx >= _width or ny >= _height:
+					continue
+				var next := ny * _width + nx
+				var old := _distances[next]
+				if old <= distance:
+					continue
+				var cell: Variant = grid[ny][nx]
+				if cell == null:
+					_distances[next] = distance
+					queue.append(next)
+				elif cell is Dictionary:
+					_distances[next] = distance
+					if not _sources.has(cell.color):
+						_sources[cell.color] = PackedInt64Array()
+					var keys: PackedInt64Array = _sources[cell.color]
+					if old != UNREACHED:
+						_drop(keys, _key(old, nx, ny))
+					var key := _key(distance, nx, ny)
+					keys.insert(keys.bsearch(key), key)
 
 ## Grid cells are null when walkable, dictionaries with a "color" key for
 ## sources, and any other non-null value for an obstacle.

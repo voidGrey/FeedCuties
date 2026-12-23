@@ -133,7 +133,7 @@ func test_incremental_frontier_matches_full_paths_after_opening_shortcuts() -> v
 		grid[pos.y][pos.x] = null
 		frontier.opened(grid, pos)
 		var full := GridPaths.reachable_sources(grid, start, "red", Vector2i(3, 3))
-		assert_eq(frontier.candidates("red").map(func(c): return c.position), full.map(func(c): return c.position))
+		assert_eq(Array(frontier.candidates("red")).map(GridPaths.Frontier.cell_of), full.map(func(c): return c.position))
 
 
 func test_tones_adjust_before_clustering_and_ignore_transparency() -> void:

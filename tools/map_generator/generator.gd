@@ -7,6 +7,7 @@ const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
 const MachineRules := preload("res://src/core/machine_rules.gd")
 const BoxSizes := preload("res://tools/map_generator/box_sizes.gd")
+const Difficulty := preload("res://tools/map_generator/difficulty.gd")
 const TrapLayout := preload("res://tools/map_generator/trap_layout.gd")
 const MapObjects := preload("res://tools/map_generator/map_objects.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
@@ -17,6 +18,14 @@ var search_states := 1000
 var search_depth := 1
 
 signal progress(stage: String, done: int, total: int)
+## İşin bütünü: biten pay (0–1), bulunan ve istenen çözüm sayısı. Pay, en uzun olası işe göredir.
+signal overall(fraction: float, found: int, needed: int)
+
+## Çözüm sayısı hedefi. İlerleme bildirimi için tutulur.
+var needed := 1
+## Toplam işte ağaç aramasının veya dizilim denemelerinin ve ardından çözüm aramasının payı.
+const SOLVE_SHARE := 0.6
+const ORDER_SHARE := 0.3
 
 var _lock := Mutex.new()
 var _cancelled := false
@@ -460,6 +469,7 @@ static func solve(doc: Dictionary, limit: int, job: RefCounted = null) -> Dictio
 			if job.cancelled():
 				return {"order": [], "proven": false, "states": seen.size()}
 			job.progress.emit("Seçim ağacı aranıyor", seen.size(), limit)
+			job.overall.emit(SOLVE_SHARE * seen.size() / limit, 0, job.needed)
 		var move: Dictionary = pending.pop_back()
 		var level: LevelSession = move.level.branch()
 		var order: Array = move.order + [move.column]
@@ -514,6 +524,74 @@ static func _pair_order(columns: Array, order: Array) -> Array:
 	return result
 
 
+func _measure(doc: Dictionary) -> Dictionary:
+	var order: Array = doc.solutions[0]
+	var preview := Codec.to_level(doc)
+	if not wins(doc, order, self, preview):
+		return {}
+	var result := Difficulty.measure(doc, Difficulty.PLAYS, self)
+	if not result.is_empty():
+		result.seconds = roundi(Difficulty.seconds(doc, order, preview))
+	return result
+
+
+## Kutuları, özel türleri ve harita nesnelerini bir kez dağıtır. Çözülemeyen dağıtımda `order` boştur.
+func _lay_out(doc: Dictionary, options: Dictionary, pinned: Dictionary) -> Dictionary:
+	var special: bool = not options.get("special_types", []).is_empty()
+	for key in pinned:
+		doc[key] = pinned[key].duplicate(true)
+	var held := MapObjects.begin(doc, options, rng)
+	var order := _build(doc, options)
+	if special and not order.is_empty():
+		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
+		if doc.columns.is_empty():
+			return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
+		order = _pair_order(doc.columns, order)
+	if not order.is_empty() and (special or not held.is_empty()):
+		var config: Dictionary = options.get("special_blocks", {}).get("board", {})
+		if not MapObjects.place(doc, held, config, order, rng) \
+				or not MachineRules.problem(doc.cells, doc.palette.size(), doc.machines, doc.boards, doc.columns).is_empty() \
+				or not wins(doc, order, self):
+			order = []
+	return {"order": order}
+
+
+## Dizilimleri ölçer, kazanma oranı hedefe en yakın olanı belgeye koyar. Tuzak payını
+## her ölçümden sonra hedefe doğru kaydırır.
+func _closest(doc: Dictionary, options: Dictionary, pinned: Dictionary, goal: Array) -> Dictionary:
+	var best := {}
+	var least := 1000
+	var tuned := options.duplicate()
+	var total: int = options.get("layouts", 10)
+	for i in total:
+		if cancelled() or least == 0:
+			break
+		progress.emit("Zorluğa uygun dizilim aranıyor", i, total)
+		overall.emit(SOLVE_SHARE * i / total, int(not best.is_empty()), needed)
+		var layout := _lay_out(doc, tuned, pinned)
+		if layout.has("generation_error"):
+			return layout
+		if layout.order.is_empty():
+			continue
+		var measured := Difficulty.measure(doc, 30, self)
+		if measured.is_empty():
+			break
+		var miss := Difficulty.miss(measured, goal)
+		if miss < least:
+			least = miss
+			best = {"order": layout.order, "columns": doc.columns}
+			for key in pinned:
+				best[key] = doc[key]
+		if measured.random > goal[1] or measured.careful > goal[3]:
+			tuned.traps = mini(100, tuned.traps + 8)
+		elif measured.random < goal[0] or measured.careful < goal[2]:
+			tuned.traps = maxi(0, tuned.traps - 8)
+	for key in best:
+		if key != "order":
+			doc[key] = best[key]
+	return best
+
+
 func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary:
 	if rebuild and not Codec._integer(options.get("min_units", 1), 1, options.get("units", 0)):
 		return {}
@@ -537,6 +615,8 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, hammers)
 		if doc.columns.is_empty():
 			return {"generation_error": "Elle sabitlenen özel blok yerleşimi artık aynı kutuya uymuyor veya tür sınırı aşılıyor."}
+	needed = options.minimum
+	var pinned := {"boards": boards, "hammers": hammers, "machines": machines}
 	var solutions := []
 	var base := []
 	if not rebuild:
@@ -571,29 +651,26 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 			solutions.append(found.order)
 			base = found.order
 		searched = found.states
+	var goal: Array = options.get("goal", [])
+	if rebuild and not goal.is_empty():
+		var closest := _closest(doc, options, pinned, goal)
+		if closest.has("generation_error"):
+			return closest
+		if not closest.is_empty():
+			base = closest.order
+			solutions.append(base)
 	for i in options.attempts:
 		if cancelled():
 			return {}
 		if solutions.size() >= options.minimum:
 			break
-		progress.emit("Deneme %d / %d   ·   %d çözüm bulundu" % [i + 1, options.attempts, solutions.size()], 0, 0)
-		if rebuild and (base.is_empty() or (i % 8 == 0 and solutions.size() <= 1)):
-			doc.boards = boards.duplicate(true)
-			doc.hammers = hammers.duplicate(true)
-			doc.machines = machines.duplicate(true)
-			var held := MapObjects.begin(doc, options, rng)
-			base = _build(doc, options)
-			if has_special_types and not base.is_empty():
-				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
-				if doc.columns.is_empty():
-					return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
-				base = _pair_order(doc.columns, base)
-			if not base.is_empty() and (has_special_types or not held.is_empty()):
-				var config: Dictionary = options.get("special_blocks", {}).get("board", {})
-				if not MapObjects.place(doc, held, config, base, rng):
-					base = []
-				elif not MachineRules.problem(doc.cells, doc.palette.size(), doc.machines, doc.boards, doc.columns).is_empty() or not wins(doc, base, self):
-					base = []
+		progress.emit("Deneme %d / %d" % [i + 1, options.attempts], 0, 0)
+		overall.emit(SOLVE_SHARE + ORDER_SHARE * maxf(float(i) / options.attempts, float(solutions.size()) / options.minimum), solutions.size(), options.minimum)
+		if rebuild and (base.is_empty() or (goal.is_empty() and i % 8 == 0 and solutions.size() <= 1)):
+			var layout := _lay_out(doc, options, pinned)
+			if layout.has("generation_error"):
+				return layout
+			base = layout.order
 			solutions = []
 			if not base.is_empty():
 				solutions.append(base)
@@ -623,7 +700,13 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 			return {"search_limited": true, "generation_error": "Arama sınırında (%d durum) çözüm bulunamadı. Bu, çözümün olmadığını kanıtlamaz. Deneme sayısını artırın." % searched}
 		return {}
 	doc.solutions = solutions
+	progress.emit("Zorluk ölçülüyor", 0, 0)
+	overall.emit(SOLVE_SHARE + ORDER_SHARE, solutions.size(), options.minimum)
+	doc.measured = _measure(doc)
+	if cancelled():
+		return {}
 	doc.settings = options.duplicate(true)
+	doc.settings.erase("goal")
 	doc.settings.erase("keep_layout")
 	doc.settings.erase("special_types")
 	doc.settings.erase("special_blocks")

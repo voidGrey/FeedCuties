@@ -143,7 +143,7 @@ func _open_keys() -> void:
 		_frontiers[entry] = GridPaths.Frontier.new(grid, entry)
 	for box in locked.duplicate():
 		var cell := Vector2i(box.key.x, box.key.y)
-		if grid[cell.y][cell.x] != null or not _frontiers[entry].distances.has(cell):
+		if grid[cell.y][cell.x] != null or not _frontiers[entry].reached(cell):
 			continue
 		for ci in boxes.columns.size():
 			var row := boxes.columns[ci].find(box)
@@ -265,10 +265,13 @@ func _wanted_in_replay(source: Vector2i) -> bool:
 
 
 func deliver_to_pit(carrier_id: Variant) -> bool:
+	var departed := carriers.any(func(carrier): return carrier.id == carrier_id and carrier.has("color"))
 	if not CarrierRules.deliver_to_pit(carriers, boxes, carrier_id):
 		return false
-	_release_slots()
-	_reassign_targets()
+	# Çıkışta sayılan arının varışı ne slotu ne de boş kapasiteyi değiştirir.
+	if not departed:
+		_release_slots()
+		_reassign_targets()
 	_update_outcome()
 	return true
 
@@ -292,10 +295,10 @@ func available_counts() -> Dictionary:
 ## Şu anda ulaşılabilen alanlardaki generatörlerin renk başına üreteceği ek kaynak.
 func refill_counts() -> Dictionary:
 	available_counts()
-	var sources: Dictionary = _frontiers[exits[0]].sources
+	var frontier: GridPaths.Frontier = _frontiers[exits[0]]
 	var result := {}
 	for machine in machines.values():
-		if machine.area.keys().any(func(cell): return sources.get(machine.color, {}).has(cell)):
+		if machine.area.keys().any(func(cell): return frontier.has_source(machine.color, cell)):
 			result[machine.color] = result.get(machine.color, 0) + machine.left
 	return result
 
@@ -334,6 +337,19 @@ func _update_outcome() -> void:
 		boxes.slots.has(null),
 		boxes.has_selectable_box()
 	)
+
+
+## Tahtada kalan kaynak sayısı. Generatörün üreteceği kaynaklar dahil değildir.
+func remaining() -> int:
+	return _remaining
+
+
+## Slotun çıkışından kaynağın komşusuna kadar olan adım sayısı.
+func distance_to(source: Vector2i, slot: int) -> int:
+	var entry: Vector2i = exits[slot]
+	if not _frontiers.has(entry):
+		_frontiers[entry] = GridPaths.Frontier.new(grid, entry)
+	return maxi(_frontiers[entry].distance_to(source) - 1, 0)
 
 
 func has_waiting_boxes() -> bool:
