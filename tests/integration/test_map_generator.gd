@@ -438,23 +438,23 @@ func test_mix_menu_roundtrip_and_palette_undo() -> void:
 	var editor := preload("res://tools/map_generator/editor.gd").new()
 	window.add_child(editor)
 	editor._display({"columns": [], "palette": ["ff0000", "00ff00", "0000ff"], "cells": [[0, 1, 2]]})
-	editor._fill_colors()
-	editor._select_priority(2)
-	editor._select_priority(4)
-	assert_eq(editor.priority_colors, [0, 2])
-	editor._apply_mix(3)
+	editor.box_settings.fill_colors()
+	editor.box_settings.select_priority(2)
+	editor.box_settings.select_priority(4)
+	assert_eq(editor.box_settings.priority_colors, [0, 2])
+	editor.box_settings.apply_mix(3)
 	assert_eq(int(editor.fields.shuffle.value), 75)
 	editor._reduce([1, 2])
-	assert_eq(editor.priority_colors, [1])
+	assert_eq(editor.box_settings.priority_colors, [1])
 	editor._undo_palette()
-	assert_eq(editor.priority_colors, [0, 2])
+	assert_eq(editor.box_settings.priority_colors, [0, 2])
 	var path := "user://mix-%d.fcmap" % Time.get_ticks_usec()
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._write_work(path)
-	editor._select_priority(1)
-	assert_eq(editor.priority_colors, [0, 1, 2])
+	editor.box_settings.select_priority(1)
+	assert_eq(editor.box_settings.priority_colors, [0, 1, 2])
 	editor._read_work(path)
-	assert_eq(editor.priority_colors, [0, 2])
+	assert_eq(editor.box_settings.priority_colors, [0, 2])
 	var data := editor.Workspace.read(path)
 	data.settings.erase("priority_colors")
 	data.settings.priority_color = 2
@@ -462,10 +462,10 @@ func test_mix_menu_roundtrip_and_palette_undo() -> void:
 	data.settings.units = 17
 	assert_true(editor.Workspace.save(path, data, null))
 	editor._read_work(path)
-	assert_eq(editor.priority_colors, [1])
+	assert_eq(editor.box_settings.priority_colors, [1])
 	assert_eq(int(editor.fields.min_units.value), 9)
-	editor._select_priority(0)
-	assert_eq(editor.priority_colors, [])
+	editor.box_settings.select_priority(0)
+	assert_eq(editor.box_settings.priority_colors, [])
 	DirAccess.remove_absolute(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -510,11 +510,11 @@ func test_manual_special_draft_replay_and_solution_guard() -> void:
 	panel.get_node("Panel/VBox/Confirm").pressed.emit()
 	assert_false(get_tree().paused)
 	var path := "user://special-%d.fcmap" % Time.get_ticks_usec()
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._write_work(path)
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
-	var pins: Array = editor._manual_special_placements()
+	var pins: Array = editor.Document.manual_placements(editor.board.doc)
 	assert_eq(pins.size(), 1)
 	var settings := {"special_blocks": doc.special_blocks, "manual_placements": pins}
 	var columns := [[{"color": 0, "remaining": 1}]]
@@ -530,7 +530,7 @@ func test_manual_special_draft_replay_and_solution_guard() -> void:
 	assert_false(exported.columns[0][0].has("special_fixed"))
 	assert_eq(exported.columns[0][0].special_type, "ilk")
 	var restored := Codec.decode(JSON.parse_string(JSON.stringify(exported)))
-	editor._import_specials(restored)
+	editor.Document.import_specials(restored)
 	assert_true(restored.columns[0][0].special_fixed)
 	assert_eq(restored.special_types, ["ilk"])
 	editor.board.doc.solutions = [[]]
@@ -596,28 +596,28 @@ func test_manual_pair_draft_gap_and_removal() -> void:
 		"columns": [[box.duplicate()], [box.duplicate(), box.duplicate()]], "solutions": [[0, 1, 1]],
 		"special_types": ["linked_box"], "special_blocks": {"linked_box": {"limit": 1, "percent": 0}}}
 	editor._finish(doc)
-	editor.tabs.current_tab = 1
+	editor.tabs.current_tab = editor.Step.BOXES
 	var boxes: Control = editor.special_boxes
 	boxes.choose_tool(boxes.Tool.LINK)
 	boxes.use_box(Vector2i(0, 0))
 	boxes.use_box(Vector2i(1, 1))
-	assert_true(editor._manual_special_placements().is_empty())
+	assert_true(editor.Document.manual_placements(editor.board.doc).is_empty())
 	boxes.fields["linked_box.max_gap"].value = 1
 	boxes.use_box(Vector2i(1, 1))
-	var pins: Array = editor._manual_special_placements()
+	var pins: Array = editor.Document.manual_placements(editor.board.doc)
 	assert_eq(pins.size(), 2)
 	assert_true(SpecialBlockRules.valid_pins(pins, 1))
 	assert_false(SpecialBlockRules.valid_pins(pins, 0))
 	assert_false(SpecialBlockRules.valid_pins(pins.slice(0, 1), 1))
 	assert_true(editor.board.doc.solutions.is_empty())
 	var path := "user://pair-%d.fcmap" % Time.get_ticks_usec()
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._write_work(path)
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
-	assert_eq(editor._manual_special_placements().size(), 2)
+	assert_eq(editor.Document.manual_placements(editor.board.doc).size(), 2)
 	boxes.remove(Vector2i(0, 0))
-	assert_true(editor._manual_special_placements().is_empty())
+	assert_true(editor.Document.manual_placements(editor.board.doc).is_empty())
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -653,25 +653,25 @@ func test_manual_stack_workspace() -> void:
 	editor._finish({"version": 1, "name": "Yığın", "palette": ["ff0000"], "cells": [[0, 0, 0]], "slots": 2, "visible": 2,
 		"columns": [[box.duplicate(), box.duplicate(), box.duplicate()]], "solutions": [[0, 0, 0]],
 		"special_types": ["hidden_stack"]})
-	editor.tabs.current_tab = 1
+	editor.tabs.current_tab = editor.Step.BOXES
 	var boxes: Control = editor.special_boxes
 	boxes.fields["hidden_stack.min_size"].value = 2
 	boxes.fields["hidden_stack.max_size"].value = 2
 	boxes.stack_count.button_pressed = false
 	boxes.choose_tool(boxes.Tool.STACK)
 	boxes.use_box(Vector2i(0, 0))
-	assert_true(editor._manual_special_placements().is_empty())
+	assert_true(editor.Document.manual_placements(editor.board.doc).is_empty())
 	boxes.use_box(Vector2i(0, 1))
-	var pins: Array = editor._manual_special_placements()
+	var pins: Array = editor.Document.manual_placements(editor.board.doc)
 	assert_eq(pins.size(), 1)
 	assert_eq(pins[0].stack_size, 2)
 	assert_false(pins[0].show_count)
 	var path := "user://stack-%d.fcmap" % Time.get_ticks_usec()
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._write_work(path)
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
-	assert_eq(editor._manual_special_placements().size(), 1)
+	assert_eq(editor.Document.manual_placements(editor.board.doc).size(), 1)
 	assert_false(boxes.stack_count.button_pressed)
 	assert_eq(boxes.fields["hidden_stack.min_size"].value, 2.0)
 	await get_tree().process_frame
@@ -729,12 +729,12 @@ func test_manual_key_workspace_and_generation() -> void:
 	doc.special_types = ["lock_box"]
 	editor.title.text = "Kilit"
 	editor._finish(doc)
-	editor.tabs.current_tab = 1
+	editor.tabs.current_tab = editor.Step.BOXES
 	var boxes: Control = editor.special_boxes
 	boxes.choose_tool(boxes.Tool.LOCK)
 	boxes.use_box(Vector2i(1, 0))
 	boxes.set_key({"id": 1, "x": 0, "y": 2})
-	assert_eq(editor._manual_special_placements().size(), 1)
+	assert_eq(editor.Document.manual_placements(editor.board.doc).size(), 1)
 	editor.solutions.text = "1 2"
 	editor.board.doc.solutions = [[0, 1]]
 	assert_false(editor._publication().is_empty())
@@ -742,11 +742,11 @@ func test_manual_key_workspace_and_generation() -> void:
 	assert_true(editor._publication().is_empty())
 	editor.board.doc.columns[1][0].key.y = 2
 	var path := "user://keys-%d.fcmap" % Time.get_ticks_usec()
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._write_work(path)
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
-	var pins: Array = editor._manual_special_placements()
+	var pins: Array = editor.Document.manual_placements(editor.board.doc)
 	assert_eq(pins[0].key.y, 2.0)
 	var settings := {"manual_placements": pins, "special_blocks": {"lock_box": {"percent": 100, "limit": 2}}}
 	var result := SpecialBlockRules.apply(_key_level().columns, settings, ["lock_box"], 42, doc.cells)
@@ -878,8 +878,7 @@ func test_rebuild_respects_fully_paired_manual_board() -> void:
 
 
 func _open_map(editor: Control) -> void:
-	editor.tabs.current_tab = 1
-	editor.special_views.current_tab = 1
+	editor.tabs.current_tab = editor.Step.MAP
 
 
 func test_board_workspace_paint_undo_and_round_trips() -> void:
@@ -924,7 +923,7 @@ func test_board_workspace_paint_undo_and_round_trips() -> void:
 	var boards: Array = editor.board.doc.boards.duplicate(true)
 	var hammers: Array = editor.board.doc.hammers.duplicate(true)
 	var path := "user://board-%d.fcmap" % Time.get_ticks_usec()
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._write_work(path)
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
@@ -1005,10 +1004,10 @@ func test_machine_workspace_place_feed_undo_and_round_trips() -> void:
 	assert_eq(editor.board.doc.cells, [[-1, 0, 1]])
 	# Alanı boyanmamış taslak da kaydedilip açılabilir.
 	var path := "user://machine-%d.fcmap" % Time.get_ticks_usec()
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._write_work(path)
 	assert_eq(editor.Workspace.read(path).doc.machines[0].area, [])
-	assert_string_contains(editor._map_problem(editor.board.doc), "kaynak yok")
+	assert_string_contains(editor.Document.map_problem(editor.board.doc), "kaynak yok")
 	# Yerleştirilen generatörün ardından besleme alanı aracı seçilir.
 	assert_eq(canvas.tool, editor.Canvas.Tool.AREA)
 	assert_string_contains(map.strip.text, "kaynak yok")

@@ -39,8 +39,8 @@ func _editor(doc: Dictionary) -> Control:
 	editor.fields.minimum.value = 1
 	editor.fields.parallel.value = 3
 	editor._finish(doc)
-	editor.image_settings = editor._image_options()
-	editor.tabs.current_tab = 1
+	editor.image_settings = editor.image_settings_panel.options()
+	editor.tabs.current_tab = editor.Step.BOXES
 	return editor
 
 
@@ -283,15 +283,15 @@ func test_workspace_round_trip_and_text_edit_keep_fixed_boxes() -> void:
 	tab.grid.selected = NONE
 	tab.use_box(Vector2i(0, 2))
 	var layout := _kinds(editor.board.doc)
-	var pins: Array = editor._manual_special_placements()
+	var pins: Array = editor.Document.manual_placements(editor.board.doc)
 	var path := "user://tab-%d.fcmap" % Time.get_ticks_usec()
 	editor._write_work(path)
 	editor.tabs.current_tab = 0
 	editor._read_work(path)
 	assert_true(tab.undo_button.disabled)
-	editor.tabs.current_tab = 1
+	editor.tabs.current_tab = editor.Step.BOXES
 	assert_eq(_kinds(editor.board.doc), layout)
-	assert_eq(editor._manual_special_placements(), pins)
+	assert_eq(editor.Document.manual_placements(editor.board.doc), pins)
 	editor._write_work(path)
 	editor._read_work(path)
 	assert_eq(_kinds(editor.board.doc), layout)
@@ -299,13 +299,13 @@ func test_workspace_round_trip_and_text_edit_keep_fixed_boxes() -> void:
 	# Metindeki değişiklik sabit kutuya uymuyorsa düzen bozulmaz, sekme nedeni söyler.
 	editor.tabs.current_tab = 0
 	editor.boxes.text = "1x1 1x2\n1x1 1x1 1x1"
-	editor.tabs.current_tab = 1
+	editor.tabs.current_tab = editor.Step.BOXES
 	assert_true(tab.is_empty())
 	assert_string_contains(tab.empty_text.text, "uymuyor")
 	assert_eq(_kinds(editor.board.doc), layout)
 	editor.tabs.current_tab = 0
 	editor.boxes.text = "1x1 1x1 1x1\n1x1 1x1 1x1"
-	editor.tabs.current_tab = 1
+	editor.tabs.current_tab = editor.Step.BOXES
 	assert_false(tab.is_empty())
 	assert_eq(_kinds(editor.board.doc), layout)
 	await get_tree().process_frame
@@ -318,10 +318,9 @@ func test_workshop_fits_the_smallest_window_in_every_view() -> void:
 	window.add_child(editor)
 	var room := Vector2(window.min_size)
 	for step in 2:
-		for place in [[0, 0], [1, 0], [1, 1]]:
-			editor.tabs.current_tab = place[0]
-			editor.special_views.current_tab = place[1]
-			for kind in (["board", "machine"] if step == 1 and place[1] == 1 else [""]):
+		for place in editor.Step.values():
+			editor.tabs.current_tab = place
+			for kind in (["board", "machine"] if step == 1 and place == editor.Step.MAP else [""]):
 				if not kind.is_empty():
 					editor.map_objects.start_new(kind)
 				await get_tree().process_frame

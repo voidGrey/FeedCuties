@@ -335,7 +335,7 @@ func test_manual_edit_survives_save_export_and_replay_and_blocks_unsolvable_draf
 	start.special_types = options.special_types.duplicate()
 	start.special_blocks = options.special_blocks.duplicate(true)
 	editor._display(start)
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._generate(true)
 	while editor.busy:
 		await get_tree().process_frame

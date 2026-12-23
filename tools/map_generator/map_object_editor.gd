@@ -8,6 +8,7 @@ signal verify_requested
 signal rebuild_requested
 signal tutorial_requested(kind: String)
 
+const Ui := preload("res://tools/map_generator/ui.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
 const BoardView := preload("res://src/board_view.gd")
 const NAMES := {"board": "Tahta", "machine": "Generatör"}
@@ -22,11 +23,11 @@ const SETTINGS := {
 }
 const RANGES := {"min_hp": "max_hp", "min_capacity": "max_capacity"}
 const TOOLS := [
-	[Canvas.Tool.SELECT, "Seç", "Haritadaki nesneyi seçer, belgeyi değiştirmez."],
-	[Canvas.Tool.BOARD, "Tahta", "Seçili tahtayı boyar. Seçim yoksa yeni tahta açar. Sağ tuş hücreyi çıkarır."],
-	[Canvas.Tool.MACHINE, "Generatör", "Seçili generatörü taşır. Seçim yoksa yenisini koyar. Hücredeki kaynak kalkar."],
-	[Canvas.Tool.AREA, "Besleme alanı", "Seçili generatörün yenileyeceği hücreleri boyar. Sağ tuş çıkarır."],
-	[Canvas.Tool.CLEAR, "Silgi", "Hücredeki tahtayı veya generatörü kaldırır."],
+	[Canvas.Tool.SELECT, "Seç", "select", "Haritadaki nesneyi seçer, belgeyi değiştirmez."],
+	[Canvas.Tool.BOARD, "Tahta", "board", "Seçili tahtayı boyar. Seçim yoksa yeni tahta açar. Sağ tuş hücreyi çıkarır."],
+	[Canvas.Tool.MACHINE, "Generatör", "machine", "Seçili generatörü taşır. Seçim yoksa yenisini koyar. Hücredeki kaynak kalkar."],
+	[Canvas.Tool.AREA, "Besleme alanı", "area", "Seçili generatörün yenileyeceği hücreleri boyar. Sağ tuş çıkarır."],
+	[Canvas.Tool.CLEAR, "Silgi", "eraser", "Hücredeki tahtayı veya generatörü kaldırır."],
 ]
 
 var doc := {}
@@ -74,36 +75,36 @@ func _ready() -> void:
 
 
 func _build_left() -> void:
-	var left := _side(236)
-	_label(left, "Araçlar", 18)
+	var left := Ui.side(self, 236)
+	Ui.label(left, "Araçlar", 18)
 	var tools := GridContainer.new()
 	tools.columns = 2
 	left.add_child(tools)
 	var group := ButtonGroup.new()
 	for entry in TOOLS:
-		var button := _button(tools, entry[1], choose_tool.bind(entry[0]))
+		var button := Ui.tool_button(tools, entry[1], entry[2], choose_tool.bind(entry[0]))
 		button.toggle_mode = true
 		button.button_group = group
-		button.tooltip_text = entry[2]
+		button.tooltip_text = "%s\nKısayol: %d" % [entry[3], tool_buttons.size() + 1]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tool_buttons[entry[0]] = button
 	var fresh := _pair(left)
 	for key in NAMES:
-		new_buttons[key] = _button(fresh, "+ " + NAMES[key], start_new.bind(key))
+		new_buttons[key] = Ui.button(fresh, "+ " + NAMES[key], start_new.bind(key))
 		new_buttons[key].tooltip_text = "Sıradaki boş numarayla yeni %s ekler." % NAMES[key].to_lower()
 	var steps := _pair(left)
-	undo_button = _button(steps, "Geri al", canvas.undo)
-	redo_button = _button(steps, "Yinele", canvas.redo)
+	undo_button = Ui.tool_button(steps, "Geri al", "undo", canvas.undo)
+	redo_button = Ui.tool_button(steps, "Yinele", "redo", canvas.redo)
 	undo_button.tooltip_text = "Ctrl+Z"
 	redo_button.tooltip_text = "Ctrl+Y"
 	for button in new_buttons.values() + [undo_button, redo_button]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	verify_button = _button(left, "Görünen sırayı doğrula", verify_requested.emit)
-	verify_button.tooltip_text = "Nesneleri ve kutuları yerinden oynatmadan çözüm arar."
-	rebuild_button = _button(left, "Kutuları üret ve doğrula", rebuild_requested.emit)
+	verify_button = Ui.button(left, "Görünen sırayı doğrula", verify_requested.emit, true)
+	verify_button.tooltip_text = "Nesneleri ve kutuları yerinden oynatmadan çözüm arar. Ctrl+Enter"
+	rebuild_button = Ui.button(left, "Kutuları üret ve doğrula", rebuild_requested.emit)
 	rebuild_button.tooltip_text = "Otomatik tahta, çekiç ve generatörleri kutularla birlikte yeniden üretir. Elle konanlar korunur."
 	for key in SETTINGS:
-		var block := _fold(left, NAMES[key] + " · otomatik")
+		var block := Ui.fold(left, NAMES[key] + " · otomatik")
 		for entry in SETTINGS[key]:
 			var field := SpinBox.new()
 			field.min_value = entry[3]
@@ -112,9 +113,9 @@ func _build_left() -> void:
 			field.value_changed.connect(_store.bind(key, entry[0]))
 			_field(block, entry[1], field)
 			fields[key + "." + entry[0]] = field
-		_button(block, "Otomatikleri sabitle", pin_kind.bind(key)).tooltip_text = "Üretim ve kayıt sabitlenen nesneleri korur."
-		_button(block, "Tümünü temizle…", ask_clear.bind(key))
-		_button(block, "İlk karşılaşmayı göster", tutorial_requested.emit.bind(key))
+		Ui.button(block, "Otomatikleri sabitle", pin_kind.bind(key)).tooltip_text = "Üretim ve kayıt sabitlenen nesneleri korur."
+		Ui.button(block, "Tümünü temizle…", ask_clear.bind(key))
+		Ui.button(block, "İlk karşılaşmayı göster", tutorial_requested.emit.bind(key))
 
 
 func _build_center() -> void:
@@ -123,17 +124,17 @@ func _build_center() -> void:
 	add_child(center)
 	var bar := HFlowContainer.new()
 	center.add_child(bar)
-	_button(bar, "−", func(): canvas.magnify(0.8, canvas.size / 2))
+	Ui.button(bar, "−", func(): canvas.magnify(0.8, canvas.size / 2))
 	zoom_label.text = "%100"
 	zoom_label.custom_minimum_size.x = 48
 	zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bar.add_child(zoom_label)
-	_button(bar, "+", func(): canvas.magnify(1.25, canvas.size / 2))
-	_button(bar, "Sığdır", canvas.fit)
+	Ui.button(bar, "+", func(): canvas.magnify(1.25, canvas.size / 2))
+	Ui.button(bar, "Sığdır", canvas.fit)
 	strip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	strip.custom_minimum_size.y = 64
 	strip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	strip.add_theme_stylebox_override("normal", _surface("1c2534", 8))
+	strip.add_theme_stylebox_override("normal", Ui.surface("1c2534", 8))
 	center.add_child(strip)
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas.custom_minimum_size.y = 160
@@ -145,7 +146,7 @@ func _build_center() -> void:
 
 
 func _build_right() -> void:
-	var right := _side(264)
+	var right := Ui.side(self, 264)
 	heading.add_theme_font_size_override("font_size", 18)
 	right.add_child(heading)
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -161,8 +162,8 @@ func _build_right() -> void:
 	color_row = _field(right, "Renk", color)
 	capacity_row = _field(right, "Kapasite", capacity)
 	var actions := _pair(right)
-	pin_button = _button(actions, "Sabitle", pin_selected)
-	delete_button = _button(actions, "Sil", func(): remove(kind, id))
+	pin_button = Ui.button(actions, "Sabitle", pin_selected)
+	delete_button = Ui.button(actions, "Sil", func(): remove(kind, id))
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_child(list)
 
@@ -309,6 +310,10 @@ func handle_key(event: InputEventKey) -> bool:
 		return true
 	if event.ctrl_pressed and event.keycode in [KEY_Y, KEY_Z]:
 		canvas.redo()
+		return true
+	var index := Ui.digit(event)
+	if index >= 0 and index < TOOLS.size() and not doc.is_empty():
+		choose_tool(TOOLS[index][0])
 		return true
 	return false
 
@@ -459,7 +464,7 @@ func _details() -> void:
 		capacity.value = canvas.machine_capacity
 		color.clear()
 		for i in doc.palette.size():
-			color.add_icon_item(_swatch(Color(doc.palette[i])), "%d   #%s" % [i + 1, doc.palette[i]])
+			color.add_icon_item(Ui.swatch(Color(doc.palette[i])), "%d   #%s" % [i + 1, doc.palette[i]])
 		color.select(canvas.machine_color)
 	_loading = false
 	if not known:
@@ -468,7 +473,7 @@ func _details() -> void:
 	var origin := "elle" if item.get("fixed", false) else "otomatik"
 	if kind == "board":
 		canvas.focus = item.cells
-		details.text = "%d hücre · %s\nÇekiç %d / %d\nÇekiçler Kutular görünümünde eklenir." % [item.cells.size(), origin, _hammers(id), item.hp]
+		details.text = "%d hücre · %s\nÇekiç %d / %d\nÇekiçler Özel kutular sekmesinde eklenir." % [item.cells.size(), origin, _hammers(id), item.hp]
 	else:
 		canvas.focus = item.area + [[item.x, item.y]]
 		details.text = "Sütun %d · Satır %d · %s\nBesleme alanı %d hücre\nKutularda %d ek arı gerekir." % [item.x + 1, item.y + 1, origin, item.area.size(), item.capacity]
@@ -483,11 +488,11 @@ func _list() -> void:
 		list.remove_child(child)
 		child.queue_free()
 	for of in NAMES:
-		_label(list, "%s (%d)" % [NAMES[of], items(of).size()], 16)
+		Ui.label(list, "%s (%d)" % [NAMES[of], items(of).size()], 16)
 		for item in items(of):
 			_entry(of, item)
 		if items(of).is_empty():
-			_label(list, "Yok", 14)
+			Ui.label(list, "Yok", 14)
 
 
 func _entry(of: String, item: Dictionary) -> void:
@@ -496,8 +501,8 @@ func _entry(of: String, item: Dictionary) -> void:
 	list.add_child(row)
 	var caption := "%d · %d can · çekiç %d/%d" % [item.id, item.hp, _hammers(item.id), item.hp] if of == "board" \
 		else "%d · %d kapasite" % [item.id, item.capacity]
-	var button := _button(row, caption, select.bind(of, int(item.id)))
-	button.icon = _swatch(BoardView.tint(item.id) if of == "board" else Color(doc.palette[item.color]))
+	var button := Ui.button(row, caption, select.bind(of, int(item.id)))
+	button.icon = Ui.swatch(BoardView.tint(item.id) if of == "board" else Color(doc.palette[item.color]))
 	button.toggle_mode = true
 	button.set_pressed_no_signal(of == kind and item.id == id)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -506,24 +511,18 @@ func _entry(of: String, item: Dictionary) -> void:
 	if of == "board" and _hammers(item.id) < item.hp:
 		button.add_theme_color_override("font_color", Color("ffcf5c"))
 		button.tooltip_text = "Tahtayı kıracak çekiç eksik."
-	_label(row, "elle" if item.get("fixed", false) else "oto", 13)
-	var close := _button(row, "×", remove.bind(of, int(item.id)))
+	Ui.label(row, "elle" if item.get("fixed", false) else "oto", 13)
+	var close := Ui.button(row, "×", remove.bind(of, int(item.id)))
 	close.custom_minimum_size = Vector2(28, 28)
 	close.tooltip_text = "Nesneyi sil"
 
 
 # --- Küçük arayüz parçaları
 
-func _swatch(tint: Color) -> ImageTexture:
-	var image := Image.create(16, 16, false, Image.FORMAT_RGB8)
-	image.fill(tint)
-	return ImageTexture.create_from_image(image)
-
-
 func _field(parent: Control, caption: String, field: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
-	_label(row, caption, 14).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Ui.label(row, caption, 14).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(field)
 	return row
 
@@ -532,53 +531,3 @@ func _pair(parent: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
 	return row
-
-
-func _side(width: int) -> VBoxContainer:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _surface("1c2534", 10))
-	add_child(card)
-	var area := ScrollContainer.new()
-	area.custom_minimum_size.x = width
-	area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	card.add_child(area)
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 7)
-	area.add_child(content)
-	return content
-
-
-func _surface(tint: String, padding: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(tint)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(padding)
-	return style
-
-
-func _fold(parent: Control, caption: String) -> VBoxContainer:
-	var group := FoldableContainer.new()
-	group.title = caption
-	parent.add_child(group)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 5)
-	group.add_child(content)
-	return content
-
-
-func _label(parent: Node, caption: String, font_size := 15) -> Label:
-	var label := Label.new()
-	label.text = caption
-	label.add_theme_font_size_override("font_size", font_size)
-	parent.add_child(label)
-	return label
-
-
-func _button(parent: Node, caption: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size.y = 32
-	button.pressed.connect(action)
-	parent.add_child(button)
-	return button
