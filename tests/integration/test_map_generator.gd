@@ -943,3 +943,128 @@ func test_board_workspace_paint_undo_and_round_trips() -> void:
 	assert_eq(editor.board.doc.hammers, [])
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func test_generated_machines_balance_boxes_together_with_boards() -> void:
+	var doc := _board_doc()
+	for y in 6:
+		doc.cells[y][0] = -1
+	var options := _board_options()
+	options.special_types = ["board", "machine"]
+	options.special_blocks.machine = {"percent": 100, "limit": 2, "min_capacity": 4, "max_capacity": 6, "reach": 2}
+	var result := Generator.new().generate(doc.duplicate(true), options, true)
+	assert_eq(result.machines.size(), 2)
+	assert_eq(result.boards.size(), 2)
+	var units := {}
+	for column in result.columns:
+		for box in column:
+			units[box.color] = units.get(box.color, 0) + box.remaining
+	var expected := {0: 6, 1: 12, 2: 12}
+	for machine in result.machines:
+		assert_between(machine.capacity, 4, 6)
+		assert_eq(result.cells[machine.y][machine.x], -1)
+		expected[machine.color] += machine.capacity
+	assert_eq(units, expected)
+	assert_false(Codec.decode(JSON.parse_string(JSON.stringify(result))).is_empty())
+	assert_true(Generator.wins(result, result.solutions[0]))
+	assert_eq(Generator.new().generate(doc.duplicate(true), options, true).machines, result.machines)
+	# Sabit makine yeniden üretimde korunur ve sınırdan düşer.
+	result.machines[0].fixed = true
+	options.seed = 12
+	options.special_blocks.machine.limit = 1
+	var again := Generator.new().generate(result.duplicate(true), options, true)
+	assert_eq(again.machines, [result.machines[0]])
+
+
+func test_machine_workspace_place_feed_undo_and_round_trips() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	editor.title.text = "Makine"
+	editor._finish({"version": 1, "name": "Makine", "palette": ["ff0000", "0000ff"], "cells": [[0, 0, 1]], "slots": 1, "visible": 2,
+		"columns": [[{"color": 0, "remaining": 2}], [{"color": 1, "remaining": 1}]], "solutions": [[0, 1]]})
+	for i in editor.special_kind.item_count:
+		if editor.special_kind.get_item_text(i) == "machine":
+			editor.special_kind.select(i)
+			editor._on_special_kind_changed(i)
+	editor.board.size = Vector2(312, 112)
+	var tap := func(x: int, button := MOUSE_BUTTON_LEFT):
+		var press := InputEventMouseButton.new()
+		press.button_index = button
+		press.button_mask = MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
+		press.pressed = true
+		press.position = editor.board._rect().position + Vector2(x + 0.5, 0.5) * editor.board._rect().size.y
+		editor.board._gui_input(press)
+	editor.machine_area.pressed.emit()
+	assert_string_contains(editor.status.text, "yerleştirin")
+	tap.call(1)
+	assert_true(editor.board.history.is_empty())
+	editor.machine_capacity.value = 2
+	editor.board.tool = editor.Canvas.Tool.MACHINE
+	tap.call(0)
+	assert_eq(editor.board.doc.cells, [[-1, 0, 1]])
+	# Alanı boyanmamış taslak da kaydedilip açılabilir.
+	var path := "user://machine-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	assert_eq(editor.Workspace.read(path).doc.machines[0].area, [])
+	assert_string_contains(editor._map_problem(editor.board.doc), "kaynak yok")
+	editor.board.tool = editor.Canvas.Tool.AREA
+	tap.call(1)
+	tap.call(2)
+	tap.call(2, MOUSE_BUTTON_RIGHT)
+	assert_eq(editor.board.doc.machines[0].area, [[1, 0]])
+	assert_eq(editor.board.doc.cells, [[-1, 0, 1]])
+	editor.board.undo()
+	assert_eq(editor.board.doc.machines[0].area.size(), 2)
+	editor.boxes.text = "1x3\n2x1"
+	editor._generate(false)
+	while editor.busy:
+		await get_tree().process_frame
+	assert_false(editor.solutions.text.is_empty(), editor.status.text)
+	var exported: Dictionary = editor._publication()
+	assert_eq(exported.machines, [{"id": 1, "x": 0, "y": 0, "color": 0, "capacity": 2, "area": [[1, 0], [2, 0]]}])
+	assert_eq(Codec.decode(JSON.parse_string(JSON.stringify(exported))).machines, exported.machines)
+	var machines: Array = editor.board.doc.machines.duplicate(true)
+	editor._write_work(path)
+	editor._read_work(path)
+	DirAccess.remove_absolute(path)
+	assert_eq(editor.board.doc.machines, machines)
+	editor._reduce([1])
+	assert_eq(editor.board.doc.machines[0].color, 0)
+	editor._undo_palette()
+	assert_eq(editor.board.doc.machines, machines)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_out_of_range_board_draft_can_still_be_opened() -> void:
+	var path := "user://draft-%d.fcmap" % Time.get_ticks_usec()
+	var data := {"title": "Taslak", "settings": {}, "applied": {}, "boxes": "",
+		"doc": {"palette": ["ff0000"], "cells": [[0]], "locks": [], "boards": [{"id": 1, "hp": 1, "cells": [[5, 5]]}],
+			"hammers": [{"column": 3, "row": 9, "target": 8}]}}
+	assert_true(preload("res://tools/map_generator/workspace.gd").save(path, data, null))
+	var read := preload("res://tools/map_generator/workspace.gd").read(path)
+	DirAccess.remove_absolute(path)
+	assert_eq(read.doc.boards[0].cells, [[5, 5]])
+
+
+func test_parallel_replay_counts_repeated_refill_targets() -> void:
+	var doc := {"version": 1, "name": "Yenileme", "palette": ["ff0000"], "cells": [[-1, -1], [0, 0]], "slots": 2, "visible": 2,
+		"machines": [{"id": 1, "x": 0, "y": 0, "color": 0, "capacity": 3, "area": [[0, 1], [1, 1]]}],
+		"columns": [[{"color": 0, "remaining": 2}], [{"color": 0, "remaining": 3}]]}
+	var preview := Codec.to_level(doc)
+	assert_true(Generator.wins(doc, [0, 1], null, preview))
+	var totals := 0
+	for column in preview.columns:
+		totals += column[0].replay_targets.values().reduce(func(sum, value): return sum + value, 0)
+	assert_eq(totals, 5)
+	var session := LevelData.create_session(preview)
+	assert_true(session.select_column(0))
+	assert_true(session.select_column(1))
+	while not session.carriers.is_empty():
+		# Son çıkan arı önce varsa da her kutu yalnız kendi payını toplar.
+		var id: int = session.carriers[-1].id
+		assert_true(session.depart(id) and session.collect_source(id) and session.deliver_to_pit(id))
+	assert_eq(session.outcome, LevelOutcome.Result.WIN)

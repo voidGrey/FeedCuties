@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Kutuya değil haritaya yerleşen türler. Bunları map_objects.gd üretir.
-const MAP_KINDS := ["board"]
+const MAP_KINDS := ["board", "machine"]
 const BoardRules := preload("res://src/core/board_rules.gd")
 
 

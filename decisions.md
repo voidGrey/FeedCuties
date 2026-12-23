@@ -106,6 +106,12 @@ Tahtalar ve çekiçler bölüm verisinde kutulardan ayrı listelerdir. Böylece 
 LevelSession darbeleri seçim anında işler. Sahne aynı olayları sırayla canlandırır, bu yüzden çözücü ve oyun aynı sonucu bulur.
 Otomatik tahta, altındaki ilk kaynağın toplandığı hamleden önce kırılacak çekiçlerle eşleşir. Bulunan çözüm sırası geçerli kalır.
 
+### 035 · Kaynak generatörü
+
+Yenilenen kaynak kurallarda aynı anda yerine gelir. Hücre hiç boş kalmadığı için yol açılmaz ve erken galibiyet oluşmaz. Uçuş yalnızca sahnede canlandırılır.
+Makineler kutular dağıtılmadan önce yerleştirilir. Ek kapasite böylece renk dengesine ve bulunan çözüme baştan girer.
+Paralel önizlemede arıların varış sırası kayıttan farklı olabilir. Her kutu hücre başına kayıtlı sayıda kaynak alır, yenileme de kalan kayıtlı isteğe bakar. Aksi halde kapasite yanlış hücrede bitip çözümü kilitleyebilir.
+
 ### 038 · Ek slot jokeri
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.

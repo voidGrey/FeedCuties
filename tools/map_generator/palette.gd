@@ -12,6 +12,14 @@ static func _lab(hex: String) -> Vector3:
 	return Vector3(116 * xyz.y - 16, 500 * (xyz.x - xyz.y), 200 * (xyz.y - xyz.z))
 
 
+static func nearest(colors: Array, hex: String) -> int:
+	var best := 0
+	for i in colors.size():
+		if _lab(colors[i]).distance_squared_to(_lab(hex)) < _lab(colors[best]).distance_squared_to(_lab(hex)):
+			best = i
+	return best
+
+
 static func suggest_tone(image: Image) -> int:
 	# Büyük kaynaklarda bile arayüzü bekletmeden yaklaşık 64 × 64 örnek al.
 	var total := 0.0
@@ -108,6 +116,8 @@ static func remap_colors(doc: Dictionary, colors: Array, keep: Array = []) -> vo
 	for column in doc.columns:
 		for box in column:
 			box.color = mapping[box.color]
+	for machine in doc.get("machines", []):
+		machine.color = mapping[machine.color]
 	if doc.has("locks"):
 		doc.locks = doc.locks.map(func(i): return keep.find(i)).filter(func(i): return i >= 0)
 	doc.palette = colors.duplicate()

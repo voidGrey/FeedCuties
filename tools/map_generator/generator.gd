@@ -5,6 +5,7 @@ const Data := preload("res://src/core/level_data.gd")
 const Outcome := preload("res://src/core/level_outcome.gd")
 const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
+const MachineRules := preload("res://src/core/machine_rules.gd")
 const MapObjects := preload("res://tools/map_generator/map_objects.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
@@ -270,11 +271,16 @@ func _build(doc: Dictionary, options: Dictionary) -> Array:
 	var assigned := 0
 	for row in doc.cells:
 		total += row.size() - row.count(-1)
+	for machine in doc.get("machines", []):
+		total += machine.capacity
 	while level.outcome != Outcome.Result.WIN:
 		if cancelled():
 			return []
 		progress.emit("Kaynaklar kutulara dağıtılıyor", assigned, total)
 		var available := level.available_counts()
+		var extra := level.refill_counts()
+		for color in extra:
+			available[color] += extra[color]
 		if available.is_empty():
 			return []
 		var colors := available.keys()
@@ -385,7 +391,8 @@ static func _settle(level: LevelSession, job: RefCounted, recording := false) ->
 		var id: int = level.carriers[0].id
 		if recording:
 			var carrier: Dictionary = level.carriers[0]
-			level.boxes.slots[carrier.slot].recorded_targets[carrier.source] = true
+			var targets: Dictionary = level.boxes.slots[carrier.slot].recorded_targets
+			targets[carrier.source] = targets.get(carrier.source, 0) + 1
 		if not level.depart(id) or not level.collect_source(id) or not level.deliver_to_pit(id):
 			return false
 	return true
@@ -451,6 +458,9 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 	var issue := BoardRules.problem(doc.cells, boards, hammers, null if rebuild else doc.columns)
 	if rebuild and issue.is_empty() and hammers.any(func(hammer): return hammer.column >= options.columns):
 		issue = "Bir çekiç var olmayan sütunda duruyor."
+	var machines: Array = doc.get("machines", [])
+	if issue.is_empty():
+		issue = MachineRules.problem(doc.cells, doc.palette.size(), machines, boards)
 	if not issue.is_empty():
 		return {"generation_error": issue}
 	if has_special_types and not rebuild:
@@ -481,10 +491,11 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		if solutions.size() >= options.minimum:
 			break
 		progress.emit("Deneme %d / %d   ·   %d çözüm bulundu" % [i + 1, options.attempts, solutions.size()], 0, 0)
-		if rebuild and (i == 0 or (i % 8 == 0 and solutions.size() <= 1)):
+		if rebuild and (base.is_empty() or (i % 8 == 0 and solutions.size() <= 1)):
 			doc.boards = boards.duplicate(true)
 			doc.hammers = hammers.duplicate(true)
-			var held := MapObjects.begin(doc)
+			doc.machines = machines.duplicate(true)
+			var held := MapObjects.begin(doc, options, rng)
 			base = _build(doc, options)
 			if has_special_types and not base.is_empty():
 				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
@@ -495,7 +506,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 				var config: Dictionary = options.get("special_blocks", {}).get("board", {})
 				if not MapObjects.place(doc, held, config, base, rng):
 					base = []
-				elif not BoardRules.problem(doc.cells, doc.boards, doc.hammers, doc.columns).is_empty() or not wins(doc, base, self):
+				elif not MachineRules.problem(doc.cells, doc.palette.size(), doc.machines, doc.boards, doc.columns).is_empty() or not wins(doc, base, self):
 					base = []
 			solutions = []
 			if not base.is_empty():

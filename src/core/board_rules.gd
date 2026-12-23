@@ -44,6 +44,25 @@ static func problem(cells: Array, boards: Variant, hammers: Variant, columns: Va
 	return ""
 
 
+## Çalışma dosyası için yalnızca biçimi denetler. Taslak, bölüm kurallarına henüz uymayabilir.
+static func readable(boards: Variant, hammers: Variant) -> bool:
+	if not boards is Array or not hammers is Array:
+		return false
+	for board in boards:
+		if not board is Dictionary or not _whole(board.get("id"), 1, LIMIT) or not _whole(board.get("hp"), 1, LIMIT) or not board.get("cells") is Array:
+			return false
+		for pair in board.cells:
+			if not pair is Array or pair.size() != 2 or not _whole(pair[0], 0, 2147483647) or not _whole(pair[1], 0, 2147483647):
+				return false
+	for hammer in hammers:
+		if not hammer is Dictionary:
+			return false
+		for key in ["column", "row", "target"]:
+			if not _whole(hammer.get(key), 0, 2147483647):
+				return false
+	return true
+
+
 static func _whole(value: Variant, low: int, high: int) -> bool:
 	return (value is int or value is float) and value == int(value) and value >= low and value <= high
 

@@ -140,3 +140,13 @@ Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik 
 Yüzde, uygun hücrelerin tahta başlatma olasılığıdır. Üst sınır sabit tahtaları da sayar. Otomatik tahtalar için can aralığını ve en çok hücre sayısını belirleyin. **Kutuları üret ve doğrula** sabit tahtaları korur ve eksik çekiçlerini tamamlar. **Sırayı doğrula** mevcut tahtaları değiştirmez, çekiç eksikse kaç tane gerektiğini bildirir.
 
 Oyun JSON’unda `boards` listesi `id`, `hp` ve `cells` ([x, y] çiftleri), `hammers` listesi `column`, `row` ve `target` alanlarını taşır. Koordinatlar ve sıralar sıfırdan başlar.
+
+### Kaynak generatörü
+
+Özel türlerden `machine` seçin. **Generatör ID**, **Renk** ve **Kapasite** değerlerini girip **Generatörü yerleştir** ile mozaikte bir hücreye tıklayın. O hücredeki kaynak kalkar. Aynı ID ile başka hücreye tıklamak makineyi taşır, sağ tuş siler. **Besleme alanını boya** ile yenilenecek hücreleri seçin. Sağ tuş hücreyi alandan çıkarır.
+
+Makine yalnızca alanındaki kendi rengini yeniler. Her yenileme kapasiteyi bir azaltır ve bir arı daha ister. 100 kırmızı kaynak ve 20 kapasite için kutularda toplam 120 kırmızı arı gerekir.
+
+Yüzde, kaynağa komşu boş hücrelerin makine alma olasılığıdır. Üst sınır sabit makineleri de sayar. Otomatik makineler için kapasite aralığını ve alan uzaklığını belirleyin. **Kutuları üret ve doğrula** sabit makineleri korur. **Sırayı doğrula** makineleri değiştirmez.
+
+Oyun JSON’unda `machines` listesi `id`, `x`, `y`, `color`, `capacity` ve `area` ([x, y] çiftleri) alanlarını taşır. Koordinatlar ve renk sıfırdan başlar.

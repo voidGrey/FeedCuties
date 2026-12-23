@@ -1,6 +1,7 @@
 extends RefCounted
 
 const BoardRules := preload("res://src/core/board_rules.gd")
+const MachineRules := preload("res://src/core/machine_rules.gd")
 const DIFFICULTIES := ["Easy", "Normal", "Hard", "Extreme"]
 
 static func valid_grid(cells: Variant) -> bool:
@@ -53,13 +54,21 @@ static func decode(raw: Variant) -> Dictionary:
 				counts[row[x]] = counts.get(row[x], 0) + 1
 	if counts.is_empty():
 		return {}
+	if not MachineRules.readable(doc.get("machines", [])):
+		return {}
+	# Yenilenen kaynaklar da birer arı ister.
+	var extra := MachineRules.extra_units(doc.get("machines", []))
+	var most: int = doc.cells.size() * doc.cells[0].size()
+	for color in extra:
+		counts[color] = counts.get(color, 0) + extra[color]
+		most += extra[color]
 	for column in doc.columns:
 		if not column is Array:
 			return {}
 		for box in column:
 			if not box is Dictionary or not _integer(box.get("color"), 0, doc.palette.size() - 1):
 				return {}
-			if not _integer(box.get("remaining"), 1, doc.cells.size() * doc.cells[0].size()):
+			if not _integer(box.get("remaining"), 1, most):
 				return {}
 			box.color = int(box.color)
 			box.remaining = int(box.remaining)
@@ -77,6 +86,9 @@ static func decode(raw: Variant) -> Dictionary:
 	if not BoardRules.problem(doc.cells, doc.get("boards", []), doc.get("hammers", []), doc.columns).is_empty():
 		return {}
 	BoardRules.normalize(doc.get("boards", []), doc.get("hammers", []))
+	if not MachineRules.problem(doc.cells, doc.palette.size(), doc.get("machines", []), doc.get("boards", []), doc.columns).is_empty():
+		return {}
+	MachineRules.normalize(doc.get("machines", []))
 	for count in counts.values():
 		if count != 0:
 			return {}
@@ -125,7 +137,7 @@ static func to_level(doc: Dictionary) -> Dictionary:
 			box.color = str(box.color)
 	BoardRules.merge(columns, doc.get("hammers", []))
 	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "grid": grid, "pit": entry, "exits": exits,
-		"columns": columns, "boards": doc.get("boards", []), "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
+		"columns": columns, "boards": doc.get("boards", []), "machines": doc.get("machines", []), "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
 		"per_slot": doc.get("parallel", 3),
 		"visible": doc.visible, "palette": doc.palette}
 

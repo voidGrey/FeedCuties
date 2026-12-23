@@ -26,6 +26,8 @@
 | [src/key_badge.gd](src/key_badge.gd) | Oyun ve ilk açıklamada aynı numaralı kilit ve anahtar işaretlerini çizer. LevelSession erişim açıldığında çifti kaldırır. |
 | [board_rules.gd](src/core/board_rules.gd) · [Test](tests/unit/test_boards.gd) | Tahta ve çekiç verisini gerekçesiyle denetler, çekiçleri oyun sütunlarına yerleştirir |
 | [board_view.gd](src/board_view.gd) | Tahtayı, kalan canı ve çatlakları oyunda ve ilk açıklamada çizer |
+| [machine_rules.gd](src/core/machine_rules.gd) · [Test](tests/unit/test_machines.gd) | Kaynak generatörü verisini gerekçesiyle denetler ve renk başına ek arı sayısını verir |
+| [machine_view.gd](src/machine_view.gd) | Generatörü, kalan kapasitesini ve besleme alanını oyunda ve ilk açıklamada çizer |
 | [src/core/box_slots.gd](src/core/box_slots.gd) | Kilitli ön kutu seçilemez. BoxSlots.select_column sütunun tepesini ilk boş slota taşır. Son birim çıktığında slot boşalır. Gizli yığın öndeki boşluğu sıradaki kutuyla doldurur. Son çıkışta paket kalkar. |
 | [tests/unit/test_box_slots.gd](tests/unit/test_box_slots.gd) | Sütun sırası, geçersiz seçim, dolu slotlar, aynı renkli kutular, teslimat ve slotun yeniden kullanımı |
 | [src/core/target_assignment.gd](src/core/target_assignment.gd) | TargetAssignment.assign_targets kaynak rezervasyonlarını ve JSON bölümlerinde her kutunun bağımsız çıkış kapasitesini gözetir. |
@@ -48,7 +50,7 @@
 | [İlk karşılaşma](scenes/first_encounter.tscn) · [Cihaz kaydı](src/core/encounter_records.gd) | Görünür türlerin sırayla anlatımı, duraklatma ve cihazdaki onaylar |
 | [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
 | [generator.gd](tools/map_generator/generator.gd) | Görsel oranını koruyan mozaik üretimi, palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama |
-| [map_objects.gd](tools/map_generator/map_objects.gd) | Çözüm sırasına göre otomatik tahta yerleştirir ve eksik çekiçleri tamamlar |
+| [map_objects.gd](tools/map_generator/map_objects.gd) | Otomatik generatörleri kutulardan önce, tahta ve çekiçleri çözüm sırasına göre yerleştirir |
 | [mosaic.gdshader](art/mosaic.gdshader) | Oyun sahnesindeki paletli kaynak hücrelerinin yüzey ışığı ve gölgesi |
 | [level_json.gd](src/core/level_json.gd) | JSON doğrulama ve oyun bölümüne dönüştürme |
 | [test_map_generator.gd](tests/integration/test_map_generator.gd) | Saydamlık, renk sınırı, iki çözüm, bozuk veri ve kayıtlı bölümün oynatılması |

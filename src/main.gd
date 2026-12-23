@@ -38,6 +38,10 @@ var _free := false
 var _background := false
 const KeyBadge = preload("res://src/key_badge.gd")
 const BoardView = preload("res://src/board_view.gd")
+const MachineView = preload("res://src/machine_view.gd")
+const REFILL_SECONDS := 0.24
+## Yeni kaynağı henüz yolda olan hücreler ve bekleyen uçuş sayısı.
+var _incoming := {}
 const HAMMER := preload("res://art/hammer.svg")
 const STRIKE_SECONDS := 0.45
 const STRIKE_GAP := 0.2
@@ -110,6 +114,7 @@ func load_level(level: Dictionary) -> void:
 	_cooldowns.clear()
 	_flights.clear()
 	_strikes.clear()
+	_incoming.clear()
 	_layout(size)
 	_take_strikes()
 	_refresh_world()
@@ -289,6 +294,7 @@ func _advance_carriers(delta: float) -> void:
 						var taken := $World/Sources.get_node_or_null("Source_%d_%d" % [source_cell.x, source_cell.y])
 						if taken:
 							taken.free()
+						_take_refills()
 						motion["route"] = GridPathsModel.route(session.grid, source_cell, session.pit, source_cell)
 						if motion["route"].size() < 2:
 							motion["stage"] = "blocked"
@@ -458,6 +464,57 @@ func _advance_strikes(delta: float) -> void:
 		_refresh_boards()
 
 
+func _take_refills() -> void:
+	for event in session.refills:
+		var cell: Vector2i = event.cell
+		_incoming[cell] = _incoming.get(cell, 0) + 1
+		var side := minf(24.0, _board_cell_rect(cell.x, cell.y).size.x)
+		var from := _board_cell_center(event.from)
+		var cargo := Sprite2D.new()
+		cargo.texture = CUBE
+		cargo.self_modulate = _presentation_color(event.color)
+		cargo.scale = Vector2.ONE * side / CUBE.get_width()
+		cargo.position = from
+		cargo.z_index = 5
+		$World/Sources.add_child(cargo)
+		var target := _board_cell_center(cell)
+		var tween := cargo.create_tween()
+		tween.tween_method(func(t: float): cargo.position = from.lerp(target, t) + Vector2.UP * sin(PI * t) * 18,
+			0.0, 1.0, REFILL_SECONDS)
+		tween.tween_callback(func():
+			_incoming[cell] -= 1
+			if _incoming[cell] <= 0:
+				_incoming.erase(cell)
+			cargo.queue_free()
+			_refresh_sources())
+		if event.left == 0:
+			var view := $World/Sources.get_node_or_null("Machine_%d" % event.id)
+			if view:
+				view.name = "Spent"
+				view.left = 0
+				view.area.clear()
+				view.queue_redraw()
+				var fade: Tween = view.create_tween()
+				fade.tween_property(view, "scale", Vector2.ZERO, REFILL_SECONDS)
+				fade.tween_callback(view.queue_free)
+	if not session.refills.is_empty():
+		_refresh_machines()
+	session.refills.clear()
+
+
+func _refresh_machines() -> void:
+	for id in session.machines:
+		var machine: Dictionary = session.machines[id]
+		var view := $World/Sources.get_node_or_null("Machine_%d" % id) as MachineView
+		if not view:
+			view = MachineView.new(id)
+			$World/Sources.add_child(view)
+		var area: Array[Rect2] = []
+		for cell in machine.area:
+			area.append(_board_cell_rect(cell.x, cell.y))
+		view.present(_board_cell_rect(machine.cell.x, machine.cell.y), _presentation_color(machine.color), machine.left, area)
+
+
 func _pose_strike(event: Dictionary) -> void:
 	var from: Rect2 = display_regions.boxes[event.column]
 	if not event.has("sprite"):
@@ -597,6 +654,8 @@ func _check_first_encounter() -> void:
 		visible_boxes.append({"special_type": "lock_box"})
 	if not session.boards.is_empty() or not _strikes.is_empty():
 		visible_boxes.append({"special_type": "board"})
+	if not session.machines.is_empty():
+		visible_boxes.append({"special_type": "machine"})
 	for slot in session.boxes.slots:
 		if slot is Dictionary:
 			visible_boxes.append(slot)
@@ -669,11 +728,20 @@ func _refresh_world() -> void:
 	$World/Tray.position = board.position
 	$World/Tray.size = board.size
 	_sprite($World/Cells, "Pit", PIT, display_regions.transition)
+	_refresh_sources()
+	_refresh_machines()
+	_refresh_boards()
+	_refresh_boxes()
+
+
+func _refresh_sources() -> void:
 	for y in session.grid.size():
 		for x in session.grid[y].size():
 			var cell := _board_cell_rect(x, y)
 			var key := "%d_%d" % [x, y]
 			var value: Variant = session.grid[y][x]
+			if _incoming.has(Vector2i(x, y)):
+				value = null
 			if value is Dictionary and _level.has("palette"):
 				var tile := $World/Sources.get_node_or_null("Source_" + key) as ColorRect
 				if not tile:
@@ -692,9 +760,6 @@ func _refresh_world() -> void:
 				_sprite($World/Sources, "Source_" + key, CUBE, rect, _presentation_color(value.color))
 			elif $World/Sources.has_node("Source_" + key):
 				$World/Sources.get_node("Source_" + key).free()
-
-	_refresh_boards()
-	_refresh_boxes()
 
 
 func _refresh_links(layer: Node) -> void:

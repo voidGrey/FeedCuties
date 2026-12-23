@@ -67,7 +67,7 @@ static func assign_targets(
 				break
 			var source: Vector2i = candidate["position"]
 			# Paralel önizlemede yuva değişse bile kutular birbirinin kaynağını alamaz.
-			if box.has("replay_targets") and not box.replay_targets.has(source):
+			if box.has("replay_targets") and box.replay_targets.get(source, 0) <= 0:
 				continue
 			if reserved_sources.has(source):
 				continue
