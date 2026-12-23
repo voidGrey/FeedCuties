@@ -187,3 +187,8 @@ Jokerler önce gold ile satılıyordu. Satış, şans makinesi gelince kalktı.
 
 LevelSession.branch açık yolları ve erişilebilir kaynakları bağımsız kopyalar. Böylece her hamlede aynı yolları yeniden taramadan dalları ayrı tutar.
 Varış denemeleri ayrı oturumlarda çalışır. Deneme numarasından türetilen tohumlar, işlemci sayısı değiştiğinde de aynı varış sıralarını sağlar.
+
+## Özel türlerin zorluk hazır ayarı
+
+Hazır ayarın doldurduğu tür ayarları `auto` alanı taşır, değeri kullanıcının önceki toplam sınırıdır. Böylece sonraki üretim yalnızca kendi yazdıklarını yeniler, elle verilen yüzde ve yerleşimlere dokunmaz.
+Miktarlar başlangıç değeridir. Asıl ölçü kazanma oranı olduğu için üretim bunları tuzak payı gibi hedefe doğru kaydırır.

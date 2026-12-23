@@ -156,3 +156,46 @@ func test_new_document_drops_history_and_selection() -> void:
 	assert_true(map.undo_button.disabled and map.redo_button.disabled)
 	assert_true(is_same(map.canvas.doc, editor.board.doc))
 	await get_tree().process_frame
+
+
+func test_keys_are_listed_selected_and_moved_on_the_map() -> void:
+	var editor := _editor()
+	var view: Control = editor.map_objects
+	var box: Dictionary = editor.board.doc.columns[1][0]
+	box.merge({"special_type": "lock_box", "key": {"id": 3, "x": 0, "y": 0}})
+	view.refresh()
+	_tap(view.canvas, 0)
+	assert_eq([view.kind, view.id], ["lock_box", 3])
+	assert_string_contains(view.details.text, "Sütun 2 · Kutu 1")
+	assert_false(view.delete_button.visible)
+	view.choose_tool(Canvas.Tool.KEY)
+	_tap(view.canvas, 2)
+	assert_eq(box.key, {"id": 3, "x": 2, "y": 0})
+	assert_true(box.special_fixed)
+	assert_true(editor.board.doc.solutions.is_empty())
+	view.canvas.undo()
+	assert_eq(box.key.x, 0)
+	assert_false(box.special_fixed)
+	view.canvas.redo()
+	assert_eq(box.key.x, 2)
+	view.box_button.pressed.emit()
+	assert_eq(editor.tabs.current_tab, editor.Step.BOXES)
+	assert_eq(editor.special_boxes.grid.selected, Vector2i(1, 0))
+	# Diğer sekmede silinen kilit, haritanın geçmişinden geri gelmez.
+	editor.special_boxes.remove(Vector2i(1, 0))
+	editor.tabs.current_tab = editor.Step.MAP
+	assert_true(view.canvas.history.is_empty())
+	assert_true(view.selected().is_empty())
+
+
+func test_key_under_a_board_gives_way_on_the_second_click() -> void:
+	var editor := _editor()
+	var view: Control = editor.map_objects
+	editor.board.doc.columns[1][0].merge({"special_type": "lock_box", "key": {"id": 1, "x": 1, "y": 0}})
+	editor.board.doc.boards = [{"id": 2, "hp": 1, "cells": [[1, 0]]}]
+	view.refresh()
+	_tap(view.canvas, 1)
+	assert_eq(view.kind, "lock_box")
+	assert_string_contains(view.details.text, "Tahtanın altında")
+	_tap(view.canvas, 1)
+	assert_eq([view.kind, view.id], ["board", 2])

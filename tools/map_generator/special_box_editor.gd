@@ -12,6 +12,7 @@ enum Tool { SELECT, HIDE, LINK, STACK, LOCK, HAMMER, ERASE }
 enum Verdict { STALE, SOLVED, FAILED }
 const Ui := preload("res://tools/map_generator/ui.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
+const BoardView := preload("res://src/board_view.gd")
 const KeyPicker := preload("res://tools/map_generator/key_picker.gd")
 const Rules := preload("res://src/core/special_block_rules.gd")
 const Grid := preload("res://tools/map_generator/special_box_grid.gd")
@@ -41,6 +42,8 @@ var hammer_target := OptionButton.new()
 var stack_panel := VBoxContainer.new()
 var stack_size := SpinBox.new()
 var stack_show := CheckBox.new()
+## Seçili sıranın çekiçleri ve vurdukları tahtalar.
+var hammer_panel := VBoxContainer.new()
 var key_panel := VBoxContainer.new()
 var key_map := KeyPicker.new()
 var key_fields := {}
@@ -226,6 +229,7 @@ func _build_right() -> void:
 	stack_show.text = "Kalan sayıyı göster"
 	stack_show.toggled.connect(func(_on): _store_stack())
 	stack_panel.add_child(stack_show)
+	right.add_child(hammer_panel)
 	right.add_child(key_panel)
 	Ui.label(key_panel, "Anahtarın yeri için haritaya tıkla", 13)
 	key_map.picked.connect(func(cell): set_key({"x": cell.x, "y": cell.y}))
@@ -344,7 +348,8 @@ func _set_tool(next: int) -> void:
 
 
 func use_box(at: Vector2i) -> void:
-	if not grid.has_box(at) and not (tool == Tool.HAMMER and grid.has_slot(at)):
+	if not grid.has_box(at):
+		_use_end(at)
 		return
 	match tool:
 		Tool.SELECT:
@@ -361,6 +366,20 @@ func use_box(at: Vector2i) -> void:
 			_once(_erase(at))
 		Tool.LINK:
 			_link(at)
+
+
+# Sütun sonunda yalnızca çekiç durabilir.
+func _use_end(at: Vector2i) -> void:
+	if not grid.has_slot(at):
+		return
+	if tool == Tool.HAMMER:
+		_once(_hammer(at))
+	elif not grid.hammers_at(at).is_empty():
+		if tool == Tool.ERASE:
+			remove_hammer(grid.hammers_at(at).back())
+			_once(true)
+		else:
+			_select(at)
 
 
 # Başarısız tıklama aracı kapatmaz, kullanıcı başka bir kutu deneyebilir.
@@ -449,9 +468,33 @@ func _hammer(at: Vector2i) -> bool:
 		# Üretim, çekici sabit olan tahtayı da korumalı.
 		BoardRules.find(doc.boards, item.target).fixed = true
 		doc.hammers = hammers() + [item])
-	if grid.has_box(at):
-		_select(at)
+	_aim_missing(item.target)
+	_select(at)
 	return true
+
+
+# Canı kadar çekici olan tahtadan sonra çekici eksik ilk tahtaya geçer.
+func _aim_missing(target: int) -> void:
+	if _missing(BoardRules.find(doc.boards, target)) > 0:
+		return
+	for i in hammer_target.item_count:
+		if _missing(BoardRules.find(doc.boards, hammer_target.get_item_metadata(i))) > 0:
+			hammer_target.select(i)
+			return
+
+
+func _missing(board: Dictionary) -> int:
+	return int(board.hp) - hammers().filter(func(item): return item.target == board.id).size()
+
+
+## Yerleşmiş çekicin vuracağı tahtayı değiştirir. Çekiç ve yeni tahtası üretimde korunur.
+func retarget_hammer(item: Dictionary, target: int) -> void:
+	if int(item.target) == target:
+		return
+	_edit(func():
+		item.target = target
+		item.fixed = true
+		BoardRules.find(doc.boards, target).fixed = true)
 
 
 func remove_hammer(item: Dictionary) -> void:
@@ -703,6 +746,8 @@ func _store(value: float, kind: String, key: String) -> void:
 	_remember(kind + "." + key)
 	_ensure(kind)
 	doc.special_blocks[kind][key] = int(value)
+	# Elle değiştirilen ayar artık zorluk hazır ayarına ait değildir.
+	doc.special_blocks[kind].erase("auto")
 	# Son değiştirilen yığın sınırı diğerini kendine taşır.
 	if key == "min_size" and _setting(kind, "max_size") < value:
 		doc.special_blocks[kind].max_size = int(value)
@@ -846,7 +891,7 @@ func _place(at: Vector2i) -> String:
 func _refresh() -> void:
 	grid.present(columns(), doc.get("palette", []), hammers())
 	_fill_targets()
-	if not grid.has_box(grid.selected):
+	if not grid.has_box(grid.selected) and grid.hammers_at(grid.selected).is_empty():
 		grid.selected = NONE
 	grid.marked = []
 	_loading = true
@@ -862,14 +907,18 @@ func _refresh() -> void:
 
 func _fill_targets() -> void:
 	var before: Variant = hammer_target.get_selected_metadata() if hammer_target.selected >= 0 else null
-	hammer_target.clear()
-	for board in doc.get("boards", []):
-		var hits := hammers().filter(func(item): return item.target == board.id).size()
-		hammer_target.add_item("Tahta %d · %d / %d çekiç" % [board.id, hits, board.hp])
-		hammer_target.set_item_metadata(hammer_target.item_count - 1, int(board.id))
-		if before != null and int(board.id) == before:
-			hammer_target.select(hammer_target.item_count - 1)
+	_fill_boards(hammer_target, before)
 	hammer_target.disabled = hammer_target.item_count == 0
+
+
+func _fill_boards(choice: OptionButton, target: Variant) -> void:
+	choice.clear()
+	for board in doc.get("boards", []):
+		choice.add_item("Tahta %d · %d / %d çekiç" % [board.id, board.hp - _missing(board), board.hp])
+		choice.set_item_icon(choice.item_count - 1, Ui.swatch(BoardView.tint(board.id)))
+		choice.set_item_metadata(choice.item_count - 1, int(board.id))
+		if target != null and int(board.id) == target:
+			choice.select(choice.item_count - 1)
 
 
 func _buttons() -> void:
@@ -880,7 +929,8 @@ func _buttons() -> void:
 
 func _details() -> void:
 	var at := grid.selected
-	var box: Dictionary = columns()[at.x][at.y] if at != NONE else {}
+	var box: Dictionary = columns()[at.x][at.y] if grid.has_box(at) else {}
+	_show_hammers(at)
 	pin_button.disabled = not box.has("special_type") or box.get("special_fixed", false)
 	mate_button.disabled = not grid.mates.has(at)
 	stack_panel.visible = box.has("stack_size")
@@ -898,7 +948,7 @@ func _details() -> void:
 		key_map.present(doc, box.key)
 	_loading = false
 	if box.is_empty():
-		details.text = "Seçim yok."
+		details.text = "Seçim yok." if at == NONE else "Sütun %d · sütun sonu" % (at.x + 1)
 		return
 	details.text = "%s\nRenk %d · %d arı" % [_place(at), box.color + 1, box.remaining]
 	if box.has("special_type"):
@@ -907,9 +957,29 @@ func _details() -> void:
 		details.text += "\nÇift %d · eşi %s" % [grid.numbers[box.pair_id], _place(grid.mates[at])]
 	if grid.stacked.has(at) and grid.stacked[at] != at:
 		details.text += "\n%s kutusundaki yığının içinde" % _place(grid.stacked[at])
+
+
+func _show_hammers(at: Vector2i) -> void:
+	for child in hammer_panel.get_children():
+		hammer_panel.remove_child(child)
+		child.queue_free()
 	var own := grid.hammers_at(at)
-	if not own.is_empty():
-		details.text += "\nÖnünde çekiç · tahta %s" % ", ".join(own.map(func(item): return str(int(item.target))))
+	hammer_panel.visible = not own.is_empty()
+	if own.is_empty():
+		return
+	Ui.label(hammer_panel, "Öndeki çekicin vuracağı tahta" if own.size() == 1 else "Öndeki çekiçlerin vuracağı tahtalar", 13)
+	for item in own:
+		var row := Ui.row(hammer_panel, 4)
+		var choice := OptionButton.new()
+		choice.fit_to_longest_item = false
+		choice.clip_text = true
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_fill_boards(choice, int(item.target))
+		choice.item_selected.connect(func(index): retarget_hammer(item, choice.get_item_metadata(index)))
+		row.add_child(choice)
+		var close := Ui.button(row, "×", remove_hammer.bind(item))
+		close.custom_minimum_size = Vector2(28, 28)
+		close.tooltip_text = "Çekici kaldır"
 
 
 func _list() -> void:
@@ -951,10 +1021,7 @@ func _hammer_entry(parent: Control, item: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 4)
 	parent.add_child(row)
 	var button := Ui.button(row, "S%d K%d → tahta %d" % [at.x + 1, at.y + 1, item.target], func():
-		if grid.has_box(at):
-			go_to(at)
-		else:
-			grid.focus_box(at))
+		go_to(at))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 28
 	button.mouse_entered.connect(_mark.bind([at]))

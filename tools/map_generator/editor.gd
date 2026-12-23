@@ -20,6 +20,7 @@ const DraftKeeper := preload("res://tools/map_generator/draft_keeper.gd")
 const Publisher := preload("res://tools/map_generator/publisher.gd")
 const Game := preload("res://scenes/main.tscn")
 const Palette := preload("res://tools/map_generator/palette.gd")
+const SpecialPresets := preload("res://tools/map_generator/special_presets.gd")
 const DEEPEST_SEARCH := 64
 ## Sekmelerin sırası, bir bölümü hazırlama sırasıdır.
 enum Step { MOSAIC, PRODUCTION, BOXES, MAP }
@@ -62,7 +63,9 @@ var _pending_image := {}
 var _after_image := -1
 var _before_reduce := {}
 var _priority_before_reduce := []
-var _known_hammers := []
+var _known_shared := []
+## Son üretimde kullanılması istenen özel türler.
+var _wanted_kinds := []
 ## Özel kutular sekmesinde görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz.
 var keep_layout := false
 var verifying_layout := false
@@ -189,6 +192,9 @@ func _build_specials() -> void:
 	map_objects.canvas.future = board.future
 	map_objects.changed.connect(_on_map_changed)
 	map_objects.rebuild_requested.connect(func(): _generate(true))
+	map_objects.box_requested.connect(func(at):
+		tabs.current_tab = Step.BOXES
+		special_boxes.go_to(at))
 	special_boxes.changed.connect(_on_layout_changed)
 	special_boxes.production_requested.connect(func(): tabs.current_tab = Step.PRODUCTION)
 	for view in [special_boxes, map_objects]:
@@ -258,7 +264,7 @@ func _after_paint() -> void:
 	# Silinen tahtanın çekiçleri hedefsiz kalmasın.
 	var ids: Array = board.doc.get("boards", []).map(func(item): return item.id)
 	board.doc.hammers = board.doc.get("hammers", []).filter(func(item): return item.target in ids)
-	_sync_hammers(special_boxes.clear_history)
+	_sync_shared(special_boxes.clear_history)
 
 
 func _reduce(keep: Array) -> void:
@@ -380,7 +386,7 @@ func _display(doc: Dictionary, can_undo := false) -> void:
 	box_settings.palette = doc.palette
 	keep_layout = false
 	special_boxes.clear_history()
-	_known_hammers = doc.get("hammers", []).duplicate(true)
+	_known_shared = _shared(doc)
 	boxes.text = Document.box_text(doc.columns)
 	_show_specials()
 	_forget_solutions()
@@ -413,44 +419,58 @@ func _on_map_changed() -> void:
 
 func _on_layout_changed() -> void:
 	keep_layout = true
-	_sync_hammers(board.forget)
+	_sync_shared(board.forget)
 	_invalidate()
 	status.warn("Düzen değişti. Görünen sırayı yeniden doğrulayın.")
 
 
-# Çekiçler iki sekmede de değişir. Diğer sekmenin eski geçmişi onları geri getirmesin.
-func _sync_hammers(forget: Callable) -> void:
-	var hammers: Array = board.doc.get("hammers", [])
-	if hammers != _known_hammers:
-		_known_hammers = hammers.duplicate(true)
+# Çekiçler ve anahtarlar iki sekmede de değişir. Diğer sekmenin eski geçmişi onları geri getirmesin.
+func _sync_shared(forget: Callable) -> void:
+	var shared := _shared(board.doc)
+	if shared != _known_shared:
+		_known_shared = shared
 		forget.call()
+
+
+func _shared(doc: Dictionary) -> Array:
+	return [doc.get("hammers", []).duplicate(true), Canvas.keys_of(doc)]
 
 
 ## Sekme kutu metnini izler. Metin değiştiyse yalnızca sabit yerleşimler yeni kutulara taşınır.
 func _show_specials() -> void:
-	if map_objects.is_visible_in_tree():
-		map_objects.open(board.doc)
-	if not special_boxes.is_visible_in_tree():
+	var on_map := map_objects.is_visible_in_tree()
+	if not on_map and not special_boxes.is_visible_in_tree():
 		return
 	var doc := board.doc
+	var issue := _place_typed_boxes()
+	if on_map:
+		map_objects.open(doc)
+	elif not issue.is_empty():
+		special_boxes.open({}, issue)
+	elif doc.is_empty() or (boxes.text.strip_edges().is_empty() and not Document.same_boxes(doc, [])):
+		special_boxes.open({})
+	else:
+		special_boxes.open(doc)
+
+
+# Kutu metni değiştiyse belgeyi günceller. Uygulanamayan metnin nedenini döndürür.
+func _place_typed_boxes() -> String:
+	var doc := board.doc
 	if doc.is_empty() or boxes.text.strip_edges().is_empty():
-		special_boxes.open(doc if Document.same_boxes(doc, []) else {})
-		return
+		return ""
 	var columns := Document.read_boxes(boxes.text)
 	if not Document.same_boxes(doc, columns):
 		special_boxes.clear_history()
 		if columns.is_empty() or not Document.boxes_fit_palette(columns, doc.palette.size()) \
 				or columns.any(func(column): return column.any(func(box): return box.remaining < 1)):
-			special_boxes.open({}, "Kutu metni okunamadı. Üretim sekmesinde kutu sırasını düzeltin.")
-			return
+			return "Kutu metni okunamadı. Üretim sekmesinde kutu sırasını düzeltin."
 		var placed := Document.place_fixed(doc, columns)
 		if placed.is_empty():
-			special_boxes.open({}, "Elle konan yerleşimler kutu metnine uymuyor. Metni düzeltin veya kutuları yeniden üretin.")
-			return
+			return "Elle konan yerleşimler kutu metnine uymuyor. Metni düzeltin veya kutuları yeniden üretin."
 		doc.columns = placed
 		doc.erase("manual_specials")
 		keep_layout = false
-	special_boxes.open(doc)
+	return ""
 
 
 func _open_document(doc: Dictionary) -> void:
@@ -497,6 +517,9 @@ func _generate(rebuild: bool, keep := keep_layout) -> void:
 	if options.slots > Image.MAX_WIDTH or options.columns > Image.MAX_WIDTH:
 		status.error("Slot veya sütun sayısı Godot'un görüntü genişliğini aşıyor.")
 		return
+	if rebuild and box_settings.special.button_pressed and box_settings.special_mode.selected == 1 and box_settings.chosen_kinds().is_empty():
+		status.error("Özel kutular için en az bir tür işaretleyin veya otomatik seçimi kullanın.")
+		return
 	if source and image_settings_panel.options() != image_settings:
 		_pixelize(int(rebuild))
 		return
@@ -511,7 +534,10 @@ func _generate(rebuild: bool, keep := keep_layout) -> void:
 	if doc.cells.all(func(row): return row.count(-1) == row.size()):
 		status.error("En az bir kaynak gerekli.")
 		return
-	if not rebuild:
+	_wanted_kinds = []
+	if rebuild:
+		_fill_specials(doc, options)
+	else:
 		var typed := Document.read_boxes(boxes.text)
 		options.keep_layout = keep and Document.same_boxes(board.doc, typed)
 		if not options.keep_layout:
@@ -527,6 +553,40 @@ func _generate(rebuild: bool, keep := keep_layout) -> void:
 	verifying_layout = options.get("keep_layout", false)
 	jobs.generator.search_depth = search_depth
 	_begin("Kutular hazırlanıyor" if rebuild else "Kutu sırası doğrulanıyor", jobs.generator.generate.bind(doc, options, rebuild))
+
+
+# Hazır ayar kopyaya yazılır. Üretim başarısız olursa açık belgenin ayarları değişmez.
+func _fill_specials(doc: Dictionary, options: Dictionary) -> void:
+	SpecialPresets.clear(options.special_blocks)
+	if box_settings.special.button_pressed:
+		var rng := RandomNumberGenerator.new()
+		if options.seed > 0:
+			rng.seed = options.seed
+		var fixed := func(item): return item.get("fixed", false)
+		var placed: Array = options.manual_placements.map(func(item): return item.type)
+		for key in {"boards": "board", "machines": "machine"}:
+			if doc.get(key, []).any(fixed):
+				placed.append({"boards": "board", "machines": "machine"}[key])
+		var units := 0
+		for row in doc.cells:
+			units += row.size() - row.count(-1)
+		var boxes := ceili(units * 2.0 / (options.min_units + options.units))
+		_wanted_kinds = SpecialPresets.fill(options.special_blocks, box_settings.preset.text, box_settings.chosen_kinds(), placed, boxes, rng)
+	doc.special_blocks = options.special_blocks
+
+
+func _special_summary(doc: Dictionary) -> String:
+	var counts := SpecialPresets.counts(doc)
+	var used := PackedStringArray()
+	var missing := PackedStringArray()
+	for kind in _wanted_kinds:
+		var amount: int = counts.get(kind, 0)
+		if amount > 0:
+			used.append("%s %d" % [SpecialPresets.KINDS[kind], amount])
+		else:
+			missing.append(SpecialPresets.KINDS[kind])
+	var text := "" if used.is_empty() else "  ·  Özel: " + ", ".join(used)
+	return text if missing.is_empty() else text + "  ·  Yer bulunamadı: " + ", ".join(missing)
 
 
 func _verify_layout() -> void:
@@ -586,7 +646,7 @@ func _finish(doc: Dictionary) -> void:
 		replay.add_item("Sıra %d" % (lines.size() + 1))
 		lines.append("  ".join(order.map(func(col): return str(col + 1))))
 	solutions.text = "\n\n".join(lines)
-	status.success("%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir." % lines.size())
+	status.success("%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir.%s" % [lines.size(), _special_summary(doc)])
 	difficulty_panel.present(doc, box_settings.preset.text)
 	if not lines.is_empty():
 		special_boxes.report(SpecialBoxes.Verdict.SOLVED, "Doğrulandı · %d çözüm sırası bulundu." % lines.size())
@@ -696,6 +756,7 @@ func _work_data() -> Dictionary:
 	var settings := image_settings_panel.options()
 	settings.merge(box_settings.values())
 	settings.priority_colors = box_settings.priority_colors
+	settings.special_preset = box_settings.special_choice()
 	var doc := {"cells": board.doc.cells, "palette": board.doc.palette, "locks": board.doc.locks,
 		"special_blocks": board.doc.get("special_blocks", {}), "special_types": board.doc.get("special_types", []),
 		"manual_specials": Document.manual_placements(board.doc)}
@@ -743,6 +804,7 @@ func _read_work(path: String) -> bool:
 			return false
 	box_settings.apply_preset(int(data.difficulty))
 	box_settings.write(data.settings)
+	box_settings.write_special(data.settings.get("special_preset"))
 	image_settings_panel.select_modes(int(data.colors), int(data.background))
 	image_settings_panel.write(data.settings)
 	parallel_replay.button_pressed = data.get("parallel_replay", false) == true

@@ -68,6 +68,8 @@ static func read(path: String) -> Dictionary:
 		var config: Variant = doc.special_blocks[kind]
 		if not kind in special_types or not config is Dictionary:
 			return {}
+		if config.has("auto") and not Codec._integer(config.auto, 0, 999):
+			return {}
 		if kind == "hidden_stack":
 			if not Codec._integer(config.get("min_size", 1), 1, 999) or not Codec._integer(config.get("max_size", 3), 1, 999):
 				return {}

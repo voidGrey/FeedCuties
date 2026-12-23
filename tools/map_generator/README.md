@@ -141,6 +141,17 @@ Kutular 15–50 birim alır. Bir rengin toplamı 15'ten azsa o renk tek ve küç
 
 İş penceresi bütün işin kalan yüzdesini, bulunan ve gereken çözüm sayısını ve kalan süreyi gösterir. Süre üst sınırdır. Çözüm erken bulunursa iş daha önce biter.
 
+### Özel kutular dahil
+
+**Zorluk** seçiminin altındaki **Özel kutular dahil** açıkken üretim, özel türlerin sayısını, yerini ve ayarlarını seçilen zorluğa göre belirler.
+
+- **Türler · otomatik:** Easy 1, Normal 2, Hard 3, Extreme 4 tür kullanır. Her üretimde yeniden seçilir, pozitif üretim tohumu seçimi sabitler.
+- **Türler · elle seç:** Yalnızca işaretlediğin türler kullanılır.
+- **Senin ayarların:** Elle yerleştirdiğin veya yüzde verdiğin türler olduğu gibi kalır ve otomatik seçimde sayıya dahildir. Verdiğin toplam sınır aşılmaz.
+- **Hedefe yaklaşma:** Ölçüm zorluğun hedefinden uzaksa üretim tuzak payıyla birlikte özel türlerin miktarını da değiştirir. Hedef tutmayabilir, sonucu **Zorluk ölçümü** gösterir.
+
+Kullanılan yüzde ve sınırlar tür ayarlarında görünür. Birini değiştirirsen o türün ayarları senin olur. Dokunmadıkların sonraki üretimde yenilenir, seçenek kapalıyken üretince kalkar. Alt çubuk hangi türden kaç tane konduğunu yazar.
+
 ### Renk sırası
 
 **Öncelik** menüsünde renk örneklerine tıklayarak bir veya birkaç renk seç. Seçilen renklerden uygun kutu yoksa otomatik seçim devreye girer. **Tüm renkler** bekleyen kutu tercihine bakmadan tüm uygun kutular arasından rastgele seçer. Her rengin taşınması garanti edilmez. **Otomatik** seçimi temizler. Çalışma dosyası seçimi saklar. Yeni görsel açıldığında seçim sıfırlanır.
@@ -167,6 +178,7 @@ Kutular 15–50 birim alır. Bir rengin toplamı 15'ten azsa o renk tek ve küç
 ### Harita nesneleri sekmesi
 
 - **Seçim:** Nesneye haritada veya sağdaki listede tıkla. **Seç** aracı belgeyi değiştirmez. Esc aracı, sonra seçimi bırakır. Delete seçili nesneyi siler.
+- **Anahtarlar:** Kilitlerin anahtarları haritada mavi simge ve numarayla görünür, sağdaki listede kutusuyla yazar. **Anahtar** aracı seçili anahtarı taşır. **Kutusuna git** kilitli kutuyu açar. Tahtanın altındaki anahtara ikinci kez tıklamak tahtayı seçer.
 - **Bilgi şeridi:** Etkin aracı ve haritadaki ilk sorunu gösterir.
 - **Otomatik üretim:** Ayarlar **Kutuları üret ve doğrula** ile uygulanır. **Otomatikleri sabitle** nesneleri sonraki üretimde korur.
 - **Geri alma:** Ctrl+Z ve Ctrl+Y, mozaik boyamasıyla ortak geçmişi kullanır.
@@ -210,7 +222,7 @@ Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik 
 
 **Harita nesneleri** sekmesinde **+ Tahta** düğmesine basıp hücreleri sürükleyerek kapatın. Numara kendiliğinden verilir. Canı sağ panelden ayarlayın. Sağ tuş hücreyi tahtadan çıkarır. Bir hücrede tek tahta bulunur. Altındaki kaynak ve anahtar, tahta kalkana kadar görünmez ve toplanamaz.
 
-Çekiç için **Özel kutular** sekmesinde **Çekiç** aracını ve vuracağı tahtayı seçip bir kutuya tıklayın. Çekiç o kutunun önüne konur ve kutu ön sıraya gelince çalışır. Sütun sonuna da konabilir. Her çekiç bir hasar verir ve slot kullanmaz. Çekici listedeki × ile veya niteliksiz kutuda **Silgi** ile kaldırın. Tahta silinince çekiçleri de silinir. **Harita nesneleri** listesinde sarı yazılan tahtanın çekici eksiktir.
+Çekiç için **Özel kutular** sekmesinde **Çekiç** aracını ve vuracağı tahtayı seçip bir kutuya tıklayın. Çekiç o kutunun önüne konur ve kutu ön sıraya gelince çalışır. Sütun sonuna da konabilir. Konmuş çekicin tahtasını değiştirmek için kutusunu seçip sağ paneldeki tahta listesini kullanın. Bir tahtanın çekiçleri tamamlanınca araç, çekici eksik sonraki tahtaya geçer. Her çekiç bir hasar verir ve slot kullanmaz. Çekici listedeki × ile veya niteliksiz kutuda **Silgi** ile kaldırın. Tahta silinince çekiçleri de silinir. **Harita nesneleri** listesinde sarı yazılan tahtanın çekici eksiktir.
 
 Yüzde, uygun hücrelerin tahta başlatma olasılığıdır. Üst sınır sabit tahtaları da sayar. Otomatik tahtalar için can aralığını ve en çok hücre sayısını belirleyin. **Kutuları üret ve doğrula** sabit tahtaları korur ve eksik çekiçlerini tamamlar. **Sırayı doğrula** mevcut tahtaları değiştirmez, çekiç eksikse kaç tane gerektiğini bildirir.
 

@@ -10,6 +10,7 @@ const BoxSizes := preload("res://tools/map_generator/box_sizes.gd")
 const Difficulty := preload("res://tools/map_generator/difficulty.gd")
 const TrapLayout := preload("res://tools/map_generator/trap_layout.gd")
 const MapObjects := preload("res://tools/map_generator/map_objects.gd")
+const SpecialPresets := preload("res://tools/map_generator/special_presets.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
 ## Doğrulamanın en az bakacağı durum sayısı. Deneme sayısı büyük bölümlerde bu sınırı yükseltir.
@@ -31,6 +32,8 @@ const ORDER_SHARE := 0.3
 ## Bir kutu dağılımında denenecek özel yerleşim sayısı.
 const PLACEMENTS := 6
 const PLACEMENT_STATES := 150
+## Hazır ayarın istediği türlerden biri düşmezse dağıtımın yineleneceği üst sınır.
+const REDRAWS := 12
 ## Üretilen sıranın farklı varış sıralarıyla denenme sayısı.
 const ARRIVALS := 16
 
@@ -568,7 +571,10 @@ func _lay_out(doc: Dictionary, options: Dictionary, pinned: Dictionary) -> Dicti
 		doc.columns = plain
 		var next := order
 		if special:
-			doc.columns = SpecialBlockRules.apply(plain, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
+			for draw in REDRAWS:
+				doc.columns = SpecialBlockRules.apply(plain, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
+				if SpecialPresets.complete(options.get("special_blocks", {}), doc.columns):
+					break
 			if doc.columns.is_empty():
 				return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
 			next = _pair_order(doc.columns, order)
@@ -588,12 +594,13 @@ func _lay_out(doc: Dictionary, options: Dictionary, pinned: Dictionary) -> Dicti
 
 
 ## Dizilimleri ölçer, kazanma oranı hedefe en yakın olanı belgeye koyar. Tuzak payını
-## her ölçümden sonra hedefe doğru kaydırır.
+## her ölçümden sonra hedefe doğru kaydırır. Hazır ayarın doldurduğu özel türleri de azaltıp çoğaltır.
 func _closest(doc: Dictionary, options: Dictionary, pinned: Dictionary, goal: Array) -> Dictionary:
 	var best := {}
 	var least := 1000
 	var tuned := options.duplicate()
 	var total: int = options.get("layouts", 10)
+	var flexible := SpecialPresets.is_auto(options.get("special_blocks", {}))
 	for i in total:
 		if cancelled() or least == 0:
 			break
@@ -604,6 +611,8 @@ func _closest(doc: Dictionary, options: Dictionary, pinned: Dictionary, goal: Ar
 		if layout.has("generation_error"):
 			return layout
 		if layout.order.is_empty():
+			if flexible:
+				tuned.special_blocks = SpecialPresets.scaled(tuned.special_blocks, 0.75)
 			continue
 		var found := int(not best.is_empty())
 		var measured := Difficulty.measure(doc, 30, self, func(part):
@@ -615,16 +624,22 @@ func _closest(doc: Dictionary, options: Dictionary, pinned: Dictionary, goal: Ar
 		if miss < least and Difficulty.survives_arrivals(doc, layout.order, ARRIVALS, self):
 			least = miss
 			best = {"order": layout.order, "columns": doc.columns}
+			if flexible:
+				best.special_blocks = tuned.special_blocks
 			for key in pinned:
 				best[key] = doc[key]
 		if measured.random > goal[1] or measured.careful > goal[3]:
 			# Tuzaklar yetmediğinde sıranın kendisi de bekleyen kutu istemeli.
 			if tuned.traps >= 100:
 				tuned.shuffle = mini(90, tuned.get("shuffle", 0) + 15)
+				if flexible:
+					tuned.special_blocks = SpecialPresets.scaled(tuned.special_blocks, 1.25)
 			tuned.traps = mini(100, tuned.traps + 8)
 		elif measured.random < goal[0] or measured.careful < goal[2]:
 			tuned.traps = maxi(0, tuned.traps - 8)
 			tuned.shuffle = maxi(0, tuned.get("shuffle", 0) - 15)
+			if flexible:
+				tuned.special_blocks = SpecialPresets.scaled(tuned.special_blocks, 0.75)
 	for key in best:
 		if key != "order":
 			doc[key] = best[key]
