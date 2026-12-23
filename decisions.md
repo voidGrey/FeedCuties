@@ -123,6 +123,11 @@ Sekme bölüm belgesinin kutularını doğrudan değiştirir ve engel nedenlerin
 Görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz. Aksi halde kullanıcının gördüğü düzenle çözülen düzen farklı olurdu. Geri alma, kutuların, çekiçlerin ve tür ayarlarının anlık görüntüsünü birlikte saklar.
 Doğrulama belirlenimcidir, aynı sınırla yinelemek aynı sonucu verir. Bu yüzden sınıra takılan arama yinelendiğinde sınır büyür.
 
+### Özel nesneler sekmesi
+
+Sütunlardaki kutular ile haritadaki nesneler ayrı görünümlerdedir, çünkü biri kutu seçer, diğeri hücre boyar.
+Harita görünümü mozaiğin tuval sınıfını ve geri alma geçmişini paylaşır. Ayrı geçmişler, birindeki geri almanın diğerindeki işi silmesine yol açardı. Çekiçler iki görünümde de değiştiği için, değişince diğer görünümün geçmişi temizlenir.
+
 ### 038 · Ek slot jokeri
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.

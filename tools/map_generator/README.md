@@ -107,11 +107,18 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 
 ## Özel Bloklar
 
-Gizli, bağlı ve kilitli kutular, yığınlar ve çekiçler üstteki **Özel kutular** sekmesinde düzenlenir. Tahta ve generatör için üretim sekmesindeki **Yığın, kilit ve harita nesneleri** bölümünü aç, tür seç, yüzdeyi ve toplam adet sınırını ayarla. Kutuyu seçerek **Elle ekle** ile sabitle veya **Elle sil** ile kaldır. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur.
+Bütün özel türler üstteki **Özel nesneler** sekmesindedir. **Kutular** görünümü sütunlardaki kutuları ve çekiçleri, **Harita nesneleri** görünümü tahta ve generatörleri düzenler. Her türün yüzdesi ve toplam sınırı kendi bölümündedir. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur.
 
 Çözülmemiş taslağı .fcmap olarak saklayabilirsin. Çalışma dosyası yalnızca sabit yerleşimleri ve ayarları tutar, otomatikler yeniden üretilir. Yeniden üretimde önce sabit konumlar ayrılır. JSON içe aktarımında kesinleşmiş türler sabit sayılır. Düzeni değiştirdikten sonra **Sırayı doğrula** seçeneğini kullan. Dışa aktarım ve yayın öncesinde kayıtlı sıralar jokersiz oynatılarak kontrol edilir.
 
-### Özel kutular sekmesi
+### Harita nesneleri görünümü
+
+- **Seçim:** Nesneye haritada veya sağdaki listede tıkla. **Seç** aracı belgeyi değiştirmez. Esc aracı, sonra seçimi bırakır. Delete seçili nesneyi siler.
+- **Bilgi şeridi:** Etkin aracı ve haritadaki ilk sorunu gösterir.
+- **Otomatik üretim:** Ayarlar **Kutuları üret ve doğrula** ile uygulanır. **Otomatikleri sabitle** nesneleri sonraki üretimde korur.
+- **Geri alma:** Ctrl+Z ve Ctrl+Y, mozaik boyamasıyla ortak geçmişi kullanır.
+
+### Kutular görünümü
 
 Önce üretim sekmesinde kutuları üret veya kutu metnini yaz.
 
@@ -126,31 +133,31 @@ Gizli, bağlı ve kilitli kutular, yığınlar ve çekiçler üstteki **Özel ku
 
 Her değişiklik eski çözümü geçersiz kılar. **Yeniden çözüm ara ve doğrula** düzeni değiştirmeden çözüm arar ve sonucu düğmenin yanında gösterir. Arama durum sınırına takılırsa düğmeye yeniden basmak sınırı 4, 16 ve en çok 64 katına çıkarır. Düzen değişince sınır başa döner.
 
-**Tekrar göster** seçilen türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
+**İlk karşılaşmayı göster** o türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
 
 ### Bağlı kutular
 
-**Özel kutular** sekmesinde **Bağlı** aracını seçin. İlk kutuya ve komşu sütundaki eşine tıklayın. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
+**Kutular** görünümünde **Bağlı** aracını seçin. İlk kutuya ve komşu sütundaki eşine tıklayın. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
 
 Çalışma dosyası sabit uçların konumlarını ve ayarlarını saklar. Oyun JSON’unda iki komşu sütundaki uçlar aynı boş olmayan `pair_id` metnini ve `special_type: "linked_box"` değerini taşır. İki uç da öndeyken iki boş yuva gerekir. Çözüm sırasında uçlardan birinin sütun numarası tek hamleyi temsil eder. Kutular farklı renk ve sayıda arı taşıyabilir. İkisinin de sayacı sıfırlanınca iki yuva birlikte açılır.
 
 ### Gizli kutu yığını
 
-**Özel kutular** sekmesinde **Yığın** aracıyla ön sıranın arkasındaki normal bir kutuya tıklayın. Tıklanan kutudan itibaren ardışık normal kutular **Gizli yığın** ayarındaki üst sınıra kadar alınır. Alt sınır sağlanmazsa yerleşim reddedilir. Seçili yığının boyutu ve sayacı sağ panelden değişir. “Kalan sayıyı göster” açıksa paket ×N gösterir.
+**Kutular** görünümünde **Yığın** aracıyla ön sıranın arkasındaki normal bir kutuya tıklayın. Tıklanan kutudan itibaren ardışık normal kutular **Gizli yığın** ayarındaki üst sınıra kadar alınır. Alt sınır sağlanmazsa yerleşim reddedilir. Seçili yığının boyutu ve sayacı sağ panelden değişir. “Kalan sayıyı göster” açıksa paket ×N gösterir.
 
 Çalışma dosyası üretim ayarlarını ve sabitleri saklar. Oyun JSON’unda ilk içerik kutusunun `stack_size` alanı kendisi dahil kaç kutunun pakette olduğunu, `show_count` sayacın görünürlüğünü belirtir.
 
 ### Kilit ve anahtar
 
-**Özel kutular** sekmesinde **Kilit** aracıyla kutuya tıklayın. Anahtar rastgele bir kaynak hücresine konur. Yerini sağ paneldeki küçük haritaya tıklayarak ya da sütun ve satır yazarak değiştirin. Çift numarası 1–999 arasında ve benzersizdir. Hücreler sol üstten 1 ile başlar. Bir hücrede tek anahtar bulunur.
+**Kutular** görünümünde **Kilit** aracıyla kutuya tıklayın. Anahtar rastgele bir kaynak hücresine konur. Yerini sağ paneldeki küçük haritaya tıklayarak ya da sütun ve satır yazarak değiştirin. Çift numarası 1–999 arasında ve benzersizdir. Hücreler sol üstten 1 ile başlar. Bir hücrede tek anahtar bulunur.
 
 Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik çiftleri belirler. Her turda uygun sütunlardan rastgele sırayla birer kutu seçilir. Üretim tohumu 0 ise dağılım yeniden seçilir. Aynı pozitif tohum ve aynı ayarlar sonucu tekrarlamanızı sağlar. Üretici anahtarı kaynak hücresine koyar. Boş ve erişilebilir bir hücreye elle koyarsanız kilit başlangıçta açılır. Çözümü doğruladıktan sonra dışa aktarın. JSON içinde kutunun `key` alanı çift numarasını (id) ve sıfırdan başlayan x, y koordinatlarını taşır.
 
 ### Çekiç ve tahta
 
-Özel türlerden `board` seçin. **Tahta ID** ve **Can** değerini girip **Tahtayı mozaikte boya** ile hücreleri kapatın. Sağ tuş hücreyi tahtadan çıkarır. Bir hücrede tek tahta bulunur. Altındaki kaynak ve anahtar, tahta kalkana kadar görünmez ve toplanamaz.
+**Özel nesneler → Harita nesneleri** görünümünde **+ Tahta** düğmesine basıp hücreleri sürükleyerek kapatın. Numara kendiliğinden verilir. Canı sağ panelden ayarlayın. Sağ tuş hücreyi tahtadan çıkarır. Bir hücrede tek tahta bulunur. Altındaki kaynak ve anahtar, tahta kalkana kadar görünmez ve toplanamaz.
 
-Çekiç için **Özel kutular** sekmesinde **Çekiç** aracını ve vuracağı tahtayı seçip bir kutuya tıklayın. Çekiç o kutunun önüne konur ve kutu ön sıraya gelince çalışır. Sütun sonuna da konabilir. Her çekiç bir hasar verir ve slot kullanmaz. Çekici listedeki × ile veya niteliksiz kutuda **Silgi** ile kaldırın. Tahta silinince çekiçleri de silinir.
+Çekiç için **Kutular** görünümünde **Çekiç** aracını ve vuracağı tahtayı seçip bir kutuya tıklayın. Çekiç o kutunun önüne konur ve kutu ön sıraya gelince çalışır. Sütun sonuna da konabilir. Her çekiç bir hasar verir ve slot kullanmaz. Çekici listedeki × ile veya niteliksiz kutuda **Silgi** ile kaldırın. Tahta silinince çekiçleri de silinir. **Harita nesneleri** listesinde sarı yazılan tahtanın çekici eksiktir.
 
 Yüzde, uygun hücrelerin tahta başlatma olasılığıdır. Üst sınır sabit tahtaları da sayar. Otomatik tahtalar için can aralığını ve en çok hücre sayısını belirleyin. **Kutuları üret ve doğrula** sabit tahtaları korur ve eksik çekiçlerini tamamlar. **Sırayı doğrula** mevcut tahtaları değiştirmez, çekiç eksikse kaç tane gerektiğini bildirir.
 
@@ -158,7 +165,7 @@ Oyun JSON’unda `boards` listesi `id`, `hp` ve `cells` ([x, y] çiftleri), `ham
 
 ### Kaynak generatörü
 
-Özel türlerden `machine` seçin. **Generatör ID**, **Renk** ve **Kapasite** değerlerini girip **Generatörü yerleştir** ile mozaikte bir hücreye tıklayın. O hücredeki kaynak kalkar. Aynı ID ile başka hücreye tıklamak makineyi taşır, sağ tuş siler. **Besleme alanını boya** ile yenilenecek hücreleri seçin. Sağ tuş hücreyi alandan çıkarır.
+**Harita nesneleri** görünümünde **+ Generatör** düğmesine basıp mozaikte bir hücreye tıklayın. O hücredeki kaynak kalkar ve **Besleme alanı** aracı açılır. Yenilenecek hücreleri boyayın, sağ tuş çıkarır. Renk ve kapasite sağ paneldedir. Seçili generatörü taşımak için **Generatör** aracıyla başka hücreye tıklayın.
 
 Makine yalnızca alanındaki kendi rengini yeniler. Her yenileme kapasiteyi bir azaltır ve bir arı daha ister. 100 kırmızı kaynak ve 20 kapasite için kutularda toplam 120 kırmızı arı gerekir.
 

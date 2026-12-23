@@ -1,6 +1,6 @@
 extends GutTest
 
-## Özel kutular sekmesi: araçlar, çiftler, geçmiş, otomatikler ve kayıt.
+## Kutular görünümü: araçlar, çiftler, geçmiş, otomatikler ve kayıt.
 const Rules := preload("res://src/core/special_block_rules.gd")
 const Tab := preload("res://tools/map_generator/special_box_editor.gd")
 const EditorScene := preload("res://tools/map_generator/map_generator.tscn")
@@ -311,26 +311,24 @@ func test_workspace_round_trip_and_text_edit_keep_fixed_boxes() -> void:
 	await get_tree().process_frame
 
 
-func test_workshop_fits_the_smallest_window_for_every_kind() -> void:
+func test_workshop_fits_the_smallest_window_in_every_view() -> void:
 	var window := Window.new()
 	add_child_autofree(window)
 	var editor := EditorScene.instantiate()
 	window.add_child(editor)
 	var room := Vector2(window.min_size)
 	for step in 2:
-		for tab in 2:
-			editor.tabs.current_tab = tab
-			for index in editor.special_kind.item_count:
-				editor.special_kind.select(index)
-				# Belge yokken tür seçilemez, açılıştaki görünüm ölçülür.
-				if step == 1:
-					editor._on_special_kind_changed(index)
+		for place in [[0, 0], [1, 0], [1, 1]]:
+			editor.tabs.current_tab = place[0]
+			editor.special_views.current_tab = place[1]
+			for kind in (["board", "machine"] if step == 1 and place[1] == 1 else [""]):
+				if not kind.is_empty():
+					editor.map_objects.start_new(kind)
 				await get_tree().process_frame
 				await get_tree().process_frame
 				var needed: Vector2 = editor.get_combined_minimum_size()
-				assert_true(needed.x <= room.x and needed.y <= room.y, "%s · sekme %d · %s" % [editor.special_kind.text, tab, needed])
+				assert_true(needed.x <= room.x and needed.y <= room.y, "%s · sekme %s · %s" % [kind, place, needed])
 		if step == 0:
-			assert_false(editor.key_x.visible or editor.machine_id.visible or editor.board_id.visible)
 			editor._finish(_doc([4, 4]))
 	await get_tree().process_frame
 

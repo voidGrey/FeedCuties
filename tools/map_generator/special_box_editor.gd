@@ -436,7 +436,7 @@ func _lock(at: Vector2i) -> bool:
 ## Çekiç, `at` kutusu ön sıraya gelince çalışır. Sütun sonu son kutudan sonrasıdır.
 func _hammer(at: Vector2i) -> bool:
 	if hammer_target.item_count == 0 or hammer_target.selected < 0:
-		return _refuse("Vurulacak tahta yok. Önce harita nesneleri bölümünde bir tahta boyayın.")
+		return _refuse("Vurulacak tahta yok. Önce Harita nesneleri görünümünde bir tahta boyayın.")
 	var item := {"column": at.x, "row": at.y, "target": int(hammer_target.get_selected_metadata()), "fixed": true}
 	var issue := BoardRules.problem(doc.cells, doc.get("boards", []), hammers() + [item], columns())
 	if not issue.is_empty():
@@ -827,7 +827,7 @@ func _guide() -> void:
 		return
 	strip.text = ["Kutuya tıkla. Çift tıklama bağlı kutunun eşine gider.", "Gizlenecek kutuya tıkla.",
 		"Çiftin ilk ucuna tıkla.", "Yığının başlayacağı kutuya tıkla. Ön sıra seçilemez.", "Kilitlenecek kutuya tıkla.",
-		"Çekicin önüne konacağı kutuya veya sütun sonuna tıkla." if hammer_target.item_count > 0 else "Vurulacak tahta yok. Önce harita nesneleri bölümünde bir tahta boyayın.",
+		"Çekicin önüne konacağı kutuya veya sütun sonuna tıkla." if hammer_target.item_count > 0 else "Vurulacak tahta yok. Önce Harita nesneleri görünümünde bir tahta boyayın.",
 		"Niteliği silinecek kutuya tıkla."][tool]
 
 

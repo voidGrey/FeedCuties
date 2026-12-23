@@ -3,9 +3,11 @@ extends Control
 signal painted
 signal zoom_changed(percent: int)
 signal picked(index: int)
+## Seçim aracı belgeyi değiştirmez, tıklanan hücreyi bildirir.
+signal pressed_cell(cell: Vector2i)
 
 const BoardView := preload("res://src/board_view.gd")
-enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK, BOARD, MACHINE, AREA }
+enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK, BOARD, MACHINE, AREA, SELECT, CLEAR }
 ## Tahta aracının boyadığı tahta. Hücreler sürüklenerek eklenir, sağ tuşla çıkarılır.
 var board_id := 1
 var board_hp := 1
@@ -18,7 +20,13 @@ var doc := {}
 var brush := 0
 var zoom := 1.0
 var pan := Vector2.ZERO
+## Aynı belgeyi gösteren tuvaller bu iki listeyi paylaşır.
 var history := []
+var future := []
+## Seçili nesnenin çerçevelenen hücreleri.
+var focus := []
+var _last_tag := ""
+var _last_step := {}
 var last := Vector2i(-1, -1)
 var panning := false
 var drawing := false
@@ -108,6 +116,8 @@ func _draw() -> void:
 			var caption := "#%d · %d can" % [board.id, board.hp]
 			draw_string_outline(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color("101721"))
 			draw_string(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tint)
+	for pair in focus:
+		draw_rect(Rect2(area.position + Vector2(pair[0], pair[1]) * unit, Vector2.ONE * unit), Color.WHITE, false, 2)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -150,16 +160,16 @@ func _gui_input(event: InputEvent) -> void:
 				brush = index
 				picked.emit(index)
 			return
+		if tool == Tool.SELECT:
+			pressed_cell.emit(p)
+			return
 		if tool == Tool.AREA and current_machine().is_empty():
 			return
 		last = p
-		drawing = tool in [Tool.BRUSH, Tool.ERASE, Tool.BOARD, Tool.MACHINE, Tool.AREA] or event.button_index == MOUSE_BUTTON_RIGHT
+		drawing = tool in [Tool.BRUSH, Tool.ERASE, Tool.BOARD, Tool.MACHINE, Tool.AREA, Tool.CLEAR] or event.button_index == MOUSE_BUTTON_RIGHT
 		if not drawing and doc.cells[p.y][p.x] == target:
 			return
-		history.append({"cells": doc.cells.duplicate(true), "boards": doc.get("boards", []).duplicate(true),
-			"hammers": doc.get("hammers", []).duplicate(true), "machines": doc.get("machines", []).duplicate(true)})
-		if history.size() > 20:
-			history.pop_front()
+		remember()
 	if drawing:
 		var steps := maxi(1, maxi(absi(last.x - p.x), absi(last.y - p.y)))
 		for i in steps + 1:
@@ -171,9 +181,14 @@ func _gui_input(event: InputEvent) -> void:
 				_place_machine(cell, adding)
 			elif tool == Tool.AREA:
 				_paint_area(cell, adding)
+			elif tool == Tool.CLEAR:
+				_paint_board(cell, false)
+				_place_machine(cell, false)
 			else:
 				doc.cells[cell.y][cell.x] = target
 		last = p
+		# Sürüklenen generatör, geçtiği hücrelerdeki kaynakları silmesin.
+		drawing = tool != Tool.MACHINE
 	else:
 		_recolor(p, target, tool == Tool.REPLACE)
 	painted.emit()
@@ -251,8 +266,40 @@ func _paint_area(cell: Vector2i, adding: bool) -> void:
 		machine.area.append([cell.x, cell.y])
 
 
+func _snapshot() -> Dictionary:
+	return {"cells": doc.cells.duplicate(true), "boards": doc.get("boards", []).duplicate(true),
+		"hammers": doc.get("hammers", []).duplicate(true), "machines": doc.get("machines", []).duplicate(true)}
+
+
+## Değişiklikten önce çağrılır. Aynı etiketli art arda değişiklikler tek adım sayılır.
+func remember(tag := "") -> void:
+	if tag.is_empty() or tag != _last_tag or history.is_empty() or not is_same(history.back(), _last_step):
+		_last_step = _snapshot()
+		history.append(_last_step)
+		if history.size() > 20:
+			history.pop_front()
+	_last_tag = tag
+	future.clear()
+
+
+func forget() -> void:
+	history.clear()
+	future.clear()
+
+
 func undo() -> void:
-	if not history.is_empty():
-		doc.merge(history.pop_back(), true)
-		painted.emit()
-		queue_redraw()
+	_travel(history, future)
+
+
+func redo() -> void:
+	_travel(future, history)
+
+
+func _travel(from: Array, to: Array) -> void:
+	if from.is_empty():
+		return
+	_last_tag = ""
+	to.append(_snapshot())
+	doc.merge(from.pop_back(), true)
+	painted.emit()
+	queue_redraw()
