@@ -105,8 +105,22 @@ static func _play(level: Dictionary, careful: bool, seed: int) -> float:
 ## Oyunda arılar kayıttaki sırayla varmaz. Sıra, varışlar karışınca da her oyunda kazandırıyor mu?
 static func survives_arrivals(doc: Dictionary, order: Array, plays: int, job: RefCounted = null) -> bool:
 	var level := Codec.to_level(doc)
+	if plays <= 1:
+		return plays <= 0 or _check_arrivals(level, order, 0, 1, 1, job)
+	var workers := mini(plays, clampi(OS.get_processor_count(), 1, 8))
+	var results := []
+	results.resize(workers)
+	# Her işçi ayrı oturum ve sonuç hücresi kullanır. Tohum deneme numarasına bağlıdır.
+	var run := func(worker: int):
+		results[worker] = _check_arrivals(level, order, worker, plays, workers, job)
+	var group := WorkerThreadPool.add_group_task(run, workers, workers)
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	return results.all(func(ok): return ok == true)
+
+
+static func _check_arrivals(level: Dictionary, order: Array, first: int, plays: int, stride: int, job: RefCounted) -> bool:
 	var rng := RandomNumberGenerator.new()
-	for play in plays:
+	for play in range(first, plays, stride):
 		rng.seed = play + 1
 		var session := Data.create_session(level)
 		for column in order:

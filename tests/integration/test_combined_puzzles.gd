@@ -81,6 +81,19 @@ static func _shuffled(level: Dictionary, order: Array, rng: RandomNumberGenerato
 	return session
 
 
+func test_parallel_arrivals_match_serial_and_honor_cancellation() -> void:
+	var doc := _decoded()
+	var order: Array = Generator.solve(doc, 1000).order
+	var level := Codec.to_level(doc)
+	var serial := Generator.Difficulty._check_arrivals(level, order, 0, 17, 1, null)
+	assert_true(serial)
+	assert_eq(Generator.Difficulty.survives_arrivals(doc, order, 17), serial)
+	assert_false(Generator.Difficulty.survives_arrivals(doc, [], 17))
+	var job := Generator.new()
+	job.cancel()
+	assert_false(Generator.Difficulty.survives_arrivals(doc, order, 17, job))
+
+
 func test_combined_level_uses_every_mechanic_and_is_solved_repeatably() -> void:
 	var doc := _decoded()
 	assert_false(doc.is_empty())

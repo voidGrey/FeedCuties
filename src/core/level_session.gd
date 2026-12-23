@@ -87,6 +87,8 @@ func branch() -> LevelSession:
 	copy.grid = grid.duplicate(true)
 	copy.pit = pit
 	copy.exits = exits.duplicate()
+	for exit in _frontiers:
+		copy._frontiers[exit] = _frontiers[exit].branch()
 	copy.shared_limit = shared_limit
 	copy.per_slot = per_slot
 	copy.boards = boards.duplicate(true)

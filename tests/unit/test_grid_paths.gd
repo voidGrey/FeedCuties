@@ -3,6 +3,18 @@ extends GutTest
 const Paths = preload("res://src/core/grid_paths.gd")
 
 
+func test_branch_opens_sources_without_changing_parent() -> void:
+	var grid := [[null, {"color": "red"}, {"color": "blue"}]]
+	var parent := Paths.Frontier.new(grid, Vector2i.ZERO)
+	var child := parent.branch()
+	grid[0][1] = null
+	child.opened(grid, Vector2i.RIGHT)
+	assert_true(parent.has_source("red", Vector2i.RIGHT))
+	assert_false(parent.reached(Vector2i(2, 0)))
+	assert_false(child.has_source("red", Vector2i.RIGHT))
+	assert_true(child.has_source("blue", Vector2i(2, 0)))
+
+
 func test_closed_center_has_no_route() -> void:
 	var grid := _grid(3, 3)
 	grid[0][1] = _source("red")

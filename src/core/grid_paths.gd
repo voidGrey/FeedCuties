@@ -13,13 +13,24 @@ class Frontier:
 	# Renk başına sıralı kaynaklar. Her sayı mesafe, satır ve sütunu bu öncelikle taşır.
 	var _sources := {}
 
-	func _init(grid: Array, entry: Vector2i) -> void:
+	func _init(grid: Array = [], entry := Vector2i.ZERO) -> void:
+		if grid.is_empty():
+			return
 		_height = grid.size()
 		_width = grid[0].size()
 		_distances.resize(_width * _height)
 		_distances.fill(UNREACHED)
 		_distances[entry.y * _width + entry.x] = 0
 		_expand(grid, entry)
+
+	func branch() -> Frontier:
+		var copy := Frontier.new()
+		copy._width = _width
+		copy._height = _height
+		copy._distances = _distances.duplicate()
+		for color in _sources:
+			copy._sources[color] = _sources[color].duplicate()
+		return copy
 
 	func opened(grid: Array, cell: Vector2i) -> void:
 		var distance := distance_to(cell)
