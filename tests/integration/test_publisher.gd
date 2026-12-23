@@ -157,7 +157,7 @@ func test_download_requires_selection_confirmation_and_valid_document() -> void:
 	var row := {"n": 2, "title": "panda", "revision": 3, "published": true, "path": path}
 	var received := []
 	panel.downloaded.connect(func(doc): received.append(doc))
-	panel.replies = [[row], null, {"version": 1}, JSON.parse_string(FileAccess.get_file_as_string("res://levels/panda.json"))]
+	panel.replies = [[row], null, {"version": 1}, JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/levels/panda.json"))]
 	await panel.open(func(): return {}, "x".repeat(182))
 	assert_eq(panel.level_name.text.length(), 120)
 	assert_true(panel.download.disabled)
@@ -216,7 +216,7 @@ func test_cloud_difficulty_only_updates_selected_revision() -> void:
 	add_child_autofree(panel)
 	panel.token = "test"
 	var row := {"n": 2, "title": "Panda", "revision": 3, "published": true, "path": "b".repeat(32) + ".json"}
-	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/panda.json"))
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/levels/panda.json"))
 	doc.erase("difficulty")
 	var expected := doc.duplicate(true)
 	expected.difficulty = 2.0
@@ -319,7 +319,7 @@ func test_removed_level_in_the_middle_is_reported_until_moved_to_the_end() -> vo
 
 func test_previews_are_cached_and_bulk_check_finds_broken_levels() -> void:
 	var rows := _catalog(["filiz", "bozuk", "eksik"])
-	var good: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/filiz.json"))
+	var good: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/levels/filiz.json"))
 	var bad := good.duplicate(true)
 	bad.solutions = [[0]]
 	var panel := OfflinePublisher.new()

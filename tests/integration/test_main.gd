@@ -27,7 +27,7 @@ const SessionModel = preload("res://src/core/level_session.gd")
 
 func test_mosaic_sources_share_the_board_material() -> void:
 	var main := MainScene.instantiate()
-	main.level_file = "res://levels/filiz.json"
+	main.level_file = "res://tests/fixtures/levels/filiz.json"
 	add_child_autofree(main)
 	var sources := main.get_node("World/Sources")
 	assert_true(sources.material is ShaderMaterial)
@@ -102,7 +102,7 @@ func test_portrait_layout_fits_at_both_requested_sizes() -> void:
 
 func test_three_rows_leave_room_for_the_mosaic_and_touch_targets() -> void:
 	var main := MainScene.instantiate()
-	main.level_file = "res://levels/filiz.json"
+	main.level_file = "res://tests/fixtures/levels/filiz.json"
 	add_child_autofree(main)
 	await get_tree().process_frame
 	for height in [640, 700, 800]:

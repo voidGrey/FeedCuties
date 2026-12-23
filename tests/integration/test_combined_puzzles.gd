@@ -410,7 +410,7 @@ func test_manual_edit_survives_save_export_and_replay_and_blocks_unsolvable_draf
 
 func test_older_levels_still_win_with_their_saved_moves() -> void:
 	for name in ["filiz", "panda", "dinazor", "penguen", "unicorn"]:
-		var doc := Codec.decode(JSON.parse_string(FileAccess.get_file_as_string("res://levels/%s.json" % name)))
+		var doc := Codec.decode(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/levels/%s.json" % name)))
 		assert_false(doc.is_empty())
 		assert_gt(doc.solutions.size(), 0)
 		# Panda 50 sıra taşır. Baştan ve sondan birer sıra gerilemeyi yakalamaya yeter.
