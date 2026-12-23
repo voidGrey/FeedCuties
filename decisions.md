@@ -120,7 +120,8 @@ Arama aynı LevelSession kurallarını kullanır. Dallar oturumun kopyasıyla il
 ### 037 · Özel kutular sekmesi
 
 Sekme bölüm belgesinin kutularını doğrudan değiştirir ve engel nedenlerini SpecialBlockRules’tan alır. Böylece ikinci bir veri veya kural seti oluşmaz.
-Görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz. Aksi halde kullanıcının gördüğü düzenle çözülen düzen farklı olurdu. Geri alma, kutuların ve iki türün ayarlarının anlık görüntüsünü birlikte saklar.
+Görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz. Aksi halde kullanıcının gördüğü düzenle çözülen düzen farklı olurdu. Geri alma, kutuların, çekiçlerin ve tür ayarlarının anlık görüntüsünü birlikte saklar.
+Doğrulama belirlenimcidir, aynı sınırla yinelemek aynı sonucu verir. Bu yüzden sınıra takılan arama yinelendiğinde sınır büyür.
 
 ### Özel nesneler sekmesi
 

@@ -653,12 +653,15 @@ func test_manual_stack_workspace() -> void:
 	editor._finish({"version": 1, "name": "Yığın", "palette": ["ff0000"], "cells": [[0, 0, 0]], "slots": 2, "visible": 2,
 		"columns": [[box.duplicate(), box.duplicate(), box.duplicate()]], "solutions": [[0, 0, 0]],
 		"special_types": ["hidden_stack"]})
-	editor.stack_min.value = 2
-	editor.stack_count.button_pressed = false
-	editor._special_add()
+	editor.tabs.current_tab = 1
+	var boxes: Control = editor.special_boxes
+	boxes.fields["hidden_stack.min_size"].value = 2
+	boxes.fields["hidden_stack.max_size"].value = 2
+	boxes.stack_count.button_pressed = false
+	boxes.choose_tool(boxes.Tool.STACK)
+	boxes.use_box(Vector2i(0, 0))
 	assert_true(editor._manual_special_placements().is_empty())
-	editor.special_target.select(1)
-	editor._special_add()
+	boxes.use_box(Vector2i(0, 1))
 	var pins: Array = editor._manual_special_placements()
 	assert_eq(pins.size(), 1)
 	assert_eq(pins[0].stack_size, 2)
@@ -669,8 +672,8 @@ func test_manual_stack_workspace() -> void:
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
 	assert_eq(editor._manual_special_placements().size(), 1)
-	assert_false(editor.stack_count.button_pressed)
-	assert_eq(editor.stack_min.value, 2.0)
+	assert_false(boxes.stack_count.button_pressed)
+	assert_eq(boxes.fields["hidden_stack.min_size"].value, 2.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -726,11 +729,11 @@ func test_manual_key_workspace_and_generation() -> void:
 	doc.special_types = ["lock_box"]
 	editor.title.text = "Kilit"
 	editor._finish(doc)
-	editor.key_y.value = 3
-	editor.special_target.select(1)
-	editor._special_add()
-	editor.special_target.select(0)
-	editor._special_add()
+	editor.tabs.current_tab = 1
+	var boxes: Control = editor.special_boxes
+	boxes.choose_tool(boxes.Tool.LOCK)
+	boxes.use_box(Vector2i(1, 0))
+	boxes.set_key({"id": 1, "x": 0, "y": 2})
 	assert_eq(editor._manual_special_placements().size(), 1)
 	editor.solutions.text = "1 2"
 	editor.board.doc.solutions = [[0, 1]]

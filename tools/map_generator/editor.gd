@@ -124,9 +124,12 @@ var special_views := TabContainer.new()
 var special_boxes := SpecialBoxes.new()
 var map_objects := MapObjects.new()
 var _known_hammers := []
-## Özel kutular sekmesinde görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz.
+## Özel nesneler sekmesinde görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz.
 var keep_layout := false
 var verifying_layout := false
+## Arama sınırına takılan doğrulama yinelenince sınır bu katsayıyla büyür.
+var search_depth := 1
+const DEEPEST_SEARCH := 64
 var parallel_replay := CheckBox.new()
 var paint_hint := Label.new()
 
@@ -178,13 +181,13 @@ func _ready() -> void:
 		views.tab_changed.connect(func(_index): _show_specials())
 	map_objects.changed.connect(_on_map_changed)
 	map_objects.settings_changed.connect(_invalidate)
-	map_objects.verify_requested.connect(func(): _generate(false, true))
+	map_objects.verify_requested.connect(_verify_layout)
 	map_objects.rebuild_requested.connect(func(): _generate(true))
 	map_objects.tutorial_requested.connect(func(kind): $FirstEncounter.present(kind, true))
 	special_boxes.changed.connect(_on_layout_changed)
 	special_boxes.settings_changed.connect(_invalidate)
 	special_boxes.production_requested.connect(func(): tabs.current_tab = 0)
-	special_boxes.verify_requested.connect(func(): _generate(false, true))
+	special_boxes.verify_requested.connect(_verify_layout)
 	special_boxes.tutorial_requested.connect(func(kind): $FirstEncounter.present(kind, true))
 	var sidebar := _card(body, 314)
 	_label(sidebar, "Zorluk", 18)
@@ -998,6 +1001,8 @@ func _display(doc: Dictionary, preserve_undo := false) -> void:
 		_show_specials()
 	solutions.text = ""
 	replay.clear()
+	search_depth = 1
+	special_boxes.report(SpecialBoxes.Verdict.STALE)
 	_summary()
 
 
@@ -1067,6 +1072,8 @@ func _invalidate() -> void:
 	board.doc.solutions = []
 	solutions.text = ""
 	replay.clear()
+	search_depth = 1
+	special_boxes.report(SpecialBoxes.Verdict.STALE)
 	_summary()
 	status.text = "Değişiklikleri doğrulayın veya kutuları yeniden üretin."
 
@@ -1182,7 +1189,15 @@ func _generate(rebuild: bool, keep := keep_layout) -> void:
 			return
 		options.columns = doc.columns.size()
 	verifying_layout = options.get("keep_layout", false)
+	generator.search_depth = search_depth
 	_begin("Kutular hazırlanıyor" if rebuild else "Kutu sırası doğrulanıyor", generator.generate.bind(doc, options, rebuild))
+
+
+func _verify_layout() -> void:
+	_generate(false, true)
+	# Arama başlamadıysa nedeni sekmede de göster.
+	if not busy:
+		special_boxes.report(SpecialBoxes.Verdict.FAILED, status.text)
 
 
 func _begin(label: String, work: Callable) -> void:
@@ -1252,9 +1267,14 @@ func _finish(doc: Dictionary) -> void:
 	verifying_layout = false
 	if doc.has("generation_error"):
 		status.text = str(doc.generation_error)
+		if doc.get("search_limited", false) and search_depth < DEEPEST_SEARCH:
+			search_depth *= 4
+			status.text += " Yeniden denersen %d kat derin aranır." % search_depth
+		special_boxes.report(SpecialBoxes.Verdict.FAILED, status.text)
 		return
 	if doc.is_empty():
 		status.text = "Sınır içinde yeterli çözüm bulunamadı. Sütun veya deneme sayısını artırın."
+		special_boxes.report(SpecialBoxes.Verdict.FAILED, status.text)
 		return
 	doc.erase("manual_specials")
 	# Görünen düzen doğrulandıysa kutular değişmez, geri alma geçmişi geçerli kalır.
@@ -1270,6 +1290,8 @@ func _finish(doc: Dictionary) -> void:
 		lines.append("  ".join(order.map(func(col): return str(col + 1))))
 	solutions.text = "\n\n".join(lines)
 	status.text = "%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir." % lines.size()
+	if not lines.is_empty():
+		special_boxes.report(SpecialBoxes.Verdict.SOLVED, "Doğrulandı · %d çözüm sırası bulundu." % lines.size())
 
 
 func _map_problem(doc: Dictionary) -> String:

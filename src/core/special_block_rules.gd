@@ -240,6 +240,63 @@ static func pair_problem(columns: Array, first: Vector2i, second: Variant = null
 	return _taken(columns, second)
 
 
+## Kutudan başlayan bir yığına engel olan neden. `splits`, sütundaki çekiç satırlarıdır.
+static func stack_problem(columns: Array, at: Vector2i, minimum := 1, splits: Array = []) -> String:
+	if at.y == 0:
+		return "Gizli yığın başlangıçta ön sıraya yerleştirilemez."
+	var issue := _taken(columns, at)
+	if issue.is_empty() and stack_room(columns[at.x], at.y, minimum, splits) < minimum:
+		return "Yığın için en az %d ardışık normal kutu gerekir. Araya çekiç giremez." % minimum
+	return issue
+
+
+static func lock_problem(columns: Array, at: Vector2i) -> String:
+	return _taken(columns, at)
+
+
+## Anahtarın hücresine veya numarasına engel olan neden. `at` anahtarın açtığı kutudur.
+static func key_problem(columns: Array, cells: Array, machines: Array, at: Vector2i, key: Dictionary) -> String:
+	if key.id < 1 or key.id > 999:
+		return "Çift ID 1–999 arasında olmalı."
+	if key.y < 0 or key.y >= cells.size() or key.x < 0 or key.x >= cells[key.y].size():
+		return "Anahtar haritanın dışında."
+	if machines.any(func(machine): return machine.x == key.x and machine.y == key.y):
+		return "Bu hücrede generatör var."
+	for ci in columns.size():
+		for bi in columns[ci].size():
+			var other: Variant = columns[ci][bi].get("key")
+			if other == null or at == Vector2i(ci, bi):
+				continue
+			if other.id == key.id:
+				return "%d numaralı çift zaten kullanılıyor." % key.id
+			if other.x == key.x and other.y == key.y:
+				return "Bu hücrede %d numaralı anahtar var." % other.id
+	return ""
+
+
+## Yeni kilit için boştaki en küçük numara ve rastgele bir kaynak hücresi. Yer yoksa boş döner.
+static func free_key(columns: Array, cells: Array) -> Dictionary:
+	var ids := {}
+	var used := {}
+	for column in columns:
+		for box in column:
+			if box.has("key"):
+				ids[int(box.key.id)] = true
+				used[Vector2i(box.key.x, box.key.y)] = true
+	var places := []
+	for y in cells.size():
+		for x in cells[y].size():
+			if cells[y][x] >= 0 and not used.has(Vector2i(x, y)):
+				places.append(Vector2i(x, y))
+	var id := 1
+	while ids.has(id):
+		id += 1
+	if places.is_empty() or id > 999:
+		return {}
+	var place: Vector2i = places.pick_random()
+	return {"id": id, "x": place.x, "y": place.y}
+
+
 static func _taken(columns: Array, at: Vector2i, allowed := "") -> String:
 	if BoardRules.inside_stack(columns[at.x], at.y):
 		return "Kutu gizli yığının içinde. Önce yığını kaldırın."
