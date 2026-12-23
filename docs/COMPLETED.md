@@ -35,6 +35,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [031](#031) | Bağlı kutu çifti | Birleşti | [#35](https://github.com/voidGrey/FeedCuties/pull/35) |
 | [032](#032) | Gizli kutu yığını | Kabul edildi · 139/139 test geçti | [#36](https://github.com/voidGrey/FeedCuties/pull/36) |
 | [033](#033) | Kilit ve anahtar | Kabul edildi · 142/142 test geçti | [#37](https://github.com/voidGrey/FeedCuties/pull/37) |
+| [034](#034) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
 
 ## 001
 
@@ -667,3 +668,27 @@ Atölyede anahtar hücresini, kilit sütun ve sırasını, bire bir ID eşleşme
 ## Kabul testleri
 
 Başta açık yol, sonradan erişim, arkadaki kilit, iki bağımsız çift, hatalı ID, kendi anahtarını engelleyen çözümsüz düzen ve açılış öncesi yanlış kayıp.
+
+## 034
+
+### 034 · Ek slot jokeri
+
+**Hedef** — Oyuncu gold karşılığında bulunduğu bölüme bir slot ekler ve kilitlenmeden çıkar. Karıştırma, dondurma, joker envanteri ve kalıcı slotlar kapsam dışı.
+
+**Oku** — [GDD](GDD.md) §1 “Kilitlenmeden çıkış”, §3 SLOT ve §5 slot sınırı. `LevelSession`, `BoxSlots`, `src/purchase.gd`.
+
+**Değiştir** — Sahnede HUD/Boosters/ExtraSlot ve kilitlenme penceresindeki düğme. Kodda slot ekleme kuralı, gold harcama ve onay penceresi.
+
+**Tasarım** — Kuralın sahibi `LevelSession`. Sahne yalnızca `can_add_slot` ve `add_slot` çağırır. `LevelDownloads.spend` bakiyeyi kaydedemezse slot eklenmez. Fiyat ve sınır `config/game_settings.tres` içinde.
+
+**Kabul**
+
+- 100 gold bir slot ekler. Bölüm başına kota yoktur, toplam slot sınırı 7’dir.
+- Kilitlenmede oyun aynı yerden sürer. Yeniden başlatma eklenen slotu kaldırır.
+- Sınırda, galibiyette veya slotun açamayacağı kilitlenmede satın alınamaz.
+- İptal, yetersiz gold ve kayıt hatası bakiyeyi korur. Tek onay bir kez işlenir.
+- Atölye önizlemesinde kapalıdır.
+
+**Testler** — Kilitlenmeden kazanmaya geçiş, sınır, bağlı kutular, kilitli kutu, hareket sırasında ekleme, gold hataları ve 360×640 ile 360×800 yerleşimi.
+
+**Varsayımlar** — Sınırın 7 olması (4 temel + 2 kalıcı + 1 joker, 360 genişlikte 40 pikselden geniş slotlar), eklenen slotun son çıkış hücresini paylaşması ve atölyede kapalı olması GDD’de yazmaz.

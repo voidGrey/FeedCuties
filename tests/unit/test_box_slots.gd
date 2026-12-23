@@ -73,3 +73,17 @@ func test_pair_requires_both_fronts_and_holds_both_slots() -> void:
 	assert_false(model.slots.has(null))
 	assert_true(model.deliver(1, 2))
 	assert_eq(model.slots, [null, null])
+
+
+func test_missing_slots_counts_only_ready_front_boxes() -> void:
+	var left := {"remaining": 1, "special_type": "linked_box", "pair_id": "a"}
+	var right := left.duplicate()
+	var boxes = Slots.new([[left], [right]], 0)
+	assert_eq(boxes.missing_slots(), 2)
+	boxes.slots.append(null)
+	assert_eq(boxes.missing_slots(), 1)
+	boxes.columns.append([{"color": "red", "remaining": 1}])
+	assert_eq(boxes.missing_slots(), 0)
+	assert_eq(Slots.new([[]], 0).missing_slots(), -1)
+	var locked := {"color": "red", "remaining": 1, "key": {"id": 1, "x": 0, "y": 0}}
+	assert_eq(Slots.new([[locked]], 0).missing_slots(), -1)

@@ -85,6 +85,13 @@ func buy(offer: Dictionary) -> bool:
 	return true
 
 
+func spend(price: int) -> bool:
+	if price <= 0 or gold < price or not _save(current, gold - price, seconds):
+		return false
+	changed.emit()
+	return true
+
+
 func consume(delta: float) -> void:
 	var previous := seconds
 	seconds = maxf(0.0, seconds - delta)

@@ -83,6 +83,26 @@ func select_column(column_index: int) -> bool:
 	return true
 
 
+## Kilitlenmede, sınıra kadar eklenecek slotlar oyunu açamıyorsa izin vermez.
+func can_add_slot(max_slots: int) -> bool:
+	var missing := boxes.missing_slots()
+	if outcome == Outcome.Result.WIN or missing < 0:
+		return false
+	var needed := maxi(1, missing) if outcome == Outcome.Result.LOSS else 1
+	return boxes.slots.size() + needed <= max_slots
+
+
+func add_slot(max_slots: int) -> bool:
+	if not can_add_slot(max_slots):
+		return false
+	boxes.slots.append(null)
+	# Son çıkış hücresi zaten geçerli. Mevcut kutuların rotaları değişmez.
+	exits.append(exits.back())
+	shared_limit += per_slot
+	_update_outcome()
+	return true
+
+
 ## Çıkışta renk taşıyıcıya geçer. Aynı slot artık başka kutuya ait olabilir.
 func depart(carrier_id: int) -> bool:
 	for carrier in carriers:

@@ -16,7 +16,7 @@ Menü açılınca oyun mevcut 100’lük aralığın kalan bölüm numaraların�
 
 Kazanılan bölümden sonra sıradaki numara, gold ve hızlandırma süresi cihazdaki `user://published/progress` dosyasına birlikte yazılır. Eski kayıtlar bölüm numarasını korur. **Devam et** sıradaki bölümü açar. Bölüm henüz yoksa menüye dönülür. **Yeni bölüm ara** veya **Yeniden dene** ile katalog tekrar kontrol edilir. Yayın sırası 1’den başlamalı ve kesintisiz olmalıdır.
 
-Mağazadan veya süresi bitmiş hız düğmesinden 50 gold karşılığında 600 saniye alınabilir. Son kutu seçildiğinde 3× ücretsiz olur. [Ekonomi migration’ı](supabase/migrations/202612220002_fc_economy.sql) uygulandığında oyun menü açılışında en fazla 24 saatte bir güncel paketi ve ödülleri okur. Bağlantı yoksa son geçerli ayarları veya gömülü değerleri kullanır. Oyuncu bakiyesi sunucuya gönderilmez.
+Mağazadan veya süresi bitmiş hız düğmesinden 50 gold karşılığında 600 saniye alınabilir. Son kutu seçildiğinde 3× ücretsiz olur. Alt şeritteki **+** düğmesi veya kilitlenme penceresi 100 gold karşılığında o bölüm için bir slot ekler. Toplam 7 slota ulaşınca düğme kapanır. Karıştırma ve dondurma düğmeleri henüz işlevsizdir. [Ekonomi migration’ı](supabase/migrations/202612220002_fc_economy.sql) uygulandığında oyun menü açılışında en fazla 24 saatte bir güncel paketi ve ödülleri okur. Bağlantı yoksa son geçerli ayarları veya gömülü değerleri kullanır. Oyuncu bakiyesi sunucuya gönderilmez.
 
 ## Gereksinimler
 
@@ -24,7 +24,7 @@ Mağazadan veya süresi bitmiş hız düğmesinden 50 gold karşılığında 600
 - Git
 - Testler için PowerShell 7 (`pwsh`)
 
-Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyasını içe aktarın. Projeyi çalıştırınca dikey ana sahnede Renkli kavşak bölümünün çukuru, çıkış yolları, kaynakları ve iki bekleme slotu görünür. 360×640 ve 360×800 ekranlarda üst bilgi, tahta, taşıyıcı geçişi, slot, kutular ve işlevsiz alt şerit bu sırayı korur; ek dikey alan tahtaya ayrılır. Taşıyıcılar dikdörtgen tahtada dört yönlü en kısa rotayı hücre hücre izler; pencere boyutu değişirse mevcut adım yeni hücre yerleşimine uyarlanır. Kutuyu slota taşımak için renkli kutuya dokunun veya tıklayın. Bölüm tamamlandığında tahta üzerinde “Kazandın” veya “Kilitlendin” sonucu görünür; sonuçtan sonra kutu seçimi oturumu değiştirmez.
+Projeyi klonladıktan sonra Godot proje yöneticisinden `project.godot` dosyasını içe aktarın. Projeyi çalıştırınca dikey ana sahnede Renkli kavşak bölümünün çukuru, çıkış yolları, kaynakları ve iki bekleme slotu görünür. 360×640 ve 360×800 ekranlarda üst bilgi, tahta, taşıyıcı geçişi, slot, kutular ve alt şerit bu sırayı korur; ek dikey alan tahtaya ayrılır. Taşıyıcılar dikdörtgen tahtada dört yönlü en kısa rotayı hücre hücre izler; pencere boyutu değişirse mevcut adım yeni hücre yerleşimine uyarlanır. Kutuyu slota taşımak için renkli kutuya dokunun veya tıklayın. Bölüm tamamlandığında tahta üzerinde “Kazandın” veya “Kilitlendin” sonucu görünür; sonuçtan sonra kutu seçimi oturumu değiştirmez.
 
 ## Testleri çalıştırma
 

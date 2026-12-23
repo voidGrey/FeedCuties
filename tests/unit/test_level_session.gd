@@ -211,3 +211,40 @@ func test_one_free_slot_allows_alternative_or_delivery_then_loses() -> void:
 	session._update_outcome()
 	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
 	assert_true(session.select_column(2))
+
+
+func _jammed(columns: Array) -> LevelSession:
+	var session = Session.new([[null, null, {"color": "red"}, {"color": "blue"}]], Vector2i(0, 0),
+		columns, 1, [Vector2i(1, 0)], 1)
+	session.per_slot = 1
+	assert_true(session.select_column(0))
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+	return session
+
+
+func test_added_slot_unjams_and_level_can_be_won() -> void:
+	var session := _jammed([[{"color": "blue", "remaining": 1}], [{"color": "red", "remaining": 1}]])
+	assert_false(session.add_slot(1))
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+	assert_true(session.add_slot(2))
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+	assert_eq(session.shared_limit, 2)
+	assert_true(session.select_column(1))
+	while not session.carriers.is_empty():
+		var id: int = session.carriers[0].id
+		assert_true(session.depart(id))
+		assert_true(session.collect_source(id))
+		assert_true(session.deliver_to_pit(id))
+	assert_eq(session.outcome, LevelOutcome.Result.WIN)
+	assert_false(session.add_slot(7))
+
+
+func test_slot_is_refused_when_it_cannot_unjam() -> void:
+	assert_false(_jammed([[{"color": "blue", "remaining": 1}]]).can_add_slot(7))
+	var pair := {"color": "red", "remaining": 1, "special_type": "linked_box", "pair_id": "p"}
+	var session := _jammed([[{"color": "blue", "remaining": 1}], [pair], [pair.duplicate()]])
+	assert_false(session.can_add_slot(2))
+	assert_true(session.add_slot(3))
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+	assert_true(session.add_slot(3))
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
