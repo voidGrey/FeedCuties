@@ -1,7 +1,7 @@
 extends RefCounted
 
 
-static func apply(columns: Array, settings: Dictionary, available_types: Array, seed: int) -> Array:
+static func apply(columns: Array, settings: Dictionary, available_types: Array, seed: int, cells: Array = []) -> Array:
 	var result := columns.duplicate(true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -19,6 +19,7 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 				box.erase("special_fixed")
 				box.erase("pair_id")
 			elif not box.get("special_fixed", false):
+				box.erase("key")
 				box.erase("stack_size")
 				box.erase("show_count")
 				box.erase("pair_id")
@@ -46,6 +47,8 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 		if target.get("special_fixed", false) and target.get("special_type", "") == kind:
 			if kind == "hidden_stack" and (target.get("stack_size") != placement.stack_size or target.get("show_count") != placement.show_count):
 				return []
+			if target.get("key") != placement.get("key"):
+				return []
 			if target.get("pair_id") != placement.get("pair_id"):
 				return []
 			continue
@@ -53,13 +56,15 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 			return []
 		target.special_type = kind
 		target.special_fixed = true
+		if kind == "lock_box":
+			target.key = placement.get("key")
 		if kind == "hidden_stack":
 			target.stack_size = placement.stack_size
 			target.show_count = placement.show_count
 		if placement.has("pair_id"):
 			target.pair_id = placement.pair_id
 		counts[kind] = counts.get(kind, 0) + 1
-	if not valid_stacks(result):
+	if not valid_stacks(result) or not valid_keys(result, cells):
 		return []
 	var reserved := []
 	for column in result:
@@ -82,6 +87,9 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 			continue
 		if count > maximum:
 			return []
+		if kind == "lock_box":
+			_fill_keys(result, cells, rng, chance, maximum - count)
+			continue
 		for column in result:
 			for bi in range(column.size()):
 				var box: Dictionary = column[bi]
@@ -201,3 +209,60 @@ static func _fill_pairs(columns: Array, rng: RandomNumberGenerator, chance: int,
 					end.pair_id = id
 				limit -= 1
 				break
+
+
+static func valid_keys(columns: Array, cells: Array, pins := false) -> bool:
+	var ids := {}
+	var positions := {}
+	for column in columns:
+		for box in column:
+			if box.get("type" if pins else "special_type") != "lock_box":
+				if box.has("key"):
+					return false
+				continue
+			var key = box.get("key")
+			if not key is Dictionary or cells.is_empty():
+				return false
+			for field in ["id", "x", "y"]:
+				var value = key.get(field)
+				if not (value is int or value is float) or value < 0 or value != int(value):
+					return false
+			if key.id < 1 or key.id > 999 or key.x >= cells[0].size() or key.y >= cells.size():
+				return false
+			var pos := Vector2i(key.x, key.y)
+			if ids.has(int(key.id)) or positions.has(pos):
+				return false
+			ids[int(key.id)] = true
+			positions[pos] = true
+	return true
+
+
+static func _fill_keys(columns: Array, cells: Array, rng: RandomNumberGenerator, chance: int, limit: int) -> void:
+	if chance == 0 or limit <= 0:
+		return
+	var used := {}
+	var ids := {}
+	for column in columns:
+		for box in column:
+			if box.has("key"):
+				used[Vector2i(box.key.x, box.key.y)] = true
+				ids[int(box.key.id)] = true
+	var candidates := []
+	for y in cells.size():
+		for x in cells[y].size():
+			if cells[y][x] >= 0 and not used.has(Vector2i(x, y)):
+				candidates.append(Vector2i(x, y))
+	var id := 1
+	for column in columns:
+		for box in column:
+			if candidates.is_empty() or limit <= 0:
+				return
+			if box.has("special_type") or rng.randi_range(1, 100) > chance:
+				continue
+			while ids.has(id):
+				id += 1
+			var cell: Vector2i = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
+			box.special_type = "lock_box"
+			box.key = {"id": id, "x": cell.x, "y": cell.y}
+			id += 1
+			limit -= 1
