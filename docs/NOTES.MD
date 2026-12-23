@@ -1,0 +1,1 @@
+- Gizli kutu önündeki kutu alındığında hareket ediyor, göz yorucu ve rahatsız edici oluyor, fixed kalsın. 
