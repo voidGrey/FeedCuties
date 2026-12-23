@@ -36,7 +36,8 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [032](#032) | Gizli kutu yığını | Kabul edildi · 139/139 test geçti | [#36](https://github.com/voidGrey/FeedCuties/pull/36) |
 | [033](#033) | Kilit ve anahtar | Kabul edildi · 142/142 test geçti | [#37](https://github.com/voidGrey/FeedCuties/pull/37) |
 | [034](#034) | Çekiç ve tahta | Kabul edildi · 165/165 test geçti | [#42](https://github.com/voidGrey/FeedCuties/pull/42) |
-| [035](#035) | Kaynak generatörü | Kabul edildi · 177/177 test geçti | luna/035-kaynak-generatoru |
+| [035](#035) | Kaynak generatörü | Kabul edildi · 177/177 test geçti | [#43](https://github.com/voidGrey/FeedCuties/pull/43) |
+| [036](#036) | Birleşik bulmacalar ve çözüm doğrulaması | Kabul edildi · 188 testin 187'si geçti, Windows testi koşmadı | luna/036-birlesik-bulmacalar |
 | [038](#038) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
 
 ## 001
@@ -714,6 +715,28 @@ Renk başına arı hesabına ek kapasiteyi bir kez kat. 100 kırmızı ve 20 ek 
 Alan dışı ve yanlış renk, beş eşzamanlı toplamada üç kapasite, aynı hücrenin tekrar beslenmesi, son üretim, açılan yol ve renk dengesi.
 
 **Kabul notu** — Makine boş bir hücrede durur, tahtanın altına konmaz. Aynı hücre iki makinenin alanındaysa listedeki ilk makine besler. Çözüm önizlemesinde yenileme, kayıtlı çözümün o hücreden daha kaynak aldığı durumda yapılır. Normal oyunda bu sınır yoktur.
+
+## 036
+
+### 036 · Birleşik bulmacalar ve çözüm doğrulaması
+
+**Önkoşul** — 035 main’e birleşmiş olmalı. 029 ortak kabul kurallarını uygula.
+
+**İlgili alanlar** — `LevelSession`, `LevelOutcome`, atölye çözüm arama ve oynatma, `tests/integration`.
+
+## Davranış
+
+Altı mekaniği birlikte kullanan tekrar üretilebilir bölüm ve çözümsüz karşı örnekler hazırla. Çözüm aramasının özel durumları ayırt ettiğini ve oyunun kurallarını kullandığını doğrula. Arama sınırına ulaşmayı kanıtlanmış çözümsüzlükten ayır.
+
+Çözümü izle ve gerçek oyun aynı kayıtlı hamlelerle kazanmalı. Otomatik olaylar bitmeden kayıp verme. Elle yerleşim, yeniden üretim, .fcmap dönüşü, JSON dışa aktarımı ve yeniden oynatmayı uçtan uca kontrol et.
+
+Birden fazla öğreticinin sırasını, duraklatmayı ve tekrar göstermemeyi doğrula. Eski normal bölümleri gerileme paketinde tut.
+
+## Kabul testleri
+
+Çekiç → tahta → anahtar → kilit zinciri, stack sonrası çift, generatörle dolu slotlar, görünür olan gizli kutu, gerçek kilitlenme ve çözümsüz taslağın yayın engeli.
+
+**Kabul notu** — Çözümsüzlük kanıtı, arılar durduktan sonra yapılan tek tek seçimleri kapsar. Arılar yoldayken yapılan seçimler ayrıca aranmaz. Bağlı çift tek hamledir. Kayıtlı çalışma açıldığında yayından önce yeniden doğrulanır.
 
 ## 038
 

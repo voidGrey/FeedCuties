@@ -112,6 +112,11 @@ Yenilenen kaynak kurallarda aynı anda yerine gelir. Hücre hiç boş kalmadığ
 Makineler kutular dağıtılmadan önce yerleştirilir. Ek kapasite böylece renk dengesine ve bulunan çözüme baştan girer.
 Paralel önizlemede arıların varış sırası kayıttan farklı olabilir. Her kutu hücre başına kayıtlı sayıda kaynak alır, yenileme de kalan kayıtlı isteğe bakar. Aksi halde kapasite yanlış hücrede bitip çözümü kilitleyebilir.
 
+### 036 · Çözümsüzlük kanıtı
+
+Doğrulama, tek tek seçimle ulaşılan durumları özetleriyle bir kez dener. Bütün dallar kilitlenirse çözüm yoktur. Durum sınırı dolarsa sonuç kanıt sayılmaz ve ayrı bildirilir.
+Arama aynı LevelSession kurallarını kullanır. Dallar oturumun kopyasıyla ilerler, böylece ikinci bir kural seti gerekmez.
+
 ### 038 · Ek slot jokeri
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.

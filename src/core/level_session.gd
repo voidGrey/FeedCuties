@@ -66,12 +66,45 @@ func _init(
 	boxes = SlotModel.new(box_columns, slot_count)
 	exits = slot_exits.duplicate()
 	shared_limit = maxi(carrier_limit, 0)
+	_find_locks()
+	run_hammers()
+	_update_outcome()
+
+
+func _find_locks() -> void:
+	locked.clear()
 	for column in boxes.columns:
 		for box in column:
 			if box.has("key"):
 				locked.append(box)
-	run_hammers()
-	_update_outcome()
+
+
+## Taşıyıcı kalmamış oturumun bağımsız kopyası. Çözüm araması dalları bununla dener.
+func branch() -> LevelSession:
+	var copy: LevelSession = get_script().new()
+	copy.grid = grid.duplicate(true)
+	copy.pit = pit
+	copy.exits = exits.duplicate()
+	copy.shared_limit = shared_limit
+	copy.per_slot = per_slot
+	copy.boards = boards.duplicate(true)
+	copy.machines = machines.duplicate(true)
+	copy.boxes.columns = boxes.columns.duplicate(true)
+	copy.boxes.slots = boxes.slots.duplicate(true)
+	copy.slot_order = slot_order.duplicate()
+	copy._remaining = _remaining
+	copy._next_carrier_id = _next_carrier_id
+	copy.outcome = outcome
+	copy._find_locks()
+	return copy
+
+
+## Taşıyıcı yokken oyunun devamını belirleyen her şeyin özeti. Aynı özet aynı devamı verir.
+func state_key() -> String:
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(var_to_bytes([grid, boards, machines, boxes.columns, boxes.slots, slot_order]))
+	return hash.finish().hex_encode()
 
 
 ## Ön sıraya gelen çekiçleri soldan sağa birer birer çalıştırır.

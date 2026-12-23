@@ -9,6 +9,9 @@ const MachineRules := preload("res://src/core/machine_rules.gd")
 const MapObjects := preload("res://tools/map_generator/map_objects.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
+## Doğrulamanın en az bakacağı durum sayısı. Deneme sayısı büyük bölümlerde bu sınırı yükseltir.
+var search_states := 1000
+
 signal progress(stage: String, done: int, total: int)
 
 var _lock := Mutex.new()
@@ -427,6 +430,54 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null, preview:
 	return level.outcome == Outcome.Result.WIN
 
 
+## Tek tek seçimle ulaşılabilen durumları dener. `order` boş ve `proven` true ise
+## bütün sıralar kilitlenir. `proven` false ise arama `limit` durumda kesilmiştir.
+static func solve(doc: Dictionary, limit: int, job: RefCounted = null) -> Dictionary:
+	var start := Data.create_session(Codec.to_level(doc))
+	var pending := []
+	var seen := {start.state_key(): true}
+	_push_moves(pending, start, [])
+	while not pending.is_empty():
+		if job:
+			if job.cancelled():
+				return {"order": [], "proven": false, "states": seen.size()}
+			job.progress.emit("Seçim ağacı aranıyor", seen.size(), limit)
+		var move: Dictionary = pending.pop_back()
+		var level: LevelSession = move.level.branch()
+		var order: Array = move.order + [move.column]
+		if not level.select_column(move.column) or not _settle(level, job):
+			return {"order": [], "proven": false, "states": seen.size()}
+		if level.outcome == Outcome.Result.WIN:
+			return {"order": order, "proven": false, "states": seen.size()}
+		var key := level.state_key()
+		if seen.has(key):
+			continue
+		if seen.size() >= limit:
+			return {"order": [], "proven": false, "states": seen.size()}
+		seen[key] = true
+		_push_moves(pending, level, order)
+	return {"order": [], "proven": true, "states": seen.size()}
+
+
+# Son eklenen hamle önce denenir. Kaynağı hazır olan kutular sona konur.
+static func _push_moves(pending: Array, level: LevelSession, order: Array) -> void:
+	if level.outcome != Outcome.Result.CONTINUE:
+		return
+	var available := level.available_counts()
+	var ready := []
+	for column in level.boxes.columns.size():
+		var selected := level.boxes.selection(column)
+		# Bağlı çift tek hamledir.
+		if selected.is_empty() or selected[0] != column:
+			continue
+		var move := {"level": level, "order": order, "column": column}
+		if selected.all(func(ci): return available.get(level.boxes.columns[ci][0].color, 0) >= level.boxes.columns[ci][0].remaining):
+			ready.append(move)
+		else:
+			pending.append(move)
+	pending.append_array(ready)
+
+
 ## Önceki tek kutuluk sırayı, iki ucun da öne geldiği hamlelere indir.
 static func _pair_order(columns: Array, order: Array) -> Array:
 	var rows := {}
@@ -485,6 +536,22 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 					base = indices
 					if solutions.size() >= options.minimum:
 						break
+	var searched := 0
+	if not rebuild and solutions.is_empty():
+		for board in boards:
+			var missing: int = board.hp - hammers.filter(func(hammer): return hammer.target == board.id).size()
+			if missing > 0 and board.cells.any(func(pair): return doc.cells[pair[1]][pair[0]] >= 0):
+				return {"generation_error": "Tahta %d için %d çekiç eksik. Altındaki kaynaklar toplanamaz." % [board.id, missing]}
+		var count: int = doc.columns.reduce(func(sum, column): return sum + column.size(), 0)
+		var found := solve(doc, maxi(search_states, options.attempts * count), self)
+		if cancelled():
+			return {}
+		if found.proven:
+			return {"generation_error": "Bölümün çözümü yok. Tek tek seçimle ulaşılan %d durumun tamamı kilitleniyor." % found.states}
+		if not found.order.is_empty():
+			solutions.append(found.order)
+			base = found.order
+		searched = found.states
 	for i in options.attempts:
 		if cancelled():
 			return {}
@@ -533,11 +600,8 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 				solutions.append(candidate)
 				base = candidate
 	if solutions.size() < options.minimum:
-		if not rebuild:
-			for board in boards:
-				var missing: int = board.hp - hammers.filter(func(hammer): return hammer.target == board.id).size()
-				if missing > 0 and board.cells.any(func(pair): return doc.cells[pair[1]][pair[0]] >= 0):
-					return {"generation_error": "Tahta %d için %d çekiç eksik. Altındaki kaynaklar toplanamaz." % [board.id, missing]}
+		if solutions.is_empty() and searched > 0:
+			return {"generation_error": "Arama sınırında (%d durum) çözüm bulunamadı. Bu, çözümün olmadığını kanıtlamaz. Deneme sayısını artırın." % searched}
 		return {}
 	doc.solutions = solutions
 	doc.settings = options.duplicate(true)
