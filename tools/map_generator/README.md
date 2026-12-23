@@ -107,15 +107,28 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 
 ## Özel Bloklar
 
-Tür seçip uygun kutu başına yüzdeyi ve toplam adet sınırını ayarla. Kutuyu seçerek **Elle ekle** ile sabitle veya **Elle sil** ile kaldır. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur. İlk gerçek tür 030 kartında eklenecek.
+Gizli ve bağlı kutular üstteki **Özel kutular** sekmesinde düzenlenir. Yığın, kilit, tahta ve generatör için üretim sekmesindeki **Yığın, kilit ve harita nesneleri** bölümünü aç, tür seç, yüzdeyi ve toplam adet sınırını ayarla. Kutuyu seçerek **Elle ekle** ile sabitle veya **Elle sil** ile kaldır. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur.
 
-Çözülmemiş taslağı .fcmap olarak saklayabilirsin. Yeniden üretimde önce sabit konumlar ayrılır. JSON içe aktarımında kesinleşmiş türler sabit sayılır. Düzeni değiştirdikten sonra **Sırayı doğrula** seçeneğini kullan. Dışa aktarım ve yayın öncesinde kayıtlı sıralar jokersiz oynatılarak kontrol edilir.
+Çözülmemiş taslağı .fcmap olarak saklayabilirsin. Çalışma dosyası yalnızca sabit yerleşimleri ve ayarları tutar, otomatikler yeniden üretilir. Yeniden üretimde önce sabit konumlar ayrılır. JSON içe aktarımında kesinleşmiş türler sabit sayılır. Düzeni değiştirdikten sonra **Sırayı doğrula** seçeneğini kullan. Dışa aktarım ve yayın öncesinde kayıtlı sıralar jokersiz oynatılarak kontrol edilir.
+
+### Özel kutular sekmesi
+
+Önce üretim sekmesinde kutuları üret veya kutu metnini yaz.
+
+- **Araçlar:** Kutuyu seçip **Gizli**, **Bağlı** veya **Silgi** düğmesine bas ya da önce aracı seçip kutuya tıkla. **Fırça** açıkken araç art arda uygulanır. Esc önce bekleyen çifti, sonra fırçayı bırakır.
+- **Bağlama:** İlk uca tıkla. Uygun eşler yeşil çerçeve alır, engelli bir kutunun üzerine gelince nedeni bilgi şeridinde görünür. İkinci tıklama çifti kurar. Çift tıklama veya **Eşine git** diğer uca götürür. Sarı ok, ekran dışındaki eşin yönünü gösterir.
+- **Görünüm:** Düz çerçeve ve ELLE sabit, kesik çerçeve ve OTO otomatik yerleşimdir. Ctrl + tekerlek yakınlaştırır. **Oyundaki görünüm** gizli kutuları paket olarak gösterir. Bağ çizgileri seçili çift, tümü veya kapalı olabilir.
+- **Ayarlar:** Her türün olasılığı ve sınırı ayrıdır. **Otomatikleri yenile** yalnızca o türün otomatiklerini yeniden dağıtır. Kaydedilmesini istediğin otomatikleri **Otomatikleri sabitle** ile sabitle. **Tümünü temizle…** onay ister.
+- **Liste:** Uçlara tıklayarak git, × ile yalnızca niteliği sil. Aramaya `3,5` (sütun, kutu) veya `çift 2` yaz.
+- **Geri alma:** Ctrl+Z ve Ctrl+Y çiftleri ve toplu işlemleri bütün olarak geri alır ve yineler. Yeni belge açılınca geçmiş temizlenir.
+
+Her değişiklik eski çözümü geçersiz kılar. **Görünen sırayı doğrula** otomatikleri yerinden oynatmadan yeniden çözüm arar.
 
 **Tekrar göster** seçilen türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
 
 ### Bağlı kutular
 
-Özel bloklarda `linked_box` seçin. İlk kutuyu ve komşu sütundaki eşini belirleyip sabitleyin. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
+**Özel kutular** sekmesinde **Bağlı** aracını seçin. İlk kutuya ve komşu sütundaki eşine tıklayın. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
 
 Çalışma dosyası sabit uçların konumlarını ve ayarlarını saklar. Oyun JSON’unda iki komşu sütundaki uçlar aynı boş olmayan `pair_id` metnini ve `special_type: "linked_box"` değerini taşır. İki uç da öndeyken iki boş yuva gerekir. Çözüm sırasında uçlardan birinin sütun numarası tek hamleyi temsil eder. Kutular farklı renk ve sayıda arı taşıyabilir. İkisinin de sayacı sıfırlanınca iki yuva birlikte açılır.
 
