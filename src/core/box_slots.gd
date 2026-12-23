@@ -13,7 +13,18 @@ var entered := {}
 
 func _init(box_columns: Array = [], slot_count: int = 0) -> void:
 	for column in box_columns:
-		columns.append(column.duplicate(true))
+		var queue: Array = column.duplicate(true)
+		for i in range(queue.size() - 1, 0, -1):
+			if queue[i].get("special_type") != "hidden_stack":
+				continue
+			var contents := queue.slice(i, i + int(queue[i].stack_size))
+			var stack := {"special_type": "hidden_stack", "contents": contents, "show_count": queue[i].show_count}
+			for key in ["special_type", "stack_size", "show_count", "special_fixed"]:
+				contents[0].erase(key)
+			for j in contents.size():
+				queue.remove_at(i)
+			queue.insert(i, stack)
+		columns.append(queue)
 	for _index in range(maxi(slot_count, 0)):
 		slots.append(null)
 
@@ -59,7 +70,14 @@ func select_column(column_index: int) -> bool:
 				start += 1
 	for column in selected:
 		entered[start] = column
-		slots[start] = columns[column].pop_front()
+		var queue := columns[column]
+		slots[start] = queue.pop_front()
+		if not queue.is_empty() and queue[0].get("special_type") == "hidden_stack":
+			var contents: Array = queue[0].contents
+			var next: Dictionary = contents.pop_front()
+			if contents.is_empty():
+				queue.pop_front()
+			queue.push_front(next)
 		start += 1
 	return true
 

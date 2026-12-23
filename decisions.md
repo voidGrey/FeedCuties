@@ -89,3 +89,8 @@ Eski bölüm dosyalarındaki süre yok sayılır. Böylece hız ayarı tüm böl
 
 Çalışma dosyası üretim ayarlarını ve sabit konumları saklar. Oynanabilir JSON yalnız kesinleşen kutu türlerini taşır. Böylece oyun açılışında dağıtım tekrarlanmaz.
 İlk karşılaşma onayları cihazda ayrı tutulur. Atölye oturumu kendi belleğini kullandığı için önizleme oyuncunun anlatımını tüketmez.
+
+### 032 · Yığın içeriğinin sırası
+
+Yığın, bölüm sütunundaki ardışık normal kutuları kapsar. Böylece renk kapasitesi ve çözüm sırası değişmez.
+BoxSlots her oturumda bu aralığı kendi kopyasında paketler. Son kutu çıktığında paketi kaldırır.

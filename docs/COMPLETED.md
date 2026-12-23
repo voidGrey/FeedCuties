@@ -24,8 +24,16 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [016](#016) | Çok satırlı tahtada taşıyıcıları yürüt | Kabul edildi · 69/69 test geçti | [#23](https://github.com/voidGrey/FeedCuties/pull/23) |
 | [017](#017) | Birden fazla slot ve kutu sütununu göster | Kabul edildi · 71/71 test geçti | [#24](https://github.com/voidGrey/FeedCuties/pull/24) |
 | [018](#018) | Çok satırlı örnek bölümü oynanabilir hale getir | Kabul edildi · 74/74 test geçti | [#25](https://github.com/voidGrey/FeedCuties/pull/25) |
+| [023](#023) | Arı görünümü | Birleşti | [#28](https://github.com/voidGrey/FeedCuties/pull/28) |
+| [024](#024) | Dikey menü | Birleşti | [#29](https://github.com/voidGrey/FeedCuties/pull/29) |
 | [025](#025) | Kaynak mozaiği ve bölüm atölyesi | Kabul edildi · 103/103 test geçti | [#30](https://github.com/voidGrey/FeedCuties/pull/30) |
+| [026](#026) | Supabase bölüm erişimi | Birleşti | [#31](https://github.com/voidGrey/FeedCuties/pull/31) |
+| [027](#027) | Süreli hızlandırma ve yerel ekonomi | Birleşti | [#32](https://github.com/voidGrey/FeedCuties/pull/32) |
+| [028](#028) | Panda önizlemesi ve buluttan bölüm düzenleme | Birleşti | [#33](https://github.com/voidGrey/FeedCuties/pull/33) |
 | [029](#029) | Özel blok verisi, atölye ve ilk karşılaşma | Kabul edildi · 127/127 test geçti | [#34](https://github.com/voidGrey/FeedCuties/pull/34) |
+| [030](#030) | Gizli kutu | Birleşti | [914afaa](https://github.com/voidGrey/FeedCuties/commit/914afaa) |
+| [031](#031) | Bağlı kutu çifti | Birleşti | [#35](https://github.com/voidGrey/FeedCuties/pull/35) |
+| [032](#032) | Gizli kutu yığını | Kabul edildi · 139/139 test geçti | [#36](https://github.com/voidGrey/FeedCuties/pull/36) |
 
 ## 001
 
@@ -291,6 +299,203 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 
 **Testler** — GUT ile renk toplamlarını ve iki seçim sırasını doğrula. Sahnede gerçek kutu girdileri ve elle ilerletilen süreyle WIN ve LOSS sonuçlarını gör. Yeniden yüklemede kaynak ve sayaçların sıfırlandığını, eski örneğin korunduğunu sına. 360×640 ve 360×800’de tahta, sayaçlar ve sonuç görünümü ekrana sığsın.
 
+## 019
+
+**Arşiv notu** — Mozaik ve dikey oyun sahnesi #27 ile geldi. Çilek Bahçesi örneği için ayrı kabul kaydı bulunamadı.
+
+### 019 — Çilek Bahçesi · Oynanabilir mozaik ve oyun masası
+
+**Önkoşul** — 018. **Teslim** — Oyunu açan kişi hiçbir ayar yapmadan yeni resmi görür ve bölümü baştan sona oynayabilir.
+
+#### Oyuncunun göreceği değişim
+
+Bugün açılışta dört kaynak içeren 4×2 bir örnek, büyük bir başlık ve hücrelerin içinde açıklamalar var. Yeni ekranda ilk bakışta kırmızı bir çilek, yeşil yaprakları, açık renk çekirdekleri ve gölgeli kenarı seçilsin. Oyuncu ilk kutuyu seçtiğinde meyvenin kenarından gerçek bir parça alınsın. Birkaç teslimattan sonra oluşan boşluklar yeni renklere giden yolları göstersin.
+
+İlk referanstaki yarısı toplanmış resim ile üçüncü referanstaki dolu tahta aynı bölümün iki oyun anı için örnek. Bu farkı arka plan resmiyle taklit etme. Her renkli kare tek bir toplanabilir kaynaktır. Çileğin altında kalan gölge bile kaynak gibi görünüyorsa toplanabilmeli.
+
+#### Oku
+
+[Harita](../MAP.md) üzerinden ana sahne, LevelData, LevelSession ve GridPaths satırlarını incele. [GDD §1–2](GDD.md), [mobil yerleşim](references/README.md) ve [kararlar](../decisions.md) içindeki dikey yerleşim, sonuç görünümü ve oturum bağımsızlığı geçerli. Başlangıç ölçülerini ve gerçek seçim testlerini iki entegrasyon dosyasından çıkar.
+
+#### Astra · Kompozisyon ve içerik
+
+1. İlk lokma ve Renkli kavşak için önceki Android kontrolünü kaydet. Cihaz yoksa bunu açıkça belirt. Mevcut açılışın iki dikey boyuttaki görüntüsünü al.
+2. Açık bal tonunda, az kontrastlı dikey ahşap damarları kullan. Ortada küçük bölüm etiketi bırak. Sabit “01”, altın nokta ve gereksiz ikinci başlığı kaldır. Kullanılmayan hız, reklam veya joker düğmesi ekleme.
+3. Krem renkli, yumuşak köşeli bir tepsi tasarla. Üst kenar ışık alsın, iç yüzey hafif gölgeli olsun. Meyvenin dış çizgisi ile tepsi arasında taşıyıcıların dolaşabileceği nefes payı bırak. Açık çekirdekler boş zeminden seçilsin. Kaynaklar arasında kalın ızgara çizgisi olmasın.
+4. Yaklaşık 16×16 hücrelik bir eskizle başla. Hedef en az 80 toplanabilir parça, dört ayırt edilebilir renk, dört sütun, üç aktif yuva ve iki veya üç kutu derinliği. Çileği tahtanın merkezine yerleştir. Alt sırada üç çıkış ve tek çukur için boş yol bırak. Çukurun yerini ve renk başına parça sayılarını koordinatlarla Luna’ya ver.
+5. Yeni varlıkları ve sahne bağlantılarını Godot’ta hazırla. Küçük ekranda resim daralırsa önce başlık, iç boşluk ve sütun aralıklarını gözden geçir. Kareleri dikdörtgene dönüştürme. Uygulama sonunda görsel rehberi güncelle.
+
+#### Luna · Veri, çizim ve çalışır bölüm
+
+- `src/core/level_data.gd` içinde mevcut bölüm sözleşmesini kullan. Renk başına kutu sayaçları toplamını kaynak sayısına eşitle. Dış katmanda erişilebilir bir başlangıç rengi ve ancak yol açıldığında erişilen bir iç renk olsun. Kutuları buna göre sırala. Başlangıçta oyuncuyu zorunlu kayba sokma.
+- `src/main.gd` içinde yeni bölümü varsayılan yap. Eski örnekler açıkça yüklenebilsin. Sahneye özel çilek koordinatları yazma. Kaynak, kutu ve taşıyıcının renk karşılığını aynı paletten al. Eski kırmızı ve mavi örnekleri koru.
+- `_layout` ile `_board_cell_rect` aynı kullanılabilir iç alanı paylaşsın. Hücre ölçüsünü her hücrede bütün satırları gezerek tekrar hesaplama. Bölüm yüklenince ve boyut değişince geometriyi yenile. Sonuç için ayrılan boşluğu azaltırken mesajın son durumda resmi örtme biçimini de doğrula.
+- `_draw_board` içinde hücre yazılarını kaldır. Kısa üst parlama ve alt gölgeyle tek tek seçilen kareler çiz. Toplanan hücre tepsinin düz yüzeyine dönüşsün. Boş yol, engel, çıkış ve çukur birbirine karışmasın. Hareket merkezi de çizilen hücrenin merkezi olsun.
+
+#### Kabul ve kanıt
+
+- 360×640 ve 360×800’de tepsi genişliği ekranın en az %85’ini kaplar. Meyve silueti tepsinin iç genişliğinin en az üçte ikisini kullanır. En alt kutu ve sayaçlar görünür. Başlangıç, kısmen toplanmış resim ve kazanma görüntülerini PR’a ekle.
+- İlk seçimden son teslimata kadar çalışan bir jokersiz çözümü sütun sırası ve gerekiyorsa bekleme koşullarıyla kaydet. Toplanan kare tam bir kez kaybolur. Son yük yoldayken kazanma mesajı çıkmaz.
+- `tests/integration/test_fixed_level.gd` içinde eski açılışa güvenen testlere Renkli kavşak verisini açıkça ver. Yeni varsayılan için bağımsız oturum, renk dengesi, sınırlar içinde boş çıkışlar ve gerçek kutu girdileriyle kazanma testi ekle. İlerlemeyi sınırlı sayıda adımda kontrol et, sonsuza dek bekleme.
+- `tests/integration/test_main.gd` içinde iki boyutta köşe hücrelerini, kare oranını, üst üste binmeyen bölgeleri ve hareket sırasında yeniden boyutlandırmayı sına. Eski tek satırın kazanma ve kilitlenme testleri de geçsin.
+
+**Kapsam sınırı** — Bu kartta kutular ve taşıyıcılar mevcut davranışlarıyla kullanılabilir kalır. Ayrıntılı kutu hareketleri 020’de, karakter çizimi 021’de gelir. Görselden bölüm üreten araç ve yeni yol bulma kuralları ekleme.
+
+## 020
+
+**Arşiv notu** — Kutu uçuşu ve sıra ilerlemesi #27 ile geldi. Sayaç uygulamada çıkışta azalıyor.
+
+### 020 — Kutudan yuvaya · Dokunma, sıra ve teslimat
+
+**Önkoşul** — 019 main’e birleşmiş olmalı. **Teslim** — Oyuncu dokunduğu kutunun hangi yuvaya gittiğini, sırada neyin açıldığını ve gelen yükün hangi kutuyu tamamladığını tek bakışta takip eder.
+
+#### Oyun anı
+
+Çilek Bahçesi’nde üst sıradaki bir kutuya dokun. Kutu hafifçe basılır, ilk boş yuvaya yükselir ve oturur. Arkasındaki soluk kutu bir sıra yukarı kayıp belirginleşir. Hemen başka bir sütuna dokunulduğunda ikinci kutu da doğru yuvaya gider. İlk yük çukura bırakılınca ilgili kutunun sayısı bir azalır. Son yükte kutu küçülerek kaybolur ve açık renk yuva yeniden görünür.
+
+İlk görseldeki boş beyaz yuva ile üçüncü görseldeki kulplu aktif kutular bu ayrımın örneği. Oyuncu üstteki sırayı yeni kutu seçilecek bir sıra sanmamalı. Alttaki renkleri ve sayıları da bir sonraki hamlesini planlayacak kadar net görebilmeli.
+
+#### Oku
+
+[Haritadaki](../MAP.md) BoxSlots, LevelSession ve ana sahne satırları, [GDD §1](GDD.md), [slot ve sütun kararı](../decisions.md), `tests/unit/test_box_slots.gd` ve `tests/integration/test_main.gd`. Özellikle ilk boş yuva, aynı renkli kutular ve hızlı yeniden kullanım örneklerini kontrol et.
+
+#### Astra · Görsel durumlar ve editör
+
+1. Çilek Bahçesi üzerinde boş yuva, dolu yuva, seçilebilir kutu ve bekleyen kutuyu yan yana tasarla. Boş yuvada iç gölge ve açık taban, aktif kutuda kısa kulp ve renkli gövde, seçilebilir kutuda ışıklı üst kenar ve belirgin alt yüz kullan. Bekleyen kutuda kontrastı azalt, rengi koru.
+2. Sayıyı kutunun merkezine al. Koyu konturlu açık rakamları en açık ve en koyu renkte dene. “SLOT 1” ve renk adı satırları yerine küçük biçim işaretleriyle renkleri ayırt etmeyi destekle. İşaretleri aynı renkteki kaynakla ilişkilendir. Ana bilgi rakam olarak kalsın.
+3. Dört sütunu tepsinin altında ortala. Aktif sıra ile seçilebilir sıra arasındaki boşluk, bir sütunun içindeki aralıktan belirgin biçimde büyük olsun. 360 genişlikte seçilebilir kutunun dokunma alanı en az 48×48 olsun. Boşalan sütunun yerini koru.
+4. Basılma, yuvaya oturma ve sayaç tepkisi için başlangıç ve bitiş görünümünü tarif et. İlk denemede hareketi yaklaşık 0,2 saniyede tamamla. Godot’ta gerçek dokunuşla art arda iki hamleyi izle ve süreleri okunaklı olacak şekilde ayarla. Gerekli tema, yazı tipi ve sahne kaynaklarını bağla.
+
+#### Luna · Seçimden teslimata kadar
+
+- `src/main.gd` içinde `_input`, `_layout`, `_draw_box`, `_draw_slot` ve mevcut sunum yardımcılarını birlikte ele al. Görünen üst kutuyla dokunma alanını aynı yerleşimden üret. Sütun derinliği azaldıkça tahta, yuvalar ve diğer sütunlar aniden aşağı kaymasın.
+- Seçimi bir kez `LevelSession.select_column` üzerinden yap. Başarılı seçimde kutunun başlangıç konumunu ve yerleştiği yuva indeksini kullan. Hareket sırasında aynı kutuyu iki yerde çizme. Sıranın yeni tepesini ve yuvadaki gerçek değeri oturumdan al. İkinci bir kutu listesi tutma.
+- Başarısız seçimde kutu uçmasın. Yer doluysa dolu sıraya kısa bir görsel tepki ver. Alt sıraya, boş sütuna veya kutuların arasına dokunmak seçim üretmesin. Hareket sürerken başka bir geçerli seçimi genel bir giriş kilidiyle engelleme.
+- Yalnızca başarılı teslimatın ait olduğu yuvayı vurgula. Kaynak alınırken sayaç değişmesin. Son teslimattan hemen sonra aynı yuvaya yeni kutu gelirse eski kaybolma hareketi yenisini gizlemesin. Yeni bölüm yüklendiğinde geçici görselleri temizle.
+
+#### Kabul ve testler
+
+| Deneme | Beklenen sonuç |
+|---|---|
+| Bir sütunda üç kutu varken üsttekine dokun | Bir kutu taşınır, kalan ikisi birer sıra yükselir. Başka sütun yer değiştirmez. |
+| İki farklı sütuna ilk hareket bitmeden dokun | İki ayrı yuva dolar. Sıra, sayaç ve taşıyıcı başlangıcı birbirini tutar. |
+| Aynı renkte iki aktif kutudan ikincisine teslim et | Yalnız ikinci sayaç ve onun görsel tepkisi değişir. |
+| Son teslimatla boşalan yuvayı hemen doldur | Önceki kutunun animasyonu yeni kutunun rengine veya sayısına dokunmaz. |
+| En sağ sütunu bitir, boş alana ve alt şeride dokun | Seçim ve hayalet kutu oluşmaz. Diğer sütunların indeksleri sabit kalır. |
+
+Luna bu durumları gerçek dokunma ve fare olaylarıyla entegrasyon testlerine ekler. Tek ve çift basamaklı sayaçları, hareket ortasında yeniden boyutlandırmayı ve sonuçtan sonra girişin kapandığını sınar. Astra iki dikey boyutta art arda seçimden ilk teslimata uzanan kayıt ekler. Parlak ve soluk kutulardaki rakamlar küçük ekranda okunmalıdır.
+
+**Kapsam sınırı** — Ek slot satın alma, kutu takası, geri alma ve jokerler yok. Görsel hareketler oyun kurallarının ne zaman çalışacağını belirlemez.
+
+## 021
+
+**Arşiv notu** — Taşıyıcı hareketi ve yük taşıma #27 ile geldi. Arı görünümü #28 ile eklendi.
+
+### 021 — Minik taşıyıcılar · Kutudan çıkış, yük alma ve yuvaya dönüş
+
+**Önkoşul** — 020 main’e birleşmiş olmalı. **Teslim** — Oyuncu bir taşıyıcıyı kutusundan çıktığı andan yükü çukura bıraktığı ana kadar izleyebilir. Aynı anda çalışan birden çok kutu ekranda canlı bir trafik oluşturur.
+
+#### Oyun anı
+
+Bir kırmızı ve bir yeşil kutu seç. Minik taşıyıcılar kendi kutularından çıkıp tepsinin alt kenarına ilerler. Birinin yön değiştirdiği, diğerinin bir kareyi aldığı görülür. Yük alan karakterin sırtında kaybolan karenin renginde bir lokma belirir. İkisi aynı geçitten dönse bile hangisinin eve döndüğü anlaşılır. Çukura varan karakter kaybolur, 020’deki doğru sayaç tepki verir.
+
+Referanslardaki küçük figürlerin yönü, aralarındaki boşluk ve tahtayla kutular arasındaki hareket örnek alınır. FeedCuties için özgün, iki minik kulaklı, yuvarlak gövdeli bir bahçe canlısı tasarla. Büyük reklam maskotu veya ekranın altını örten bir süs kullanma.
+
+#### Oku
+
+[Haritadaki](../MAP.md) GridPaths, Carriers, TargetAssignment, LevelSession ve ana sahne satırları. [GDD §2](GDD.md), [dört yönlü rota ve taşıyıcı kimliği kararları](../decisions.md), `tests/unit/test_grid_paths.gd`, `tests/unit/test_carriers.gd` ve `tests/integration/test_main.gd`.
+
+#### Astra · Siluet ve hareket dili
+
+1. Önce karakteri 019’un gerçek hücre boyutunda çiz. Baş yönünü belirleyen koyu gözler, iki kulak ve kutu rengini taşıyan gövde yeterli. Krem zeminde açık renkli karakterin çevresine ince koyu sınır ver. Tek satırlı eski örnekte karakterin devleşmesini önle.
+2. Boş yürüyüş, dönüş, yükü kaldırma, yüklü yürüyüş ve çukura giriş için ayırt edilebilir pozlar hazırla. Yükü gövdenin üstünde köşeli bir parça olarak göster. Yüklü karakter yalnız renk farkına bakmadan da seçilebilsin. Yürüyüşte hafif gövde salınımı kullan, karakteri hücre dışına sıçratma.
+3. Çukur için koyu iç yüzey ve kısa aydınlık kenar tasarla. Mevcut tek çukurun konumu bölümden gelsin. Kutudan çıkışın başlangıcı sayacı örtmesin. Karakter tepsi kenarından geçerken çerçevenin arkasında kaybolmasın.
+4. Varlıkları Godot’a aktar, yönleri ve bağlantı noktalarını tanımla. Aynı karede iki karakterin kesiştiği, birinin yük aldığı ve diğerinin çukura vardığı anları küçük ekranda doğrula. Hareketler kalabalıksa önce süs efektlerini azalt.
+
+#### Luna · Mevcut rota ve görsel durum
+
+- `src/main.gd` içindeki `_carrier_motion`, `_advance_carriers`, `_reposition_carriers` ve `_draw_carriers` üzerinden ilerle. Mevcut taşıyıcı kimliği, konum, rota parçası ve yük bilgisi tek kaynaktır. Çizim büyürse karakter sunumunu ayır. Oyun kurallarını karakter sahnesine taşıma.
+- Yönü güncel hareket parçasından belirle. Sıfır uzunluktaki parçada son geçerli yönü koru. Aynı yolu paylaşan figürlere gerekirse küçük, kararlı bir görsel uzaklık ver. Mantıksal hücreleri, hedefi ve varış zamanını değiştirme.
+- Yükü yalnızca başarılı `collect_source` sonrasında göster. Alınan karenin yerinde açık yol bırak. Teslimatta `deliver_to_pit` bir kez çalışsın. Son efekt, taşıyıcıyı ikinci kez teslim edemesin. Bir karede birden fazla rota parçası geçilirse tüm gerekli varışları sırayla işle.
+- Mevcut hız sabit piksel mesafesine bağlı. Küçük mozaikte yönlerin takip edilebildiğini ve eski örnekte yürüyüşün gereksiz uzamadığını ölç. Gerekirse görsel hareket hızını ayarla. Gerçek zamanlı gecikmeleri testlerin doğruluk koşulu yapma.
+
+#### Kabul ve testler
+
+- Çilek Bahçesi’nde normal kutu seçimleriyle aynı anda en az üç taşıyıcı göster. Gerekirse bölümdeki ortak sınırı ve erişilebilir kaynak dağılımını ayarla. Süs amaçlı taşıyıcı üretme. Aynı kaynağa iki karakter gitmesin.
+- GUT’ta boş çıkış, köşede yön değişimi, komşudan toplama, boşalan kareye giriş ve yüklü dönüşü kontrollü zaman adımlarıyla izle. Aynı rota için büyük ve küçük zaman adımlarında teslimat sayısı ve son durum eşleşsin.
+- Erişilemeyen renkte kutu beklesin. Yol açılınca karakter kendi yuvasından çıksın. Yük taşırken ekran boyutu değiştiğinde yük, yön ve rota korunmalı. Bölüm yeniden yüklenince önceki karakter veya efekt görünmemeli.
+- Astra iki boyutta bir tam tur ile kalabalık bir kesişmeyi kaydetsin. Cihazda aynı bölümün sakin ve yoğun anlarını karşılaştırıp gözlenen takılmaları ve varsa ölçülen kare sürelerini yazsın. Yalnız editörde denenmişse cihaz performansı hakkında sonuç çıkarma.
+
+**Kapsam sınırı** — Karakter çarpışması, yeni rota algoritması, ek çukur, ses paketi veya hız düğmesi ekleme. Bölümün 019’daki jokersiz çözümü hâlâ çalışmalı.
+
+## 022
+
+**Arşiv notu** — Sabit üç bölümlük turun kabulü doğrulanamadı. #31 ile indirilen bölümler ve cihazda ilerleme kaydı devreye girdi.
+
+### 022 — Üç bölümlük tur · Yeni resimler, tekrar deneme ve ilerleme
+
+**Önkoşul** — 021 main’e birleşmiş olmalı. **Teslim** — Oyuncu uygulamayı yeniden başlatmadan üç farklı resmi tamamlar. Kilitlenince bulunduğu resmi tekrar deneyebilir. Son resmi bitirdiğinde turun tamamlandığını görür.
+
+#### Oyuncu deneyimi
+
+İlk üç kartta yapılan ekranı tek bir örnek üzerinden değerlendirmek kolay. Bu kartta aynı sahne hem küçük bir meyveyi hem geniş bir resmi hem de iç içe renk katmanları olan yoğun bir deseni taşımalı. Her yeni resim oyuncuya farklı bir seçim sorusu sormalı. Yalnız paleti değiştirmek yeterli değil.
+
+| Bölüm | Resim ve renk dağılımı | Oyuncunun çözmesi gereken durum |
+|---|---|---|
+| 1 · Çilek Bahçesi | 019’daki kırmızı meyve, açık çekirdekler ve yapraklar | Dıştan erişilen rengi seçerek içerideki ilk yolu açar. Mevcut çözümü koru. |
+| 2 · Karpuz Dilimi | Geniş, yarım ay biçimli yeşil kabuk, açık iç şerit, pembe meyve ve koyu çekirdekler | Önce seçtiği iç renk bir süre bekleyebilir. Kabukta geçit açınca bekleyen kutu yeni dokunuş gerekmeden çalışır. |
+| 3 · Ballı Kavanoz | Altın bal, açık cam parlaması, koyu kenar, mavi kapak ve iki yanda küçük çiçekler | Aynı renkten iki kutuyu farklı zamanlarda kullanır. Tüm yuvaları erken iç renklerle doldurursa kilitlenebilir. Doğru sırayla jokersiz bitirebilir. |
+
+İkinci ve üçüncü bölümün biçimini, erişim yollarını ve kutu sırasını birlikte tasarla. Örneğin karpuzun düz kenarı iç rengi başlangıçta erişilebilir yapıyorsa ilgili parçayı kabukla çevrele. Beklemeyi yapay süreyle üretme.
+
+#### Oku
+
+[Haritada](../MAP.md) LevelData, LevelSession, LevelOutcome ve iki entegrasyon testi. [GDD §1 ve §3](GDD.md), [sonuç ve oturum kararları](../decisions.md). 019–021’in kabul kayıtlarından gerçek çözüm sıralarını, görsel sınırları ve hareket sırasında temizlenmesi gereken durumları kontrol et.
+
+#### Astra · Bölüm tasarımı ve sonuç ekranı
+
+1. İki yeni mozaiği gerçek kare oranıyla tasarla. İkinci resim yatay, üçüncü resim kareye yakın olsun. Her biri için renk anahtarı, kaynak sayıları, çıkışlar, ortak çukur, yuva sayısı, kutu sırası ve amaçlanan ilk üç hamleyi ver. Birinde dört aktif yuva ve dört sütunu birlikte göster. Eski bölümlerin yuva sayısı değişmesin.
+2. Bölüm etiketinde gerçek sıra ve isim yer alsın. Uzun ismi küçük ekranda kontrol et. Sonuç geldiğinde tepsi üzerinde okunaklı bir panel aç. Kilitlenmede “Tekrar dene”, ilk iki galibiyette “Sonraki bölüm”, son galibiyette “Tur tamamlandı” ve “Yeniden oyna” göster.
+3. Panel ve düğmeleri 020’deki kutularla aynı ışık ve köşe diliyle tasarla. Düğme normal kutulardan ayrı konumda ve kolay dokunulur olsun. Oyun sırasında görünmesin veya yer ayırmasın. Son teslimatı görebilmek için panelin gelişini gerçek cihazda izle.
+4. Aynı bölümde kayıp, tekrar deneme ve kazanmayı art arda oyna. Ardından turu sonuna kadar götür. Üç başlangıç ekranını aynı ölçekte karşılaştır. Her bölümün çözüm sırasını, yanlış hamle örneğini ve cihaz gözlemlerini kabul kaydına ekle.
+
+#### Luna · Bölüm verisi ve geçişler
+
+- `src/core/level_data.gd` içinde oynanabilir bölüm sırasını veriden tanımla. İki eski test örneğini normal tura katma. Yeni resimler aynı veri biçimi ve `create_session` ile yüklenmeli. Yeni bir resim eklemek için ana sahneye bölüm adına göre koşul eklemek gerekmemeli.
+- `src/main.gd` ve Astra’nın hazırladığı `scenes/main.tscn` bağlantılarında mevcut `load_level` yolunu kullan. Hangi sonucun gerçekleştiğini yalnızca `LevelSession.outcome` belirler. Sahne, sıradaki bölümün bulunup bulunmadığına göre doğru eylemi sunar. Testlerin açıkça yüklediği bağımsız örneklerde geçersiz sıra indeksi üretme.
+- Tekrar denemede aynı veriden temiz bir oturum aç. Kazanmada sıradaki bölümü yalnızca düğmeye dokununca yükle. Son bölümden sonra ilk bölüme dönüş de oyuncunun seçimi olsun. Sütunlar, yuvalar, rezervasyonlar, hareketler, sayaç tepkileri ve panel yeni oturuma taşınmasın.
+- Sonuç ekranında normal seçimleri engellemeye devam et. Düğmeyi etkinleştiren dokunuş yeni ekrandaki kutuyu seçmesin. Tek dokunuştan türeyen fare olayı veya hızlı ikinci basış iki bölüm atlatmasın. Son kaynak taşınırken sonuç eylemleri kapalı kalsın.
+
+#### Kabul ve testler
+
+1. Her bölümde renk başına kaynak ve kutu toplamını, boş çıkışları, ortak çukura erişimi ve bağımsız oturumları doğrula. Çözümleri yalnız normal sütun seçimleri ve gerçek taşıyıcı ilerlemesiyle çalıştır. Kaynakları testten silerek kazanma üretme.
+2. Karpuzda iç kutunun önce beklediğini, geçit açıldıktan sonra otomatik çalıştığını doğrula. Kavanozda iki ayrı seçim sırasıyla hem kilitlenmeyi hem kazanmayı göster. Çözümde gerekli beklemeleri sabit saniye yerine gözlenebilir oyun durumuyla tanımla.
+3. `tests/integration/test_fixed_level.gd` içinde üç resmi de çöz. `tests/integration/test_main.gd` içinde gerçek girişle kayıp → tekrar deneme → galibiyet → sonraki bölüm ve tur sonu → ilk bölüm akışlarını dene. Yeni oturumda ilk hamleden önce tüm yuvalar boş kalmalı.
+4. 360×640 ve 360×800’de en uzun başlık, dört dolu yuva, en derin sütun ve sonuç düğmesi kırpılmadan görünür. Astra Android’de kesintisiz turu ve en az bir tekrar denemeyi doğrular. Cihaz yoksa Android kabulünü açık bırakır.
+
+**Kapsam sınırı** — İlerleme bu oturum içindir. Kalıcı kayıt, bölüm seçim haritası, enerji, ödül, reklam ve joker ekleme. “Tekrar dene” temiz bir başlangıçtır. GDD’deki mevcut oturuma ücretli devam işlemi ayrı kalır.
+
+## 023
+
+**Arşiv notu** — [PR #28](https://github.com/voidGrey/FeedCuties/pull/28) main’e birleşti.
+
+### 023 Küçük arı taşıyıcı
+
+Seçilen C tasarımını 29 birimlik kare içinde göster. Kanat hareketi kat edilen mesafeyi izlesin. Kutu rengi iki yönde de görülsün, yük dönüşte arının arkasında kalsın. Teslimat ve hız kuralları değişmesin. Ana sahneyi dikey ekranda ve GUT ile doğrula.
+
+## 024
+
+**Arşiv notu** — [PR #29](https://github.com/voidGrey/FeedCuties/pull/29) main’e birleşti.
+
+### 024 Yıldızlı Gece
+
+Başlangıçta dikey mor menü açılır. 023 main'e birleşti. Oyun kuralları değişmez.
+
+- Oku — MAP.md, decisions.md, docs/GDD.md, src/main.gd, tests/integration/test_main.gd.
+- Astra — project.godot başlangıcı scenes/menu.tscn, Android geri çıkışı kapalı. Control kökü Menu altında Home ve Page. Home içinde benzersiz adla erişilen Button düğümleri Play, Shop, Skills, Settings. Page içinde Title (Label), Back (Button), Options (VBoxContainer) ve altında Sound, Music, Vibration (CheckButton). Home, Page ve tüm bu düğümler unique_name_in_owner. Sinyalleri script bağlar. Ses yolları SFX ve Music. XP ve ekonomi örnektir.
+- Luna — src/menu.gd ile Oyna mevcut scenes/main.tscn sahnesini açar. Mağaza ve Yetenekler başlık ve geri dışında boştur. Ayarlar ses, müzik ve titreşim tercihlerini saklar. Android geri alt sayfadan menüye, oyundan menüye, ana menüden çıkışa gider. src/main.gd içinde yalnız gerekli geri davranışı.
+- Kabul ve test — tests/integration/test_main.gd açılış beklentisini güncelle, test_menu.gd ile gezinme, ayarlar ve 360×780, 360×800 sınırlarını doğrula. Astra tam GUT ve 1080×2340, 1080×2400 görünüm kontrolü yapar.
+
 ## 025
 
 ### 025 · Kaynak mozaiği ve bölüm atölyesi
@@ -315,6 +520,48 @@ Kabul için atölyeden üretilen bölüm JSON olarak yüklenmeli, çözümü do�
 ### Kabul
 
 [#30](https://github.com/voidGrey/FeedCuties/pull/30) · a108672b üzerinde 103/103 test ve 935 doğrulama geçti. Dinozorda 19 üretimin çözümü doğrulandı. Masaüstünde üç dikey boyut kontrol edildi. Fiziksel Android kontrolü bekliyor.
+
+## 026
+
+Supabase bölüm erişimi [#31](https://github.com/voidGrey/FeedCuties/pull/31) ile birleşti. Ayrı kart metni bulunamadı.
+
+## 027
+
+### 027 · Süreli hızlandırma ve yerel ekonomi
+
+#### Oyuncu akışı
+
+- Her bölüm 1× başlar. HUD/Speed kalan süreyi gösterir. Oyuncu 1× ile 3× arasında geçiş yapabilir. Süre yoksa satın alma penceresi açılır. Menü mağazasından da paket alınabilir.
+- Varsayılan paket 50 gold karşılığında 600 saniye ekler. Onayda fiyat, miktar ve bakiye görünür. İptal, yetersiz gold veya kayıt hatasında iki bakiye de korunur. Tek onay yalnız bir kez işlenir.
+- Sadece aktif oyunda manuel 3× sırasında geçen gerçek süreyi düş. Duraklamada, satın alma penceresinde, arka planda ve bölüm sonunda tüketme. Süre biterse 1× hızına dön. Kalan süreyi bölüm ve uygulama yeniden açılışları arasında koru.
+- Son başarılı seçim tüm bekleyen sütunları boşalttığı anda ücretsiz 3× başlar. Aktif kutuların boşalmasını bekleme. Manuel tüketimi hemen kes. Sıfır bakiyede de bölüm sonuna kadar 3× ve ∞ göster. Dolu slot veya geçersiz seçim tetiklemez.
+
+#### Uygulama
+
+- Astra önce MAP.md, decisions.md, GDD §5 ve 026 sonrası arayüzleri doğrular. scenes/main.tscn ve scenes/menu.tscn içinde hız, gold, mağaza ve onay kontrollerini tanımlar. Supabase migration ile yalnız okunabilir fiyat, paket süresi ve bölüm ödülü ayarlarını sağlar. Android dışa aktarımını ve belgeleri günceller.
+- Luna, BoxSlots ve LevelSession üzerinden bekleyen kutu bilgisini sunar. src/main.gd içinde yalnız oyun simülasyonunu ölçekler. Taşıyıcı hareket bonusu bağımsız kalır. src/menu.gd gerçek bakiyeyi gösterir.
+- Gold ve süre cihazda saklanır. Başlangıç 0 gold. LevelDownloads.complete ile ilerleme ve ödülü tutarlı kaydet, eski ilerlemeyi koru. İlk kampanya galibiyetine GDD’deki zorluğa göre 20–100 gold ver. Alıştırma, kayıp ve yinelenen sonuç ödül vermez.
+- src/supabase.gd bağlantısıyla 24 saatte en fazla bir ayar isteği yap. Açılışı bekletme. Bozuk veya eksik yanıtta son geçerli yerel ayarları, ilk çevrimdışı açılışta gömülü değerleri kullan. Yeni fiyatlar mevcut süreyi değiştirmez. Satın alma ve kullanım çevrimdışı çalışır. Oyuncu verisi gönderilmez.
+
+#### Kabul
+
+GUT ile son seçim, hatalı seçim, manuelden ücretsiz hıza geçiş, 1 gerçek saniyede 1 saniye tüketim, kesirli süre bitişi, duraklama, tekrar satın alma, kayıt hatası, eski ilerleme, tek ödül, yeniden açılış ve önbellek sınırlarını doğrula. Astra tam paketi `pwsh -NoProfile -File tools/test.ps1 -Import` ile çalıştırır. 360×780 ve 360×800 yerleşimini, 1080×2340 ve 1080×2400 görünümünü kontrol eder.
+
+İsteğe bağlı bulut yedekleme ve telefon değişiminde geri yükleme ayrı kartta ele alınır.
+
+[PR #32](https://github.com/voidGrey/FeedCuties/pull/32) aa670c4 ile main’e birleşti.
+
+## 028
+
+### 028 · Panda önizlemesi ve buluttan bölüm düzenleme
+
+Atölyede hazır ayar başlığı Zorluk olsun. Yayındaki bölümün mevcut zorluğu katalog üzerinden görülebilsin ve diğer bölüm verileri korunarak sürüm denetimiyle değiştirilebilsin.
+
+027 sonrası atölyede Oyna ve Çözümü izle pencerelerini yeniden çalıştır. Atölye hızları oyuncu bakiyesini etkilemesin. Uzun dosya adlarında yayın adı sınırını gözet.
+
+Yetkili yayıncı katalogdan bölüm seçip onayla düzenlemeye açabilsin. İptal, bağlantı hatası veya bozuk JSON açık çalışmayı değiştirmesin. Yerel dosya ve bulut kaydı kendiliğinden değişmesin. Panda ile önizlemeyi, indirmeyi ve yayın hazırlığını doğrula.
+
+[PR #33](https://github.com/voidGrey/FeedCuties/pull/33) a3edbdb ile main’e birleşti.
 
 ## 029
 
@@ -344,4 +591,60 @@ Eski dosya, taslak dönüşü, geçersiz çözüm, ekran dışı öğe, iki eşz
 - Oyun ve çözücü aynı LevelSession kurallarını kullanır. Görsel gizlilik veriyi değiştirmez. Hatalı veriyi gerekçesiyle bildir. .fcmap ve JSON dönüşünü, geçerli çözümün oynatılmasını ve geçersiz dışa aktarımı sına.
 - MAP.md ve decisions.md üzerinden güncel sahipleri kontrol et. Luna GDScript ve GUT testlerini, Astra sahne, bağlantı, dikey ekran kontrolü ve belgeleri üstlenir. AGENTS.md doğrulama ve teslim kurallarını uygula.
 
-**Kabul notu** — Geriye uyumluluk kullanıcı kararıyla kabul koşulundan çıkarıldı. İlk mekanik 030 kartında eklenecek.
+**Kabul notu** — Geriye uyumluluk kullanıcı kararıyla kabul koşulundan çıkarıldı. İlk mekanik 030 kartında eklendi.
+
+## 030
+
+### 030 · Gizli kutu
+
+**Önkoşul** — 029 main’e birleşmiş olmalı. 029 ortak kabul kurallarını uygula.
+
+**İlgili alanlar** — `BoxSlots`, `LevelSession`, kutu çizimi ve atölye sütunları.
+
+## Davranış
+
+Başlangıçta ön sıraya yerleştirmeyi hem elle hem üretimde engelle. Paket renk ve arı sayısını tamamen gizler. Ön sıraya gelince kendiliğinden açılır, sonra normal kutu gibi seçilir.
+
+Atölyede yüzde ve maksimum adet sun. Gerçek renk ve sayı çözümde korunur. İlk görünümde paketin açılmasını örnekle.
+
+## Kabul testleri
+
+%0 ve %100, üst sınır, yasak konum, ilerlemede tek açılış, açılmadan önce iki bilginin de gizlenmesi ve normal slot davranışı.
+
+## 031
+
+### 031 · Bağlı kutu çifti
+
+**Önkoşul** — 030 main’e birleşmiş olmalı. 029 ortak kabul kurallarını uygula.
+
+**İlgili alanlar** — `BoxSlots`, `LevelSession`, `LevelOutcome`, hedef atama, slot çizimi ve atölye.
+
+## Davranış
+
+Yalnız komşu sütunlarda iki kutuyu bağla. Sıra, renk ve sayı farklı olabilir. Atölyede yüzde, azami çift ve sıra farkını ayarla. Tek uç, üçlü veya başka özel türle birleşim geçersiz.
+
+İki uç da öndeyken birine dokunmak iki boş slot gerektirir. Aralıklı boşluklarda kutuları otomatik düzenleyip çifti yan yana taşı. Taşınan kutuların arılarını, hedeflerini ve çıkış önceliğini koru. Başarısız seçim hiçbir şeyi değiştirmez.
+
+Bağ görünür kalır. Biri boşalsa bile iki slot ancak ikisi de boşaldığında birlikte açılır. Başka seçim ve ilerleme sağlayacak aktif işlem kalmadığında tek boş slotla bekleyen çift kayba yol açar. Öğreticide iki slotun birlikte tutulduğunu göster.
+
+## Kabul testleri
+
+Farklı derinlik, iki uçtan seçim, aralıklı slotlar ve hareketli arılar, erken boşalan eş, tek boşlukta alternatif hamle, bekleyen teslimat ve gerçek kilitlenme.
+
+## 032
+
+### 032 · Gizli kutu stacki
+
+**Önkoşul** — 031 main’e birleşmiş olmalı. 029 ortak kabul kurallarını uygula.
+
+**İlgili alanlar** — `BoxSlots`, `LevelSession`, sütun görünümü ve atölye.
+
+## Davranış
+
+Atölyede yüzde, maksimum adet, min–maks içerik ve kalan sayıyı gösterme seçeneği sun. Yalnız normal kutuların sırasını bölümde sabitle. İçerik görünmez, isteğe göre ×N gösterilir.
+
+İkinci sırada önünün boşalmasını bekler. Her boşalmada öne bir kutu çıkarır, kendisi yerinde kalır. Son kutuyu çıkardığı anda yok olur, arka sıra ilerler. Öğreticide bu döngüyü göster.
+
+## Kabul testleri
+
+Tek ve çok içerik, gizli sayaç, son çıkış, tekrar oynatmada aynı sıra ve toplam renk kapasitesinin korunması.

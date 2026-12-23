@@ -460,6 +460,9 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 	if column_index < 0 or column_index >= session.boxes.columns.size() or box_index < 0 or box_index >= session.boxes.columns[column_index].size():
 		return {"color": "", "label": "", "remaining": 0}
 	var box: Dictionary = session.boxes.columns[column_index][box_index]
+	if box.get("special_type") == "hidden_stack":
+		var count := "×%d" % box.contents.size() if box.show_count else ""
+		return {"color": "?", "label": "?", "remaining": count, "special_type": "hidden_stack", "hidden": true}
 	if box.get("special_type", "") == "hidden_box" and box_index > 0:
 		return {"color": "?", "label": "?", "remaining": "?", "special_type": "hidden_box", "hidden": true}
 	var color: String = box.get("color", "red")
@@ -645,7 +648,7 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		count.add_theme_color_override("font_outline_color", Color("462a41"))
 		box.add_child(count)
 	count.text = str(data.remaining)
-	count.visible = not data.get("hidden", false)
+	count.visible = not data.get("hidden", false) or data.get("special_type") == "hidden_stack" and data.remaining != ""
 	var special := box.get_node_or_null("SpecialType") as Label
 	if not special:
 		special = Label.new()

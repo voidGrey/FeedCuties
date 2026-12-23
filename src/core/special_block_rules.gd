@@ -19,6 +19,8 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 				box.erase("special_fixed")
 				box.erase("pair_id")
 			elif not box.get("special_fixed", false):
+				box.erase("stack_size")
+				box.erase("show_count")
 				box.erase("pair_id")
 				box.erase("special_type")
 			else:
@@ -34,12 +36,16 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 		var bi := int(placement.get("box", -1))
 		if ci < 0 or ci >= result.size() or bi < 0 or bi >= result[ci].size():
 			return []
-		if kind == "hidden_box" and bi == 0:
+		if kind in ["hidden_box", "hidden_stack"] and bi == 0:
 			return []
 		var target: Dictionary = result[ci][bi]
 		if int(target.get("color", -1)) != int(placement.get("color", -2)) or int(target.get("remaining", -1)) != int(placement.get("remaining", -2)):
 			return []
+		if kind == "hidden_stack" and not valid_stack_fields(placement):
+			return []
 		if target.get("special_fixed", false) and target.get("special_type", "") == kind:
+			if kind == "hidden_stack" and (target.get("stack_size") != placement.stack_size or target.get("show_count") != placement.show_count):
+				return []
 			if target.get("pair_id") != placement.get("pair_id"):
 				return []
 			continue
@@ -47,9 +53,19 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 			return []
 		target.special_type = kind
 		target.special_fixed = true
+		if kind == "hidden_stack":
+			target.stack_size = placement.stack_size
+			target.show_count = placement.show_count
 		if placement.has("pair_id"):
 			target.pair_id = placement.pair_id
 		counts[kind] = counts.get(kind, 0) + 1
+	if not valid_stacks(result):
+		return []
+	var reserved := []
+	for column in result:
+		for i in column.size():
+			if column[i].get("special_type") == "hidden_stack":
+				_reserve(column, i, reserved)
 	for type_value in available_types:
 		var kind := str(type_value)
 		if not configs.get(kind) is Dictionary:
@@ -69,14 +85,61 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 		for column in result:
 			for bi in range(column.size()):
 				var box: Dictionary = column[bi]
-				if kind == "hidden_box" and bi == 0:
+				if kind in ["hidden_box", "hidden_stack"] and bi == 0:
 					continue
 				if count >= maximum:
 					continue
 				if not box.has("special_type") and rng.randi_range(1, 100) <= chance:
+					if kind == "hidden_stack":
+						var minimum := int(config.get("min_size", 1))
+						var room := stack_room(column, bi, int(config.get("max_size", 3)))
+						if room < minimum or minimum < 1:
+							continue
+						box.stack_size = rng.randi_range(minimum, room)
+						box.show_count = config.get("show_count", true)
+						_reserve(column, bi, reserved)
 					box.special_type = kind
 					count += 1
+	for item in reserved:
+		item.erase("special_type")
 	return result if valid_pairs(result) else []
+
+
+# Üretim sırasında diğer türler yığının içindeki kutuları seçemez.
+static func _reserve(column: Array, start: int, reserved: Array) -> void:
+	for i in range(start + 1, start + int(column[start].stack_size)):
+		column[i].special_type = "reserved"
+		reserved.append(column[i])
+
+
+static func stack_room(column: Array, start: int, maximum: int) -> int:
+	var size := 0
+	while size < maximum and start + size < column.size() and not column[start + size].has("special_type"):
+		size += 1
+	return size
+
+
+static func valid_stacks(columns: Array) -> bool:
+	for column in columns:
+		var end := 0
+		for i in column.size():
+			var box: Dictionary = column[i]
+			if i < end and box.has("special_type"):
+				return false
+			if box.get("special_type") == "hidden_stack":
+				if i == 0 or not valid_stack_fields(box):
+					return false
+				end = i + int(box.stack_size)
+				if end > column.size():
+					return false
+			elif box.has("stack_size") or box.has("show_count"):
+				return false
+	return true
+
+
+static func valid_stack_fields(box: Dictionary) -> bool:
+	var size = box.get("stack_size")
+	return (size is int or size is float) and size >= 1 and size <= 999 and size == int(size) and box.get("show_count") is bool
 
 
 static func valid_pairs(columns: Array, gap := 2147483647) -> bool:
@@ -98,6 +161,8 @@ static func valid_pins(pins: Array, gap: int) -> bool:
 
 
 static func _record_end(ends: Dictionary, kind: String, box: Dictionary, ci: int, bi: int, gap: int) -> bool:
+	if kind == "hidden_stack" and (bi == 0 or not valid_stack_fields(box)):
+		return false
 	if kind != "linked_box":
 		return not box.has("pair_id")
 	if not box.get("pair_id") is String or box.pair_id.strip_edges().is_empty():

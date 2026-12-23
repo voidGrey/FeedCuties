@@ -118,3 +118,9 @@ Tür seçip uygun kutu başına yüzdeyi ve toplam adet sınırını ayarla. Kut
 Özel bloklarda `linked_box` seçin. İlk kutuyu ve komşu sütundaki eşini belirleyip sabitleyin. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
 
 Çalışma dosyası sabit uçların konumlarını ve ayarlarını saklar. Oyun JSON’unda iki komşu sütundaki uçlar aynı boş olmayan `pair_id` metnini ve `special_type: "linked_box"` değerini taşır. İki uç da öndeyken iki boş yuva gerekir. Çözüm sırasında uçlardan birinin sütun numarası tek hamleyi temsil eder. Kutular farklı renk ve sayıda arı taşıyabilir. İkisinin de sayacı sıfırlanınca iki yuva birlikte açılır.
+
+### Gizli kutu yığını
+
+Özel türlerden `hidden_stack` seçin. Yüzdeyi, yığın sınırını, en az ve en çok kutu sayısını belirleyin. “Kalan sayıyı göster” açıksa paket ×N gösterir. Elle eklemek için ön sıranın arkasındaki normal kutuyu seçin. Seçilen kutudan itibaren en çok belirtilen üst sınıra kadar ardışık normal kutular alınır. Alt sınır sağlanmazsa yerleşim reddedilir.
+
+Çalışma dosyası üretim ayarlarını ve sabitleri saklar. Oyun JSON’unda ilk içerik kutusunun `stack_size` alanı kendisi dahil kaç kutunun pakette olduğunu, `show_count` sayacın görünürlüğünü belirtir.

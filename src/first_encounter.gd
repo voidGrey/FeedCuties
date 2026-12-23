@@ -23,6 +23,10 @@ func present(kind: String, workshop := false) -> void:
 		return
 	_title.text = "Gizli Kutu" if kind == "hidden_box" else kind.capitalize()
 	_description.text = "Paket rengi ve arı sayısını gizler. Ön sıraya gelince açılır." if kind == "hidden_box" else "Bu kutu özel bir özellik taşıyor. Kutunun üstündeki işarete dikkat et."
+	if kind == "hidden_stack":
+		_title.text = "Gizli Kutu Yığını"
+		_description.text = "Öndeki kutuyu al. Paket her seferinde bir kutu çıkarır. Son kutu çıkınca paket kaybolur."
+		_show_stack()
 	if kind == "linked_box":
 		_title.text = "Bağlı Kutular"
 		_description.text = "İkisi de öne gelince birine dokun. İki boş yuva gerekir. Son arı çıkınca iki yuva birlikte açılır."
@@ -52,6 +56,10 @@ func present(kind: String, workshop := false) -> void:
 
 func _confirm_explanation() -> void:
 	_example.get_node("AnimationPlayer").stop()
+	if _kind == "hidden_stack":
+		_example.get_node("Block/Stack").free()
+		_example.get_node("Block").position.x -= 45
+		_example.get_node("Block").self_modulate = Color.WHITE
 	if _kind == "linked_box":
 		_example.get_node("Block/Mate").free()
 		_example.get_node("Block").position.x += 45
@@ -89,3 +97,32 @@ func _show_hidden_example() -> void:
 	tween.tween_property(package, "scale:y", 0.0, 0.5)
 	tween.tween_interval(1.2)
 	tween.tween_property(package, "scale:y", 1.0, 0.1)
+
+func _show_stack() -> void:
+	var block: TextureRect = _example.get_node("Block")
+	block.position.x += 45
+	var stack := TextureRect.new()
+	stack.name = "Stack"
+	stack.texture = preload("res://art/hidden_box_gift.png")
+	stack.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stack.size = block.size
+	stack.position.x = -90
+	block.add_child(stack)
+	var count := Label.new()
+	count.text = "×2"
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.add_theme_color_override("font_outline_color", Color.BLACK)
+	count.add_theme_constant_override("outline_size", 5)
+	count.size = stack.size
+	stack.add_child(count)
+	var tween := stack.create_tween().set_loops().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	for left in [1, 0]:
+		tween.tween_interval(0.7)
+		tween.tween_property(block, "self_modulate:a", 0.0, 0.2)
+		tween.tween_property(count, "text", "×%d" % left, 0)
+		if left == 0:
+			tween.tween_callback(stack.hide)
+		tween.tween_property(block, "self_modulate:a", 1.0, 0.3)
+	tween.tween_interval(0.7)
+	tween.tween_property(count, "text", "×2", 0)
+	tween.tween_callback(stack.show)
