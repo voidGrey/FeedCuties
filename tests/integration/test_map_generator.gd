@@ -517,12 +517,6 @@ func test_manual_special_draft_replay_and_solution_guard() -> void:
 	editor._write_work(path)
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
-	editor.solutions.text = "1 2"
-	editor.board.doc.solutions = [[0, 1]]
-	assert_false(editor._publication().is_empty())
-	editor.board.doc.columns[1][0].key.y = 0
-	assert_true(editor._publication().is_empty())
-	editor.board.doc.columns[1][0].key.y = 2
 	var pins: Array = editor._manual_special_placements()
 	assert_eq(pins.size(), 1)
 	var settings := {"special_blocks": doc.special_blocks, "manual_placements": pins}
@@ -738,6 +732,12 @@ func test_manual_key_workspace_and_generation() -> void:
 	editor.special_target.select(0)
 	editor._special_add()
 	assert_eq(editor._manual_special_placements().size(), 1)
+	editor.solutions.text = "1 2"
+	editor.board.doc.solutions = [[0, 1]]
+	assert_false(editor._publication().is_empty())
+	editor.board.doc.columns[1][0].key.y = 0
+	assert_true(editor._publication().is_empty())
+	editor.board.doc.columns[1][0].key.y = 2
 	var path := "user://keys-%d.fcmap" % Time.get_ticks_usec()
 	editor.image_settings = editor._image_options()
 	editor._write_work(path)

@@ -124,3 +124,9 @@ Tür seçip uygun kutu başına yüzdeyi ve toplam adet sınırını ayarla. Kut
 Özel türlerden `hidden_stack` seçin. Yüzdeyi, yığın sınırını, en az ve en çok kutu sayısını belirleyin. “Kalan sayıyı göster” açıksa paket ×N gösterir. Elle eklemek için ön sıranın arkasındaki normal kutuyu seçin. Seçilen kutudan itibaren en çok belirtilen üst sınıra kadar ardışık normal kutular alınır. Alt sınır sağlanmazsa yerleşim reddedilir.
 
 Çalışma dosyası üretim ayarlarını ve sabitleri saklar. Oyun JSON’unda ilk içerik kutusunun `stack_size` alanı kendisi dahil kaç kutunun pakette olduğunu, `show_count` sayacın görünürlüğünü belirtir.
+
+### Kilit ve anahtar
+
+Özel türlerden `lock_box` seçin. Kilitlenecek sütun ve kutuyu seçip anahtarın sütununu, satırını ve 1–999 arasında benzersiz çift numarasını girin. Hücreler sol üstten 1 ile başlar. Aynı kutuyu tekrar seçerek eşleşmeyi güncelleyebilirsiniz. Bir hücrede tek anahtar bulunur.
+
+Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik çiftleri belirler. Üretici anahtarı kaynak hücresine koyar. Boş ve erişilebilir bir hücreye elle koyarsanız kilit başlangıçta açılır. Çözümü doğruladıktan sonra dışa aktarın. JSON içinde kutunun `key` alanı çift numarasını (id) ve sıfırdan başlayan x, y koordinatlarını taşır.
