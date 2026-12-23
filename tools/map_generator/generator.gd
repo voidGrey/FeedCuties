@@ -6,6 +6,8 @@ const Outcome := preload("res://src/core/level_outcome.gd")
 const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
 const MachineRules := preload("res://src/core/machine_rules.gd")
+const BoxSizes := preload("res://tools/map_generator/box_sizes.gd")
+const TrapLayout := preload("res://tools/map_generator/trap_layout.gd")
 const MapObjects := preload("res://tools/map_generator/map_objects.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
@@ -263,7 +265,8 @@ static func pixelize(source: Image, side: int, limit: int, tolerance := -1, opti
 	return {"cells": cells, "palette": palette}
 
 
-# Tek tek oynanabilen bir sıra kur. Her adımda gerçekten açılan renklerden seç.
+# Tek tek oynanabilen bir sıra kur. Kutu boyları baştan bellidir. Hedefleri açık kutu önce
+# gelir. Yoksa kutu slotta bekler ve sonraki kutular yolunu açar.
 func _build(doc: Dictionary, options: Dictionary) -> Array:
 	doc.columns = []
 	for i in options.columns:
@@ -272,29 +275,23 @@ func _build(doc: Dictionary, options: Dictionary) -> Array:
 	var order := []
 	var steps := []
 	var previous := -1
-	var total := 0
 	var assigned := 0
-	for row in doc.cells:
-		total += row.size() - row.count(-1)
-	for machine in doc.get("machines", []):
-		total += machine.capacity
+	var piles := BoxSizes.piles(doc, options.get("min_units", ceili(options.units * 0.5)), options.units, rng)
+	var total: int = piles.values().reduce(func(sum, pile): return sum + pile.size(), 0)
 	while level.outcome != Outcome.Result.WIN:
 		if cancelled():
 			return []
 		progress.emit("Kaynaklar kutulara dağıtılıyor", assigned, total)
 		var available := level.available_counts()
+		var open := available.duplicate()
 		var extra := level.refill_counts()
 		for color in extra:
-			available[color] += extra[color]
-		if available.is_empty():
+			open[color] += extra[color]
+		var pick := BoxSizes.next(piles, open, rng)
+		if pick.is_empty():
 			return []
-		var colors := available.keys()
-		colors.sort_custom(func(a, b): return available[a] > available[b])
-		var color: String = colors[rng.randi_range(0, mini(1, colors.size() - 1))]
-		# Erişilebilir kaynak azsa alt sınırı beklemek çözümü kilitleyebilir.
-		var low: int = options.get("min_units", ceili(options.units * 0.5))
-		var high := mini(available[color], options.units)
-		var size := rng.randi_range(low, high) if high > low else high
+		var color: String = pick.color
+		var size: int = pick.size
 		var col := rng.randi_range(0, options.columns - 1)
 		if previous >= 0 and rng.randf() < options.cover / 100.0:
 			col = previous
@@ -303,23 +300,42 @@ func _build(doc: Dictionary, options: Dictionary) -> Array:
 				if doc.columns[i].size() < doc.columns[col].size():
 					col = i
 		previous = col
-		if options.get("shuffle", 0) > 0 and doc.slots > 1:
-			steps.append({"row": doc.columns[col].size(), "color": color, "open": available, "size": size})
+		steps.append({"row": doc.columns[col].size(), "color": color, "open": open, "size": size})
 		doc.columns[col].append({"color": int(color), "remaining": size})
 		order.append(col)
 		level.boxes.columns[col].append({"color": color, "remaining": size})
 		for hammer in doc.get("hammers", []):
 			if hammer.column == col and hammer.row == doc.columns[col].size():
 				level.boxes.columns[col].append(BoardRules.item(hammer.target))
-		assigned += size
+		assigned += 1
 		if not level.select_column(col) or not _settle(level, self):
 			return []
 	for hammer in doc.get("hammers", []):
 		if hammer.row > doc.columns[hammer.column].size():
 			return []
-	if not steps.is_empty():
+	if options.get("traps", 0) > 0:
+		order = _spread(doc, options, order, steps)
+	if options.get("shuffle", 0) > 0 and doc.slots > 1:
 		return _mix(doc, options, order, steps)
 	return order
+
+
+# Aynı seçim sırasını tuzak oranına göre başka sütunlara dağıt.
+func _spread(doc: Dictionary, options: Dictionary, order: Array, steps: Array) -> Array:
+	var original: Array = doc.columns
+	var spread := TrapLayout.arrange(steps, order, options.columns, options.traps, rng)
+	doc.columns = range(options.columns).map(func(_i): return [])
+	for i in spread.size():
+		doc.columns[spread[i]].append({"color": int(steps[i].color), "remaining": steps[i].size})
+	if not doc.get("hammers", []).is_empty() and (doc.hammers.any(func(hammer): return hammer.row > doc.columns[hammer.column].size()) or not wins(doc, spread, self)):
+		# Sabit çekiçler bu dağılımda zamanında öne gelmiyor.
+		doc.columns = original
+		return order
+	var rows := {}
+	for i in spread.size():
+		steps[i].row = rows.get(spread[i], 0)
+		rows[spread[i]] = steps[i].row + 1
+	return spread
 
 
 # Bir kutuyu kendi sütununda öne çek. Aradaki seçimler özgün sırada

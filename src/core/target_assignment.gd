@@ -61,11 +61,10 @@ static func assign_targets(
 				frontiers[entry] = GridPaths.Frontier.new(grid, entry)
 			candidates = frontiers[entry].candidates(box.color)
 		else:
-			candidates = GridPaths.reachable_sources(grid, entry, box.get("color"), pit)
-		for candidate in candidates:
+			candidates = GridPaths.reachable_sources(grid, entry, box.get("color"), pit).map(func(item): return item.position)
+		for source: Vector2i in candidates:
 			if assignment_count <= 0:
 				break
-			var source: Vector2i = candidate["position"]
 			# Paralel önizlemede yuva değişse bile kutular birbirinin kaynağını alamaz.
 			if box.has("replay_targets") and box.replay_targets.get(source, 0) <= 0:
 				continue

@@ -38,12 +38,20 @@ class Frontier:
 						sources[cell.color] = {}
 					sources[cell.color][next] = distance
 
-	func candidates(color: String) -> Array[Dictionary]:
-		var result: Array[Dictionary] = []
+	## Kaynakları mesafe, satır ve sütun sırasıyla döndürür. Tek sayıya paketlenen
+	## sıra yerleşik sıralamayla kurulur, çünkü arama ve ölçüm burayı her arıda çağırır.
+	func candidates(color: String) -> Array[Vector2i]:
 		var cells: Dictionary = sources.get(color, {})
-		for cell in cells:
-			result.append({"position": cell, "distance": cells[cell] - 1})
-		result.sort_custom(GridPaths._source_precedes)
+		var keys := PackedInt64Array()
+		keys.resize(cells.size())
+		var i := 0
+		for cell: Vector2i in cells:
+			keys[i] = (int(cells[cell]) << 32) | (cell.y << 16) | cell.x
+			i += 1
+		keys.sort()
+		var result: Array[Vector2i] = []
+		for key in keys:
+			result.append(Vector2i(key & 0xffff, (key >> 16) & 0xffff))
 		return result
 
 	func counts() -> Dictionary:
