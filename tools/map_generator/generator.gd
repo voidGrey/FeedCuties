@@ -514,7 +514,8 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		issue = MachineRules.problem(doc.cells, doc.palette.size(), machines, boards)
 	if not issue.is_empty():
 		return {"generation_error": issue}
-	if has_special_types and not rebuild:
+	# Görünen düzen doğrulanırken otomatik yerleşimler yeniden dağıtılmaz.
+	if has_special_types and not rebuild and not options.get("keep_layout", false):
 		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, hammers)
 		if doc.columns.is_empty():
 			return {"generation_error": "Elle sabitlenen özel blok yerleşimi artık aynı kutuya uymuyor veya tür sınırı aşılıyor."}
@@ -605,6 +606,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		return {}
 	doc.solutions = solutions
 	doc.settings = options.duplicate(true)
+	doc.settings.erase("keep_layout")
 	doc.settings.erase("special_types")
 	doc.settings.erase("special_blocks")
 	doc.settings.erase("manual_placements")

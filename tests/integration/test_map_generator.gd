@@ -599,11 +599,14 @@ func test_manual_pair_draft_gap_and_removal() -> void:
 		"columns": [[box.duplicate()], [box.duplicate(), box.duplicate()]], "solutions": [[0, 1, 1]],
 		"special_types": ["linked_box"], "special_blocks": {"linked_box": {"limit": 1, "percent": 0}}}
 	editor._finish(doc)
-	editor.pair_target.select(2)
-	editor._special_add()
+	editor.tabs.current_tab = 1
+	var boxes: Control = editor.special_boxes
+	boxes.choose_tool(boxes.Tool.LINK)
+	boxes.use_box(Vector2i(0, 0))
+	boxes.use_box(Vector2i(1, 1))
 	assert_true(editor._manual_special_placements().is_empty())
-	editor.pair_gap.value = 1
-	editor._special_add()
+	boxes.fields["linked_box.max_gap"].value = 1
+	boxes.use_box(Vector2i(1, 1))
 	var pins: Array = editor._manual_special_placements()
 	assert_eq(pins.size(), 2)
 	assert_true(SpecialBlockRules.valid_pins(pins, 1))
@@ -616,7 +619,7 @@ func test_manual_pair_draft_gap_and_removal() -> void:
 	editor._read_work(path)
 	DirAccess.remove_absolute(path)
 	assert_eq(editor._manual_special_placements().size(), 2)
-	editor._special_remove()
+	boxes.remove(Vector2i(0, 0))
 	assert_true(editor._manual_special_placements().is_empty())
 	await get_tree().process_frame
 	await get_tree().process_frame

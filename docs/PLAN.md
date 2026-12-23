@@ -2,7 +2,7 @@
 
 [Tamamlanan görevler](COMPLETED.md) geçmiş kartların tam metinlerini ve inceleme kayıtlarını içerir.
 
-**Son tamamlanan iş** — [036 · Birleşik bulmacalar ve çözüm doğrulaması](COMPLETED.md#036).
+**Son tamamlanan iş** — [037 · Görsel özel kutu düzenleyicisi](COMPLETED.md#037).
 
 [019–024 kartları](COMPLETED.md#019) arşivlendi. [025 · Kaynak mozaiği ve bölüm atölyesi](COMPLETED.md#025) tamamlandı.
 
@@ -12,6 +12,6 @@ Açık işleri [GitHub PR listesinden](https://github.com/voidGrey/FeedCuties/pu
 
 ## Özel bloklar
 
-- [037 · Görsel özel kutu düzenleyicisi](tasks/037.md)
+029–037 kartları tamamlandı. Açık kart yok. Yeni kart 039 numarasını alır.
 
-Sırayla ilerle. Ortak kabul kuralları [029 arşivinde](COMPLETED.md#029) yer alır.
+Ortak kabul kuralları [029 arşivinde](COMPLETED.md#029) yer alır.

@@ -37,7 +37,8 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [033](#033) | Kilit ve anahtar | Kabul edildi · 142/142 test geçti | [#37](https://github.com/voidGrey/FeedCuties/pull/37) |
 | [034](#034) | Çekiç ve tahta | Kabul edildi · 165/165 test geçti | [#42](https://github.com/voidGrey/FeedCuties/pull/42) |
 | [035](#035) | Kaynak generatörü | Kabul edildi · 177/177 test geçti | [#43](https://github.com/voidGrey/FeedCuties/pull/43) |
-| [036](#036) | Birleşik bulmacalar ve çözüm doğrulaması | Kabul edildi · 188 testin 187'si geçti, Windows testi koşmadı | luna/036-birlesik-bulmacalar |
+| [036](#036) | Birleşik bulmacalar ve çözüm doğrulaması | Kabul edildi · 188 testin 187'si geçti, Windows testi koşmadı | [#44](https://github.com/voidGrey/FeedCuties/pull/44) |
+| [037](#037) | Görsel özel kutu düzenleyicisi | Kabul edildi · 199 testin 198'i geçti, Windows testi koşmadı | [#45](https://github.com/voidGrey/FeedCuties/pull/45) |
 | [038](#038) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
 
 ## 001
@@ -737,6 +738,31 @@ Birden fazla öğreticinin sırasını, duraklatmayı ve tekrar göstermemeyi do
 Çekiç → tahta → anahtar → kilit zinciri, stack sonrası çift, generatörle dolu slotlar, görünür olan gizli kutu, gerçek kilitlenme ve çözümsüz taslağın yayın engeli.
 
 **Kabul notu** — Çözümsüzlük kanıtı, arılar durduktan sonra yapılan tek tek seçimleri kapsar. Arılar yoldayken yapılan seçimler ayrıca aranmaz. Bağlı çift tek hamledir. Kayıtlı çalışma açıldığında yayından önce yeniden doğrulanır.
+
+## 037
+
+### 037 · Görsel özel kutu düzenleyicisi
+
+**Hedef** — F6 atölyesinde tür ve hedef açılır listelerini bağımsız, tüm çalışma alanını kullanan Özel kutular sekmesiyle değiştir. Oyun kurallarını ve kayıt biçimini koru.
+
+**Oku** — MAP.md içindeki Bölüm atölyesi, decisions.md içindeki F6 ve kayıt kararları, 030 ve 031 kartları, src/core/special_block_rules.gd, tools/map_generator altındaki editor.gd, workspace.gd, generator.gd ve README.md, tests/integration/test_map_generator.gd.
+
+**Değiştir** — Astra aşağıdaki yerleşimi ve etkileşimleri tanımlar. Luna editor.gd içinde sekmeyi bağlar, görsel düzenlemeyi aynı dizinde special_box_editor.gd içinde toplar ve GUT testlerini ekler. Astra taslak tesliminden sonra F6 sahnesinde bağlantıları ve görünümü kontrol eder, README ve MAP belgelerini günceller.
+
+## Tasarım ve kabul
+
+- Sol panelde seç, gizli, bağlı ve silgi ayrı araçlardır. Kutuyu seçip bir kez uygula veya fırçayı açıp ardışık uygula. Esc önce bekleyen çifti, ardından fırçayı iptal eder. Tür başına olasılık, toplam sınır, otomatik üretim ve çiftlerde azami sıra farkı bağımsızdır. İlk karşılaşmayı tekrar gösterme korunur.
+- Ortada sütun başlıkları sabit kalır. Kaydırma, yakınlaştırma ve genişliğe sığdırma sun. Konum, renk, arı sayısı, nitelik ve elle/otomatik ayrımını göster. Gizli kutularda gerçek içerik ile oyun görünümü arasında geçiş sağla. Boş belgede üretim adımına yönlendir.
+- İlk uç kaydırmada sabit bilgi şeridinde kalır. Uygun eşleri çerçevele, engelli hedefin nedenini göster. İkinci geçerli tıklama çifti tek işlemde kurar. Çift numarası, ekran dışı yön oku ve eşine git bulunur. Varsayılan çizgi seçili çifte aittir. Tümü ve kapalı seçeneklerini sun.
+- Sağda seçili kutu bilgisi, tür ve kaynak sayaçları, konum veya çift araması, tür filtresi ve daraltılabilir gruplar bulunur. Etiket üzerine gelince uçları vurgula. Her uca ayrı tıklanabilsin. Hedefi ortala ve kısa süre vurgula. × yalnız niteliği, çiftte her iki ucu kaldırır. Türü topluca temizlemeden önce onay al.
+- Düzenleme aynı bölüm verisini kullanır. Kuralları arayüzde çoğaltma. Otomatik yerleşimi sabitleme ve yalnız otomatikleri yenileme sun. Sabitleri toplam sınıra dahil et. Başarısız üretimde mevcut düzeni koru.
+- Ctrl+Z ve Ctrl+Y çiftleri ve toplu işlemleri bütün olarak geri alır ve yineler. Yeni belge açıldığında geçmişi temizle. Değişiklikte eski çözümü geçersiz kıl, sırayı yeniden doğrulamaya yönlendir. Seçim ve kaydırma belgeyi değiştirmez.
+
+## Doğrulama
+
+GUT ile ön sırada gizleme yasağını, çakışmayı, komşuluk ve sıra farkı sınırını, iptali, çift silme ve geri almayı, sabitleri koruyan üretimi, eski .fcmap açma/kaydetmeyi ve çözüm geçerliliğini denetle. Astra tam paketi -Import ile çalıştırır. F6’da uzun ve eşit olmayan sütunlarda ekran dışı eş seçimini, iki yönlü gezinmeyi, filtreleri, dar pencereyi, sekme geçişini ve oyun önizlemesini sınar.
+
+**Kabul notu** — Gizli ve bağlı kutular yeni sekmeye taşındı. Gizli yığın, kilit, tahta ve generatör üretim sekmesinde kaldı. Bu sekmede yığın ve kilitler görünür, aranır ve silinir. Otomatik yerleşimler yeniden açılışta korunsun istenirse sabitlenmelidir, .fcmap biçimi değişmedi. Görünüm 1360×900 ve 1120×680 pencerede ekran görüntüleriyle kontrol edildi. Fareyle elle kullanım denenmedi.
 
 ## 038
 

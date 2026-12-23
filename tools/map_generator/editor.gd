@@ -8,6 +8,8 @@ const Generator := preload("res://tools/map_generator/generator.gd")
 const Codec := preload("res://src/core/level_json.gd")
 const MachineRules := preload("res://src/core/machine_rules.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
+const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
+const SpecialBoxes := preload("res://tools/map_generator/special_box_editor.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
 const Game := preload("res://scenes/main.tscn")
 const Palette := preload("res://tools/map_generator/palette.gd")
@@ -117,14 +119,17 @@ var preset := OptionButton.new()
 var replay := OptionButton.new()
 var special_kind := OptionButton.new()
 var special_percent := SpinBox.new()
-var pair_gap := SpinBox.new()
 var key_x := SpinBox.new()
 var key_y := SpinBox.new()
 var key_id := SpinBox.new()
 var stack_min := SpinBox.new()
 var stack_max := SpinBox.new()
 var stack_count := CheckBox.new()
-var pair_target := OptionButton.new()
+var tabs := TabContainer.new()
+var special_boxes := SpecialBoxes.new()
+## Özel kutular sekmesinde görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz.
+var keep_layout := false
+var verifying_layout := false
 var machine_place: Button
 var machine_area: Button
 var machine_id := SpinBox.new()
@@ -177,7 +182,19 @@ func _ready() -> void:
 	publisher.downloaded.connect(_open_document)
 	_button(header, "Supabase", func(): publisher.open(_publication, title.text))
 	_button(header, "▶  Oyna", _play, true)
-	var body := _split(panel, false, 362)
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.add_theme_stylebox_override("panel", _surface("10141d", 0))
+	panel.add_child(tabs)
+	var body := _split(tabs, false, 362)
+	body.name = "Mozaik ve üretim"
+	special_boxes.name = "Özel kutular"
+	tabs.add_child(special_boxes)
+	tabs.tab_changed.connect(func(_index): _show_special_boxes())
+	special_boxes.changed.connect(_on_layout_changed)
+	special_boxes.settings_changed.connect(_invalidate)
+	special_boxes.production_requested.connect(func(): tabs.current_tab = 0)
+	special_boxes.verify_requested.connect(func(): _generate(false, true))
+	special_boxes.tutorial_requested.connect(func(kind): $FirstEncounter.present(kind, true))
 	var sidebar := _card(body, 314)
 	_label(sidebar, "Zorluk", 18)
 	for key in Codec.DIFFICULTIES:
@@ -330,7 +347,8 @@ func _ready() -> void:
 	_text_area(queue, boxes)
 	boxes.text_changed.connect(_invalidate)
 	_button(queue, "Sırayı doğrula", _generate.bind(false))
-	var special_group := _fold(sidebar, "Özel Bloklar")
+	var special_group := _fold(sidebar, "Yığın, kilit ve harita nesneleri")
+	_label(special_group, "Gizli ve bağlı kutular: Özel kutular sekmesi", 13)
 	var special_row := _row(special_group)
 	special_kind.add_item("Tür bulunmuyor")
 	special_kind.disabled = true
@@ -347,10 +365,6 @@ func _ready() -> void:
 	special_limit.value = 999
 	special_limit.custom_minimum_size.x = 88
 	special_row.add_child(special_limit)
-	pair_gap.prefix = "Azami sıra farkı"
-	pair_gap.max_value = 999
-	pair_gap.value_changed.connect(_store_special_settings)
-	special_group.add_child(pair_gap)
 	key_x.prefix = "Anahtar sütunu"
 	key_y.prefix = "Anahtar satırı"
 	key_id.prefix = "Çift ID"
@@ -367,7 +381,6 @@ func _ready() -> void:
 	stack_count.text = "Kalan sayıyı göster"
 	stack_count.toggled.connect(func(_on): _store_special_settings(0))
 	special_group.add_child(stack_count)
-	special_group.add_child(pair_target)
 	board_paint = _button(special_group, "Tahtayı mozaikte boya", func(): board.tool = Canvas.Tool.BOARD)
 	board_paint.toggle_mode = true
 	board_paint.button_group = group
@@ -465,6 +478,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.ctrl_pressed and event.keycode == KEY_S and not event.echo:
 		_save_work(event.shift_pressed)
 		get_viewport().set_input_as_handled()
+		return
+	if special_boxes.visible:
+		if special_boxes.handle_key(event):
+			get_viewport().set_input_as_handled()
 		return
 	if event.ctrl_pressed and event.keycode == KEY_Z:
 		board.undo()
@@ -782,6 +799,8 @@ func _read_work(path: String) -> void:
 	priority_colors = priorities
 	_display(data.doc)
 	boxes.text = data.boxes
+	if special_boxes.visible:
+		_show_special_boxes()
 	status.text = "Kutu sırası boş. Önce Kutuları üret ve doğrula seç." if boxes.text.strip_edges().is_empty() else "Çalışma açıldı. Sırayı doğrula seç."
 
 
@@ -975,6 +994,8 @@ func _display(doc: Dictionary, preserve_undo := false) -> void:
 	if not doc.has("locks"):
 		doc.locks = []
 	board.doc = doc
+	keep_layout = false
+	special_boxes.clear_history()
 	_refresh_special_targets()
 	_color_caption()
 	_update_locks()
@@ -1046,6 +1067,8 @@ func _display(doc: Dictionary, preserve_undo := false) -> void:
 			parts.append("%dx%d" % [box.color + 1, box.remaining])
 		lines.append(" ".join(parts))
 	boxes.text = "\n".join(lines)
+	if special_boxes.visible:
+		_show_special_boxes()
 	solutions.text = ""
 	replay.clear()
 	_summary()
@@ -1121,6 +1144,59 @@ func _invalidate() -> void:
 	status.text = "Değişiklikleri doğrulayın veya kutuları yeniden üretin."
 
 
+func _on_layout_changed() -> void:
+	keep_layout = true
+	_refresh_special_targets()
+	_invalidate()
+	status.text = "Düzen değişti. Görünen sırayı yeniden doğrulayın."
+
+
+## Sekme kutu metnini izler. Metin değiştiyse yalnızca sabit yerleşimler yeni kutulara taşınır.
+func _show_special_boxes() -> void:
+	if not special_boxes.visible:
+		return
+	var doc := board.doc
+	if doc.is_empty() or boxes.text.strip_edges().is_empty():
+		special_boxes.open(doc if _same_boxes([]) else {})
+		return
+	var columns := _read_columns()
+	if not _same_boxes(columns):
+		special_boxes.clear_history()
+		if columns.any(func(column): return column.any(func(box): return box.color < 0 or box.color >= doc.palette.size() or box.remaining < 1)) or columns.is_empty():
+			special_boxes.open({}, "Kutu metni okunamadı. Üretim adımında kutu sırasını düzeltin.")
+			return
+		var placed := _place_fixed(columns)
+		if placed.is_empty():
+			special_boxes.open({}, "Elle konan yerleşimler kutu metnine uymuyor. Metni düzeltin veya kutuları yeniden üretin.")
+			return
+		doc.columns = placed
+		doc.erase("manual_specials")
+		keep_layout = false
+		_refresh_special_targets()
+	special_boxes.open(doc)
+
+
+func _place_fixed(columns: Array) -> Array:
+	var settings := {"special_blocks": board.doc.get("special_blocks", {}).duplicate(true), "manual_placements": _manual_special_placements()}
+	for kind in settings.special_blocks:
+		settings.special_blocks[kind].percent = 0
+	return SpecialBlockRules.apply(columns, settings, board.doc.get("special_types", []), 1, board.doc.cells, board.doc.get("hammers", []))
+
+
+# Kutu metni ile belgedeki sütunların rengi ve arı sayısı aynı mı?
+func _same_boxes(columns: Array) -> bool:
+	var own: Array = board.doc.get("columns", [])
+	if own.size() != columns.size():
+		return false
+	for ci in own.size():
+		if own[ci].size() != columns[ci].size():
+			return false
+		for bi in own[ci].size():
+			if own[ci][bi].color != columns[ci][bi].color or own[ci][bi].remaining != columns[ci][bi].remaining:
+				return false
+	return true
+
+
 func _read_columns() -> Array:
 	var columns := []
 	for line in boxes.text.split("\n"):
@@ -1134,7 +1210,7 @@ func _read_columns() -> Array:
 	return columns
 
 
-func _generate(rebuild: bool) -> void:
+func _generate(rebuild: bool, keep := keep_layout) -> void:
 	if busy or board.doc.is_empty():
 		status.text = "Önce bir görsel açın."
 		return
@@ -1164,7 +1240,10 @@ func _generate(rebuild: bool) -> void:
 		status.text = "En az bir kaynak gerekli."
 		return
 	if not rebuild:
-		doc.columns = _read_columns()
+		var typed := _read_columns()
+		options.keep_layout = keep and _same_boxes(typed)
+		if not options.keep_layout:
+			doc.columns = typed
 		var issue := _map_problem(doc)
 		if not issue.is_empty():
 			status.text = issue
@@ -1173,6 +1252,7 @@ func _generate(rebuild: bool) -> void:
 			status.text = "Kutu biçimini ve her rengin toplam birim sayısını kontrol edin. Generatör kapasitesi de arı ister."
 			return
 		options.columns = doc.columns.size()
+	verifying_layout = options.get("keep_layout", false)
 	_begin("Kutular hazırlanıyor" if rebuild else "Kutu sırası doğrulanıyor", generator.generate.bind(doc, options, rebuild))
 
 
@@ -1239,6 +1319,8 @@ func _progress(label: String, done: int, total: int) -> void:
 
 
 func _finish(doc: Dictionary) -> void:
+	var kept := verifying_layout
+	verifying_layout = false
 	if doc.has("generation_error"):
 		status.text = str(doc.generation_error)
 		return
@@ -1246,7 +1328,12 @@ func _finish(doc: Dictionary) -> void:
 		status.text = "Sınır içinde yeterli çözüm bulunamadı. Sütun veya deneme sayısını artırın."
 		return
 	doc.erase("manual_specials")
+	# Görünen düzen doğrulandıysa kutular değişmez, geri alma geçmişi geçerli kalır.
+	var steps := special_boxes.history() if kept else []
 	_display(doc)
+	if kept:
+		keep_layout = true
+		special_boxes.restore_history(steps)
 	doc.difficulty = preset.selected
 	var lines := PackedStringArray()
 	for order in doc.solutions:
@@ -1304,7 +1391,8 @@ func _refresh_special_targets() -> void:
 		kinds.append("board")
 	if not board.doc.is_empty() and "machine" not in kinds:
 		kinds.append("machine")
-	pair_target.clear()
+	# Gizli ve bağlı kutuların kendi sekmesi var.
+	kinds = kinds.filter(func(kind): return kind not in SpecialBoxes.KINDS)
 	var previous := special_kind.text
 	special_kind.clear()
 	special_target.clear()
@@ -1329,8 +1417,6 @@ func _refresh_special_targets() -> void:
 			if box.has("key"):
 				special_target.set_item_text(special_target.item_count - 1, "Kilit %d · S%d K%d · Anahtar (%d,%d)" % [box.key.id, ci + 1, bi + 1, box.key.x + 1, box.key.y + 1])
 			special_target.set_item_metadata(special_target.item_count - 1, [ci, bi])
-			pair_target.add_item("Eş · sütun %d · kutu %d" % [ci + 1, bi + 1])
-			pair_target.set_item_metadata(pair_target.item_count - 1, [ci, bi])
 	for index in board.doc.get("manual_specials", []).size():
 		var placement: Dictionary = board.doc.manual_specials[index]
 		special_target.add_item("Sabit · sütun %d · kutu %d · %s" % [int(placement.column) + 1,
@@ -1375,8 +1461,6 @@ func _on_special_kind_changed(index: int) -> void:
 	var kind := special_kind.get_item_text(index)
 	var config: Dictionary = board.doc.get("special_blocks", {}).get(kind, {"percent": 0, "limit": 999})
 	_loading_special_settings = true
-	pair_target.visible = kind == "linked_box"
-	pair_gap.visible = pair_target.visible
 	for field in [key_x, key_y, key_id]:
 		field.visible = kind == "lock_box"
 	if kind == "lock_box":
@@ -1405,7 +1489,6 @@ func _on_special_kind_changed(index: int) -> void:
 	stack_min.set_value_no_signal(config.get("min_size", 1))
 	stack_max.set_value_no_signal(config.get("max_size", 3))
 	stack_count.set_pressed_no_signal(config.get("show_count", true))
-	pair_gap.value = config.get("max_gap", 0)
 	special_percent.value = int(config.get("percent", 0))
 	special_limit.value = int(config.get("limit", 999))
 	_loading_special_settings = false
@@ -1426,10 +1509,6 @@ func _on_special_kind_changed(index: int) -> void:
 			machines.filter(func(item): return item.get("fixed", false)).size(),
 			machines.reduce(func(sum, item): return sum + item.capacity, 0)]
 		return
-	if kind == "linked_box":
-		count >>= 1
-		fixed_count >>= 1
-		kind = "Bağlı çift"
 	special_summary.text = "%s · %d toplam, %d sabitlenmiş" % [kind, count, fixed_count]
 
 
@@ -1438,14 +1517,8 @@ func _store_special_settings(_value: float) -> void:
 		return
 	var kind := special_kind.get_item_text(special_kind.selected)
 	var settings: Dictionary = board.doc.get("special_blocks", {})
-	if kind == "linked_box" and not preload("res://src/core/special_block_rules.gd").valid_pins(_manual_special_placements(), int(pair_gap.value)):
-		pair_gap.set_value_no_signal(settings.get(kind, {}).get("max_gap", 0))
-		status.text = "Sabit çiftlerin sıra farkı bu sınırı aşıyor."
-		return
 	settings[kind] = {"percent": int(special_percent.value), "limit": int(special_limit.value)}
-	if kind == "linked_box":
-		settings[kind].max_gap = int(pair_gap.value)
-	elif kind == "machine":
+	if kind == "machine":
 		_order_range(machine_min, machine_max, _value)
 		settings[kind].merge({"min_capacity": int(machine_min.value), "max_capacity": int(machine_max.value), "reach": int(machine_reach.value)})
 	elif kind == "board":
@@ -1455,6 +1528,7 @@ func _store_special_settings(_value: float) -> void:
 		_order_range(stack_min, stack_max, _value)
 		settings[kind].merge({"min_size": int(stack_min.value), "max_size": int(stack_max.value), "show_count": stack_count.button_pressed})
 	board.doc.special_blocks = settings
+	keep_layout = false
 	_invalidate()
 
 
@@ -1538,13 +1612,6 @@ func _hammer_add() -> void:
 	_invalidate()
 
 
-func _inside_stack(target: Array) -> bool:
-	for i in range(1, int(target[1]) + 1):
-		if i + int(board.doc.columns[target[0]][i].get("stack_size", 0)) > target[1]:
-			return true
-	return false
-
-
 func _special_add() -> void:
 	if special_kind.text == "machine":
 		status.text = "Generatörü yerleştir düğmesini seçip mozaikte bir hücreye tıklayın."
@@ -1560,11 +1627,11 @@ func _special_add() -> void:
 	if target[0] is String:
 		status.text = "Kaydedilmiş sabit yerleşimi üretmeden yeniden atayamazsınız."
 		return
-	if _inside_stack(target):
+	if BoardRules.inside_stack(board.doc.columns[target[0]], target[1]):
 		status.text = "Önce yığını kaldırın."
 		return
-	if kind in ["hidden_box", "hidden_stack"] and int(target[1]) == 0:
-		status.text = "Gizli kutu başlangıçta ön sıraya yerleştirilemez."
+	if kind == "hidden_stack" and int(target[1]) == 0:
+		status.text = "Gizli yığın başlangıçta ön sıraya yerleştirilemez."
 		return
 	var box: Dictionary = board.doc.columns[target[0]][target[1]]
 	var settings: Dictionary = board.doc.get("special_blocks", {})
@@ -1577,29 +1644,10 @@ func _special_add() -> void:
 		for current_box in column:
 			if current_box.get("special_type", "") == kind:
 				current_count += 1
-	if kind == "linked_box":
-		current_count >>= 1
 	if box.get("special_type", "") != kind and current_count >= int(config.get("limit", 999)):
 		status.text = "Özel blok üst sınırına ulaşıldı."
 		return
-	if kind == "linked_box":
-		var other: Array = pair_target.get_item_metadata(pair_target.selected)
-		if _inside_stack(other):
-			status.text = "Yığın içindeki kutu bağlanamaz."
-			return
-		var mate: Dictionary = board.doc.columns[other[0]][other[1]]
-		if absi(target[0] - other[0]) != 1 or absi(target[1] - other[1]) > int(pair_gap.value):
-			status.text = "Komşu sütundan izin verilen sıra farkında bir eş seçin."
-			return
-		if box.has("special_type") or mate.has("special_type"):
-			status.text = "Bağlamak için iki normal kutu seçin."
-			return
-		box.pair_id = "manual-%d" % Time.get_ticks_usec()
-		mate.pair_id = box.pair_id
-		mate.special_type = kind
-		mate.special_fixed = true
-		config.max_gap = int(pair_gap.value)
-	elif kind == "lock_box":
+	if kind == "lock_box":
 		var key := {"x": int(key_x.value) - 1, "y": int(key_y.value) - 1, "id": int(key_id.value)}
 		for column in board.doc.columns:
 			for other in column:
@@ -1610,7 +1658,7 @@ func _special_add() -> void:
 					return
 		box.key = key
 	elif kind == "hidden_stack":
-		var room := preload("res://src/core/special_block_rules.gd").stack_room(board.doc.columns[target[0]], target[1], int(stack_max.value),
+		var room := SpecialBlockRules.stack_room(board.doc.columns[target[0]], target[1], int(stack_max.value),
 			BoardRules.rows_in(board.doc.get("hammers", []), target[0]))
 		if room < stack_min.value:
 			status.text = "Yığın için yeterli ardışık normal kutu yok."
@@ -1621,6 +1669,7 @@ func _special_add() -> void:
 	box.special_type = kind
 	box.special_fixed = true
 	board.doc.special_blocks = settings
+	special_boxes.clear_history()
 	_refresh_special_targets()
 	_invalidate()
 
@@ -1651,17 +1700,8 @@ func _special_remove() -> void:
 		_refresh_special_targets()
 		_invalidate()
 		return
-	var box: Dictionary = board.doc.columns[target[0]][target[1]]
-	var id: Variant = box.get("pair_id")
-	for column in board.doc.columns:
-		for item in column:
-			if is_same(box, item) or (id != null and item.get("pair_id") == id):
-				item.erase("key")
-				item.erase("stack_size")
-				item.erase("show_count")
-				item.erase("special_type")
-				item.erase("special_fixed")
-				item.erase("pair_id")
+	SpecialBlockRules.clear_box(board.doc.columns, Vector2i(target[0], target[1]))
+	special_boxes.clear_history()
 	_refresh_special_targets()
 	_invalidate()
 

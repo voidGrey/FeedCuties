@@ -117,6 +117,11 @@ Paralel önizlemede arıların varış sırası kayıttan farklı olabilir. Her 
 Doğrulama, tek tek seçimle ulaşılan durumları özetleriyle bir kez dener. Bütün dallar kilitlenirse çözüm yoktur. Durum sınırı dolarsa sonuç kanıt sayılmaz ve ayrı bildirilir.
 Arama aynı LevelSession kurallarını kullanır. Dallar oturumun kopyasıyla ilerler, böylece ikinci bir kural seti gerekmez.
 
+### 037 · Özel kutular sekmesi
+
+Sekme bölüm belgesinin kutularını doğrudan değiştirir ve engel nedenlerini SpecialBlockRules’tan alır. Böylece ikinci bir veri veya kural seti oluşmaz.
+Görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz. Aksi halde kullanıcının gördüğü düzenle çözülen düzen farklı olurdu. Geri alma, kutuların ve iki türün ayarlarının anlık görüntüsünü birlikte saklar.
+
 ### 038 · Ek slot jokeri
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.

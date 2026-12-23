@@ -219,6 +219,45 @@ static func _fill_pairs(columns: Array, rng: RandomNumberGenerator, chance: int,
 				break
 
 
+## Kutunun gizlenmesine engel olan neden. Boş metin, yerleşimin uygun olduğunu gösterir.
+static func hide_problem(columns: Array, at: Vector2i) -> String:
+	if at.y == 0:
+		return "Gizli kutu başlangıçta ön sıraya yerleştirilemez."
+	return _taken(columns, at, "hidden_box")
+
+
+## İki kutunun bağlanmasına engel olan neden. Eş seçilmeden önce yalnızca ilk uç denetlenir.
+static func pair_problem(columns: Array, first: Vector2i, second: Variant = null, gap := 0) -> String:
+	var issue := _taken(columns, first)
+	if second == null or not issue.is_empty():
+		return issue
+	if first == second:
+		return "Kutu kendisine bağlanamaz."
+	if absi(first.x - second.x) != 1:
+		return "Eş, komşu sütunda olmalı."
+	if absi(first.y - second.y) > gap:
+		return "Sıra farkı %d. Azami fark %d." % [absi(first.y - second.y), gap]
+	return _taken(columns, second)
+
+
+static func _taken(columns: Array, at: Vector2i, allowed := "") -> String:
+	if BoardRules.inside_stack(columns[at.x], at.y):
+		return "Kutu gizli yığının içinde. Önce yığını kaldırın."
+	var kind: String = columns[at.x][at.y].get("special_type", "")
+	return "" if kind.is_empty() or kind == allowed else "Bu kutuda başka bir özel tür var. Önce onu silin."
+
+
+## Kutunun yalnızca özel niteliğini kaldırır. Bağlı kutuda iki ucu da temizler.
+static func clear_box(columns: Array, at: Vector2i) -> void:
+	var box: Dictionary = columns[at.x][at.y]
+	var id: Variant = box.get("pair_id")
+	for column in columns:
+		for item in column:
+			if is_same(box, item) or (id != null and item.get("pair_id") == id):
+				for key in ["key", "stack_size", "show_count", "special_type", "special_fixed", "pair_id"]:
+					item.erase(key)
+
+
 static func valid_keys(columns: Array, cells: Array, pins := false) -> bool:
 	var ids := {}
 	var positions := {}
