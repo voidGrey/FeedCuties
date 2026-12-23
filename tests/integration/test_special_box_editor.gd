@@ -333,3 +333,176 @@ func test_workshop_fits_the_smallest_window_for_every_kind() -> void:
 			assert_false(editor.key_x.visible or editor.machine_id.visible or editor.board_id.visible)
 			editor._finish(_doc([4, 4]))
 	await get_tree().process_frame
+
+
+func _board(id := 1, hp := 1) -> Dictionary:
+	return {"id": id, "hp": hp, "cells": [[0, 0]]}
+
+
+func test_stack_tool_obeys_its_limits_and_can_be_resized_and_removed() -> void:
+	var tab := _tab(_doc([5, 3], {"hidden_stack": {"percent": 0, "limit": 1, "min_size": 2, "max_size": 3, "show_count": false}}))
+	var plain := _kinds(tab.doc)
+	tab.choose_tool(Tab.Tool.STACK)
+	tab.use_box(Vector2i(0, 0))
+	assert_string_contains(tab.strip.text, "ön sıraya")
+	tab.use_box(Vector2i(0, 4))
+	assert_string_contains(tab.strip.text, "en az 2")
+	tab.use_box(Vector2i(0, 1))
+	var box: Dictionary = tab.doc.columns[0][1]
+	assert_eq([box.special_type, box.stack_size, box.show_count, box.special_fixed], ["hidden_stack", 3, false, true])
+	assert_eq(tab.tool, Tab.Tool.SELECT)
+	assert_true(tab.stack_panel.is_visible_in_tree())
+	assert_eq(tab.grid.stacked.size(), 3)
+	tab.stack_size.value = 5
+	assert_eq(int(tab.stack_size.value), 3)
+	assert_string_contains(tab.strip.text, "en çok 4")
+	tab.stack_size.value = 4
+	tab.stack_show.button_pressed = true
+	assert_eq([tab.doc.columns[0][1].stack_size, tab.doc.columns[0][1].show_count], [4, true])
+	assert_true(Rules.valid_stacks(tab.doc.columns))
+	tab.grid.selected = NONE
+	tab.choose_tool(Tab.Tool.STACK)
+	tab.use_box(Vector2i(1, 1))
+	assert_string_contains(tab.strip.text, "sınırı dolu")
+	tab.choose_tool(Tab.Tool.ERASE)
+	tab.use_box(Vector2i(0, 1))
+	assert_eq(_kinds(tab.doc), plain)
+	assert_false(tab.doc.columns[0][1].has("stack_size"))
+	tab.fields["hidden_stack.min_size"].value = 6
+	assert_eq(tab.config("hidden_stack").max_size, 6)
+
+
+func test_lock_tool_places_a_free_key_that_can_be_moved() -> void:
+	var doc := _doc([3, 3])
+	doc.cells = [[0, 0, 0], [0, 0, 0], [-1, -1, -1]]
+	doc.machines = [{"id": 1, "x": 2, "y": 2, "color": 0, "capacity": 1, "area": [[2, 1]]}]
+	var tab := _tab(doc)
+	tab.brush.button_pressed = true
+	tab.choose_tool(Tab.Tool.LOCK)
+	for at in [Vector2i(0, 0), Vector2i(1, 2)]:
+		tab.use_box(at)
+	assert_eq(tab.total("lock_box", true), 2)
+	assert_true(Rules.valid_keys(doc.columns, doc.cells))
+	assert_eq([doc.columns[0][0].key.id, doc.columns[1][2].key.id], [1, 2])
+	assert_true(tab.key_panel.is_visible_in_tree())
+	var first: Dictionary = doc.columns[0][0].key
+	tab.set_key({"x": first.x, "y": first.y})
+	assert_string_contains(tab.strip.text, "1 numaralı anahtar")
+	tab.set_key({"id": 1})
+	assert_string_contains(tab.strip.text, "zaten kullanılıyor")
+	assert_eq(int(tab.key_fields.id.value), 2)
+	tab.set_key({"x": 2, "y": 2})
+	assert_string_contains(tab.strip.text, "generatör")
+	tab.key_map.picked.emit(Vector2i(0, 2))
+	assert_eq(doc.columns[1][2].key, {"id": 2, "x": 0, "y": 2})
+	tab.key_fields.x.value = 2
+	assert_eq(doc.columns[1][2].key.x, 1)
+	# Art arda taşımalar tek adımda geri alınır.
+	tab.undo()
+	assert_ne(int(tab.doc.columns[1][2].key.y), 2)
+	assert_eq(tab.total("lock_box"), 2)
+	tab.remove(Vector2i(1, 2))
+	assert_false(tab.doc.columns[1][2].has("key"))
+
+
+func test_hammer_tool_targets_a_board_and_history_restores_hammers() -> void:
+	var doc := _doc([3, 3])
+	var tab := _tab(doc)
+	tab.choose_tool(Tab.Tool.HAMMER)
+	tab.use_box(Vector2i(0, 1))
+	assert_string_contains(tab.strip.text, "tahta yok")
+	doc.boards = [_board(), _board(4, 2)]
+	doc.boards[1].cells = [[1, 0]]
+	doc.columns[1][1].merge({"special_type": "hidden_stack", "stack_size": 2, "show_count": true, "special_fixed": true})
+	tab.open(doc)
+	tab.brush.button_pressed = true
+	tab.choose_tool(Tab.Tool.HAMMER)
+	tab.hammer_target.select(1)
+	tab.use_box(Vector2i(0, 1))
+	assert_eq(doc.hammers, [{"column": 0, "row": 1, "target": 4, "fixed": true}])
+	assert_true(doc.boards[1].fixed)
+	assert_string_contains(tab.hammer_target.get_item_text(1), "1 / 2")
+	tab.use_box(Vector2i(1, 2))
+	assert_string_contains(tab.strip.text, "yığının içinde")
+	tab.use_box(Vector2i(0, 3))
+	assert_eq(tab.total("hammer"), 2)
+	# Çekiç, yığının ortasında kalamaz.
+	tab.choose_tool(Tab.Tool.STACK)
+	tab.fields["hidden_stack.min_size"].value = 2
+	tab.grid.selected = NONE
+	tab.use_box(Vector2i(0, 1))
+	assert_eq(doc.columns[0][1].stack_size, 2)
+	tab.undo()
+	tab.choose_tool(Tab.Tool.ERASE)
+	tab.use_box(Vector2i(0, 1))
+	assert_eq(tab.total("hammer"), 1)
+	tab.remove_hammer(tab.hammers()[0])
+	assert_eq(tab.total("hammer"), 0)
+	tab.undo()
+	tab.undo()
+	assert_eq(tab.total("hammer"), 2)
+	# Tahta silindiyse çekici geri gelmez.
+	tab.redo()
+	doc.boards.remove_at(1)
+	tab.undo()
+	assert_eq(tab.total("hammer"), 0)
+
+
+func test_clicking_an_automatic_box_with_its_own_tool_pins_it() -> void:
+	var tab := _tab(_doc([6, 6], {"hidden_stack": {"percent": 100, "limit": 1, "min_size": 2, "max_size": 2}, "lock_box": {"percent": 100, "limit": 1}}))
+	assert_true(tab.refresh_auto("hidden_stack", 3))
+	assert_true(tab.refresh_auto("lock_box", 3))
+	for entry in [["hidden_stack", Tab.Tool.STACK], ["lock_box", Tab.Tool.LOCK]]:
+		assert_eq([tab.total(entry[0]), tab.total(entry[0], true)], [1, 0])
+		for ci in 2:
+			for bi in 6:
+				if tab.doc.columns[ci][bi].get("special_type", "") == entry[0]:
+					tab.grid.selected = NONE
+					tab.choose_tool(entry[1])
+					tab.use_box(Vector2i(ci, bi))
+		assert_eq([tab.total(entry[0]), tab.total(entry[0], true)], [1, 1])
+
+
+func test_search_button_solves_every_manual_kind_and_reports_the_result() -> void:
+	var doc := _doc([5, 5], {"hidden_stack": {"percent": 0, "limit": 9, "min_size": 2, "max_size": 2}})
+	doc.boards = [_board()]
+	var editor := _editor(doc)
+	var tab: Control = editor.special_boxes
+	assert_string_contains(tab.verdict.text, "henüz doğrulanmadı")
+	for step in [[Tab.Tool.STACK, Vector2i(0, 1)], [Tab.Tool.LOCK, Vector2i(0, 4)], [Tab.Tool.HIDE, Vector2i(1, 1)],
+			[Tab.Tool.LINK, Vector2i(0, 3)], [Tab.Tool.LINK, Vector2i(1, 3)]]:
+		tab.grid.selected = NONE
+		tab.choose_tool(step[0])
+		tab.use_box(step[1])
+	tab.set_key({"x": 9, "y": 0})
+	tab.verify_button.pressed.emit()
+	await _wait(editor)
+	assert_string_contains(tab.verdict.text, "çekiç eksik")
+	tab.grid.selected = NONE
+	tab.choose_tool(Tab.Tool.HAMMER)
+	tab.use_box(Vector2i(1, 1))
+	var before := JSON.stringify([editor.board.doc.columns, editor.board.doc.hammers])
+	tab.verify_button.pressed.emit()
+	await _wait(editor)
+	assert_string_contains(tab.verdict.text, "Doğrulandı", editor.status.text)
+	assert_eq(JSON.stringify([editor.board.doc.columns, editor.board.doc.hammers]), before)
+	assert_false(editor._publication().is_empty(), editor.status.text)
+	tab.undo()
+	assert_string_contains(tab.verdict.text, "henüz doğrulanmadı")
+	await get_tree().process_frame
+
+
+func test_repeated_search_goes_deeper_until_the_layout_changes() -> void:
+	var editor := _editor(_doc([3, 3]))
+	var tab: Control = editor.special_boxes
+	var limited := {"search_limited": true, "generation_error": "Arama sınırında."}
+	editor._finish(limited)
+	assert_eq(editor.search_depth, 4)
+	assert_string_contains(tab.verdict.text, "4 kat")
+	for i in 5:
+		editor._finish(limited)
+	assert_eq(editor.search_depth, editor.DEEPEST_SEARCH)
+	tab.choose_tool(Tab.Tool.HIDE)
+	tab.use_box(Vector2i(0, 1))
+	assert_eq(editor.search_depth, 1)
+	await get_tree().process_frame
