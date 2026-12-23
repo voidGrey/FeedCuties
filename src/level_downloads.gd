@@ -183,6 +183,13 @@ func choose_luck(index: int) -> bool:
 	return true
 
 
+## Makine anlatımının görüldüğünü kaydeder.
+func see_guide() -> bool:
+	var fortune := luck.duplicate(true)
+	fortune.guide = 1
+	return _save(current, gold, seconds, jokers, looks, fortune)
+
+
 func can_rescue(n: int) -> bool:
 	return n == current and Luck.can_rescue(luck, n)
 

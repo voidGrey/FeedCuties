@@ -142,9 +142,19 @@ icon_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 19
 text = "Şans makinesi"
 horizontal_alignment = 1
+
+[node name="Help" type="Button" parent="Margin/Rows/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+size_flags_vertical = 4
+theme_type_variation = &"RoundButton"
+theme_override_font_sizes/font_size = 20
+tooltip_text = "Nasıl oynanır?"
+text = "?"
 
 [node name="Purse" type="PanelContainer" parent="Margin/Rows/Top"]
 unique_name_in_owner = true
@@ -255,23 +265,12 @@ size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 0
 
-[node name="StepRow" type="HBoxContainer" parent="Margin/Rows/Tour/Row/Texts"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="StepText" type="Label" parent="Margin/Rows/Tour/Row/Texts/StepRow"]
+[node name="StepText" type="Label" parent="Margin/Rows/Tour/Row/Texts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
-text = "Tur: 1. bölüm / 5"
-
-[node name="Steps" type="Control" parent="Margin/Rows/Tour/Row/Texts/StepRow"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(98, 18)
-size_flags_vertical = 4
-mouse_filter = 2
+text = "Sandığa 5 bölüm kaldı"
 
 [node name="HoneyBar" type="ProgressBar" parent="Margin/Rows/Tour/Row/Texts"]
 unique_name_in_owner = true
@@ -282,12 +281,24 @@ theme_override_styles/fill = SubResource("Honey")
 step = 0.01
 show_percentage = false
 
-[node name="HoneyText" type="Label" parent="Margin/Rows/Tour/Row/Texts"]
+[node name="HoneyRow" type="HBoxContainer" parent="Margin/Rows/Tour/Row/Texts"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HoneyText" type="Label" parent="Margin/Rows/Tour/Row/Texts/HoneyRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "0 / 80 bal"
 clip_text = true
+
+[node name="Steps" type="Control" parent="Margin/Rows/Tour/Row/Texts/HoneyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(98, 18)
+size_flags_vertical = 4
+mouse_filter = 2
 
 [node name="Stage" type="Control" parent="Margin/Rows"]
 unique_name_in_owner = true
@@ -343,7 +354,7 @@ theme_override_font_sizes/font_size = 15
 theme_override_constants/icon_max_width = 26
 icon = ExtResource("bag")
 expand_icon = true
-text = "Resimlerim"
+text = "Makinem"
 
 [node name="Book" type="Button" parent="Margin/Rows/Low"]
 unique_name_in_owner = true
@@ -355,7 +366,7 @@ theme_override_font_sizes/font_size = 15
 theme_override_constants/icon_max_width = 26
 icon = ExtResource("book")
 expand_icon = true
-text = "Birleşimler"
+text = "Üçlüler"
 
 [node name="Effects" type="Node2D" parent="."]
 unique_name_in_owner = true

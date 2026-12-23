@@ -327,7 +327,7 @@ custom_minimum_size = Vector2(210, 50)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"YellowButton"
-text = "Son şans çevirmesi"
+text = "Son bir şans dene"
 
 [node name="Retry" type="Button" parent="HUD/Result/Card/Content"]
 custom_minimum_size = Vector2(210,44)

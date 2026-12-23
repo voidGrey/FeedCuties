@@ -29,7 +29,7 @@ func open(wallet: Node, level: int, kinds: Array) -> void:
 	_level = level
 	_kinds = kinds
 	_busy = false
-	%Text.text = "Üç aynı joker çıkarsa oyun sürer.\nBölüm başına bir kez çevirebilirsin."
+	%Text.text = "3 aynı joker gelirse onu hemen kullanırsın.\nHer bölümde bir kez deneyebilirsin."
 	%Spin.disabled = false
 	%Cancel.disabled = false
 	%Cancel.modulate.a = 1.0
@@ -51,7 +51,7 @@ func _spin() -> void:
 		return
 	var result: Dictionary = account.rescue(_level, _kinds)
 	if result.is_empty():
-		%Text.text = "Kaydedilemedi. Tekrar dene."
+		%Text.text = "Kaydedemedik. Bir daha dene."
 		Feedback.play("deny")
 		return
 	_busy = true
@@ -62,7 +62,7 @@ func _spin() -> void:
 	var won: bool = not result.kind.is_empty()
 	_cabinet.mood("happy" if won else "sad")
 	if won:
-		%Text.text = "%s çıktı!\nOyuna devam." % Items.Jokers.TITLES[result.kind]
+		%Text.text = "%s geldi!\nOyuna devam." % Items.Jokers.TITLES[result.kind]
 		Feedback.play("combo")
 		Feedback.vibrate(120)
 		_cabinet.hop()
@@ -70,7 +70,7 @@ func _spin() -> void:
 			_cabinet.reels[i].pop(0.4)
 			%Effects.burst(_cabinet.reel_center(i) - global_position, [Color("ffcf34"), Color("ff6f91"), Color("59c8f0")], 16)
 	else:
-		%Text.text = "Olmadı.\nBölümü baştan deneyebilirsin."
+		%Text.text = "Bu sefer olmadı.\nBölümü baştan oynayabilirsin."
 		Feedback.play("lose")
 	await get_tree().create_timer(1.3).timeout
 	_busy = false

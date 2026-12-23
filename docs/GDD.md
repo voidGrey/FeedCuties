@@ -94,7 +94,7 @@ Oyuncu seviyesi bölüm numarasından bağımsızdır. XP yalnızca kazanınca v
 
 Kazanılan her bölümden sonra makine çevrilir. Easy ve Normal 2, Hard 3, Extreme 4 çevirme verir. Makine gerçek parayla veya gold ile çalışmaz, çevirme satılmaz. Görünümü bal ve ahşaptır, kumarhane öğesi kullanılmaz.
 
-**Tur** kazanılan 5 bölümdür. Kaybetmek turu bozmaz.
+**Tur** kazanılan 5 bölümdür. Kaybetmek turu bozmaz. Oyuncuya “tur” denmez, ekranda sandığa kaç bölüm kaldığı yazar.
 
 1. Her çevirmede makinedeki resimlerden üçü çıkar. Resimler bal, gold veya joker verir ve birbirini etkiler.
 2. Çevirmeler bitince üç resimden biri seçilir, seçilenden 2 tane makineye eklenir.
@@ -104,9 +104,11 @@ Kazanılan her bölümden sonra makine çevrilir. Easy ve Normal 2, Hard 3, Extr
 
 Hedef 80 baldır. Dolan her turdan sonra 24 artar, dolmayan turdan sonra 24 azalır. Biten ilk yedi turun her biri seçeneklere yeni bir resim veya parça ekler.
 
+**Anlatım** ilk açılışta kendiliğinden açılır: makinedeki resimler, sandık ve makineyi güçlendirme. Sonra soru işareti düğmesiyle açılır.
+
 **Joker** aynı joker resminden ikisi birlikte çıkınca kazanılır. Üç çevirmede hiç joker çıkmazsa sıradaki kesin verir. Cepte yer yoksa 15 gold verilir.
 
-**Sürprizler** — Altın resim (%3), beklenmedik bal yağmuru (%2) ve on gizli birleşim. Bulunan birleşim deftere yazılır, ilk bulunuşunda 30 gold verir.
+**Sürprizler** — Kazancı üçe katlayan altın resim (%3, joker resmiyse tek başına 2 joker verir), beklenmedik bal yağmuru (%2) ve on gizli birleşim (ekranda “Üçlüler”). Bulunan birleşim deftere yazılır, ilk bulunuşunda 30 gold verir.
 
 **Son şans** — Kilitlenen oyuncu bölüm başına bir kez makineyi çevirebilir. %40 ihtimalle o an işe yarayan bir joker çıkar ve oyun sürer.
 

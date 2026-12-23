@@ -45,7 +45,7 @@ const LIMIT := 1000000
 static func start() -> Dictionary:
 	return {"level": 1, "xp": 0, "ups": 0, "upgrades": {}, "spins": 0, "free": 0, "step": 0, "tier": 0, "honey": 0,
 		"bag": Items.START_BAG.duplicate(), "parts": [], "growth": 0, "tours": 0, "dry": 0, "picks": [], "options": [],
-		"book": [], "rescued": 0, "plain_chests": 0}
+		"book": [], "rescued": 0, "plain_chests": 0, "guide": 0}
 
 
 static func xp_needed(level: int) -> int:
@@ -338,6 +338,9 @@ static func parse(data: Variant, cleared: int) -> Dictionary:
 	for key in ["ups", "spins", "free", "honey", "growth", "tours", "dry", "rescued", "plain_chests", "level"]:
 		if Codec._integer(data.get(key), 1 if key == "level" else 0, 2147483647 if key == "rescued" else LIMIT):
 			state[key] = int(data[key])
+	# Anlatım bir kez kendiliğinden açılır.
+	if Codec._integer(data.get("guide"), 0, 1):
+		state.guide = int(data.guide)
 	if Codec._integer(data.get("step"), 0, TOUR):
 		state.step = int(data.step)
 	if Codec._integer(data.get("tier"), 0, MOST_TIER):

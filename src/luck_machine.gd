@@ -35,6 +35,7 @@ var _joker_icons := {}
 func _ready() -> void:
 	%Back.pressed.connect(leave)
 	%Go.pressed.connect(_go)
+	%Help.pressed.connect(func(): _open_page("open_guide"))
 	%Bag.pressed.connect(func(): _open_page("open_bag"))
 	%Book.pressed.connect(func(): _open_page("open_book"))
 	_cabinet.pulled.connect(_on_lever)
@@ -67,6 +68,10 @@ func open(wallet: Node, gained := 0) -> void:
 	show()
 	_place_cabinet()
 	Motion.fade_in(self)
+	if not account.luck.guide:
+		_popup.open_guide(account.luck)
+		await _popup.closed
+		account.see_guide()
 	if gained > 0:
 		await _fill_xp(gained)
 	_advance()
@@ -133,18 +138,11 @@ func _show_state() -> void:
 
 
 func _show_tour() -> void:
-	if _step == 0:
-		%StepText.text = "Yeni tur"
-	elif _step == State.TOUR:
-		%StepText.text = "Büyük çevirme!"
-	else:
-		%StepText.text = "Tur: %d. bölüm" % _step
+	%StepText.text = "Sandık açılıyor, bal 2 kat!" if _step == State.TOUR else "Sandığa %d bölüm kaldı" % (State.TOUR - _step)
 	%Steps.queue_redraw()
 	%HoneyBar.max_value = _goal
 	%HoneyBar.value = _honey
 	%HoneyText.text = "%d / %d bal" % [roundi(_honey), _goal]
-	if _step == State.TOUR:
-		%HoneyText.text += "  •  bal 2 kat"
 
 
 func _show_joker(kind: String, count: int) -> void:
@@ -165,15 +163,15 @@ func _advance() -> void:
 		"spin":
 			%Go.text = "Çevir  ×%d" % spins
 			if _step == State.TOUR:
-				_say("Turun son bölümü. Çıkan bal iki kat sayılır!")
+				_say("Çevirişlerin bitince sandık açılacak!")
 			elif luck.dry >= State.DRY_SPINS:
-				_say("Makine ısındı. Bu çevirmede kesin joker var!")
+				_say("Makine ısındı. Bu sefer joker kesin!")
 			else:
-				_say("Kolu çek, resimler dönsün.")
+				_say("Kolu çek, şansını dene!")
 			_pulse_go()
 		"":
 			%Go.text = "Tamam"
-			_say("Her kazandığın bölüm yeni çevirme verir. 5 bölümde bir kavanoz açılır.")
+			_say("Şimdilik bu kadar. Bölüm kazan, yine çevir!")
 		_:
 			%Go.text = "Seç"
 			if job == "upgrade":
@@ -208,7 +206,7 @@ func _open_page(page: String) -> void:
 func _on_chosen(index: int) -> void:
 	var job := State.next(account.luck)
 	if not account.choose_luck(index):
-		_say("Kaydedilemedi. Tekrar dene.")
+		_say("Kaydedemedik. Bir daha dene.")
 		Feedback.play("deny")
 		return
 	if job != "upgrade":
@@ -222,7 +220,7 @@ func _spin() -> void:
 	var pool: Array = account.luck.bag.duplicate()
 	var result: Dictionary = account.spin_luck()
 	if result.is_empty():
-		_say("Kaydedilemedi. Tekrar dene.")
+		_say("Kaydedemedik. Bir daha dene.")
 		Feedback.play("deny")
 		return
 	_busy = true
@@ -255,7 +253,8 @@ func _show_specials(result: Dictionary, golden: Array) -> void:
 			if golden[i]:
 				%Effects.burst(_cabinet.reel_center(i), [Color("ffe27a"), Color.WHITE], 18)
 		Feedback.play("unlock", 1.2)
-		_say("Altın resim! Kazancı 3 kat.")
+		var joker: bool = result.cells.any(func(cell): return cell.golden and Items.is_joker(cell.as))
+		_say("Altın joker! Tek başına 2 joker veriyor." if joker else "Altın resim! 3 kat kazandırıyor.")
 		await _wait(0.45)
 	if not result.combo.is_empty():
 		var combo: Dictionary = Items.COMBOS[result.combo]
@@ -266,7 +265,7 @@ func _show_specials(result: Dictionary, golden: Array) -> void:
 		Feedback.play("combo")
 		Feedback.vibrate(60)
 		var reward: String = _popup.combo_reward(combo)
-		_banner(combo.title, "Yeni birleşim!  %s  +%d gold" % [reward, State.DISCOVERY_GOLD] if result.discovered else reward)
+		_banner(combo.title, "Yeni üçlü buldun!  %s  +%d gold" % [reward, State.DISCOVERY_GOLD] if result.discovered else reward)
 		if result.discovered:
 			_throw_confetti()
 		await _wait(1.3 if result.discovered else 0.9)
@@ -308,14 +307,15 @@ func _count(result: Dictionary) -> void:
 	_run_numbers(total)
 	if not result.won.is_empty():
 		_cabinet.mood("happy")
-		for kind in result.won:
-			await _give_joker(kind, result)
+		for kind in Jokers.KINDS:
+			if kind in result.won:
+				await _give_joker(kind, result)
 	if result.spare > 0:
-		_say("Joker cebin dolu. Yerine %d gold aldın." % (State.SPARE_GOLD * result.spare))
+		_say("Cebin dolu. Sığmayan joker yerine %d gold aldın." % (State.SPARE_GOLD * result.spare))
 	elif result.won.is_empty():
 		_say(_summary(total))
 	if result.windmill and not result.free:
-		_say("%s  Fırıldak bedava bir çevirme verdi!" % %Say.text)
+		_say("%s  Fırıldak döndü, bir kez daha çevir!" % %Say.text)
 	await _wait(0.55)
 
 
@@ -325,7 +325,7 @@ func _summary(total: Dictionary) -> String:
 		gains.append("+%d bal" % total.honey)
 	if total.gold > 0:
 		gains.append("+%d gold" % total.gold)
-	return "  ".join(gains) if gains else "Bu sefer boş. Sıradakine!"
+	return "  ".join(gains) if gains else "Bu sefer bir şey çıkmadı."
 
 
 func _run_numbers(total: Dictionary) -> void:
@@ -358,7 +358,8 @@ func _give_joker(kind: String, result: Dictionary) -> void:
 	from = from / count if count else _cabinet.reel_center(1)
 	Feedback.play("unlock")
 	Feedback.vibrate(70)
-	_say("%s jokeri kazandın!" % Jokers.TITLES[kind])
+	var won: int = result.won.count(kind)
+	_say("%s%s jokeri kazandın!" % ["%d " % won if won > 1 else "", Jokers.TITLES[kind]])
 	var middle := size * Vector2(0.5, 0.5)
 	var glow := Sprite2D.new()
 	glow.texture = Art.GLOW
@@ -377,6 +378,12 @@ func _give_joker(kind: String, result: Dictionary) -> void:
 	tween.parallel().tween_property(glow, "modulate:a", 0.95, 0.2)
 	tween.parallel().tween_property(glow, "rotation", 0.8, 1.2)
 	tween.parallel().tween_callback(func(): %Effects.burst(middle, PARTY, 24)).set_delay(0.25)
+	if won > 1:
+		tween.tween_callback(func():
+			_float_text(middle + Vector2(62, 44), "×%d" % won, Art.GOLD_COLOR, 44)
+			%Effects.burst(middle, PARTY, 24)
+			Feedback.play("unlock", 1.25))
+		tween.tween_interval(0.5)
 	tween.tween_property(glow, "modulate:a", 0.0, 0.15)
 	var target := _center(_joker_icons[kind].get_child(0))
 	tween.parallel().tween_property(icon, "position", target, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
@@ -384,7 +391,7 @@ func _give_joker(kind: String, result: Dictionary) -> void:
 	await tween.finished
 	icon.queue_free()
 	glow.queue_free()
-	_show_joker(kind, _joker_icons[kind].get_child(1).text.to_int() + 1)
+	_show_joker(kind, _joker_icons[kind].get_child(1).text.to_int() + won)
 	Motion.pop(_joker_icons[kind])
 	%Effects.burst(target, PARTY, 10)
 	Feedback.play("land", 1.3)
@@ -492,8 +499,8 @@ func _fly(texture: Texture2D, from: Vector2, to: Vector2, count: int, landed: Ca
 		tween.tween_callback(bit.queue_free)
 
 
-func _float_text(at: Vector2, text: String, color: Color) -> void:
-	var label := Art.label(text, 26, true)
+func _float_text(at: Vector2, text: String, color: Color, font := 26) -> void:
+	var label := Art.label(text, font, true)
 	label.add_theme_color_override("font_color", color)
 	label.add_theme_color_override("font_outline_color", Art.INK)
 	label.add_theme_constant_override("outline_size", 9)
@@ -566,6 +573,9 @@ func _draw_honey() -> void:
 func _draw_steps() -> void:
 	var dots: Control = %Steps
 	for i in State.TOUR:
+		if i == State.TOUR - 1:
+			dots.draw_texture_rect(Art.icon("chest"), Rect2(i * 20 - 2, -3, 25, 25), false)
+			continue
 		var center := Vector2(9 + i * 20, dots.size.y / 2)
 		var hex := PackedVector2Array()
 		for corner in 6:

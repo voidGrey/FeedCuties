@@ -20,6 +20,7 @@ var wallet: Downloads
 func before_each() -> void:
 	wallet = _wallet("user://luck-test-" + Crypto.new().generate_random_bytes(8).hex_encode())
 	wallet._rng.seed = 5
+	wallet.luck.guide = 1
 
 
 func after_each() -> void:
@@ -117,7 +118,7 @@ func test_whole_tour_plays_to_the_chest() -> void:
 	assert_eq(wallet.luck.step, 0)
 	assert_eq(wallet.luck.tours, 1)
 	assert_eq(machine.get_node("%Gold").text, str(wallet.gold))
-	assert_eq(machine.get_node("%StepText").text, "Yeni tur")
+	assert_eq(machine.get_node("%StepText").text, "Sandığa 5 bölüm kaldı")
 	machine.get_node("%Go").pressed.emit()
 	assert_signal_emitted_with_parameters(machine, "closed", [true])
 
@@ -132,6 +133,30 @@ func test_pending_choice_survives_leaving() -> void:
 	machine.leave()
 	assert_signal_emitted_with_parameters(machine, "closed", [false])
 	assert_eq(_saved().luck.options, options)
+
+
+func test_guide_opens_by_itself_only_once() -> void:
+	wallet.luck.guide = 0
+	wallet.complete(1)
+	var machine := _machine()
+	machine.open(wallet)
+	var popup := machine.get_node("%Popup")
+	var title: Label = popup.get_node("Center/Card/Rows/Title")
+	var titles := []
+	for i in 3:
+		assert_true(popup.visible)
+		titles.append(title.text)
+		popup.get_node("Center/Card/Rows/Close").pressed.emit()
+	assert_eq(titles, ["Şans makinesi", "Sandık ne zaman açılır?", "Makineni güçlendir"])
+	assert_false(popup.visible)
+	assert_eq(_saved().luck.guide, 1)
+	machine.open(wallet)
+	assert_false(popup.visible)
+	machine.get_node("%Help").pressed.emit()
+	assert_true(popup.visible)
+	machine.leave()
+	assert_false(popup.visible, "Geri tuşu sayfa çevirmez, anlatımı kapatır")
+	assert_true(machine.visible)
 
 
 func test_info_pages_open_and_close() -> void:
@@ -166,7 +191,8 @@ func test_rescue_joker_ignores_the_pocket_limit_and_is_saved() -> void:
 	assert_eq(wallet.jokers.bomb, 4)
 	assert_eq(_saved().jokers.bomb, 4)
 	assert_false(wallet.can_rescue(1))
-	await wait_for_signal(rescue.finished, 5.0)
+	# Süre hızlandırılmış oyun saatiyledir, yavaş makinede de yetmeli.
+	await wait_for_signal(rescue.finished, 100.0)
 	assert_signal_emitted_with_parameters(rescue, "finished", ["bomb"])
 
 
@@ -195,7 +221,7 @@ func test_screens_fit_the_smallest_phone() -> void:
 	machine.open(wallet)
 	await wait_physics_frames(4)
 	var screen := Rect2(0, 0, 360, 640)
-	for path in ["%Back", "%Purse", "%Go", "%Bag", "%Book", "%Pocket", "%Tour", "%Popup/Center/Card"]:
+	for path in ["%Back", "%Help", "%Purse", "%Go", "%Bag", "%Book", "%Pocket", "%Tour", "%Popup/Center/Card"]:
 		assert_true(screen.encloses(machine.get_node(path).get_global_rect()), path)
 	assert_gt(machine.get_node("%Cabinet").scale.x, 0.5)
 	assert_eq(machine.get_node("%Cabinet").reels.size(), 4)

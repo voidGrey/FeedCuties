@@ -83,7 +83,7 @@ func _refresh_luck() -> void:
 	var luck: Dictionary = LevelDownloads.luck
 	var spins: int = luck.spins + luck.free
 	var waiting := not Luck.next(luck).is_empty()
-	%LuckText.text = "Seviye %d  •  %s" % [luck.level, "Yeni tur" if luck.step == 0 else "Tur: %d / %d" % [luck.step, Luck.TOUR]]
+	%LuckText.text = "Sandık seni bekliyor!" if luck.step == Luck.TOUR else "Sandığa %d bölüm kaldı" % (Luck.TOUR - luck.step)
 	%LuckBadge.visible = waiting
 	%LuckBadge.text = "×%d" % spins if spins > 0 else "!"
 

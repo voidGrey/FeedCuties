@@ -2,6 +2,7 @@ extends RefCounted
 
 ## Pencerelerde duran resimlerin ne kazandırdığını hesaplar. Rastgelelik ve kayıt burada yoktur.
 const Items := preload("res://src/core/luck/luck_items.gd")
+## Altın resmin çarpanı. Altın joker resmi üç resim sayılır, tek başına 2 joker verir.
 const GOLDEN := 3
 const GEAR_HONEY := 6
 const FUNNEL_LIMIT := 5
@@ -45,8 +46,7 @@ static func score(shown: Array, golden: Array, parts: Array, growth: int) -> Dic
 		var strength := 0
 		for i in count:
 			if acting[i] == kind:
-				# Altın joker resmi tek başına yeter.
-				strength += 2 if shiny[i] else 1
+				strength += GOLDEN if shiny[i] else 1
 		for extra in strength - 1:
 			result.jokers.append(kind)
 	if "gear" in parts:
@@ -104,7 +104,7 @@ static func _plain(acting: Array, i: int, growth: int) -> Dictionary:
 			honey = 2
 		"cookie":
 			honey = 4
-		"flower", "windmill":
+		"flower", "windmill", "star":
 			honey = 1
 		"mushroom":
 			honey = 7 if acting.count("mushroom") > 1 else 2

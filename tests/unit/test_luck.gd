@@ -36,7 +36,7 @@ func test_pictures_pay_and_boost_their_neighbours() -> void:
 func test_golden_star_and_twin_multiply() -> void:
 	assert_eq(_score(["cookie", "coin", "bomb"], [], [true]).honey, 12)
 	var star := _score(["cookie", "star", "coin"])
-	assert_eq(star.honey, 12)
+	assert_eq(star.honey, 13)
 	assert_eq(star.gold, 15)
 	assert_eq(_score(["bomb", "cookie", "coin"], ["twin"]).honey, 8)
 
@@ -51,7 +51,8 @@ func test_jokers_need_a_pair_or_gold() -> void:
 	assert_eq(_score(["bomb", "coin", "pick"]).jokers, [])
 	assert_eq(_score(["bomb", "coin", "bomb"]).jokers, ["bomb"])
 	assert_eq(_score(["bomb", "bomb", "bomb"]).jokers, ["bomb", "bomb"])
-	assert_eq(_score(["coin", "slot", "coin"], [], [false, true]).jokers, ["slot"])
+	assert_eq(_score(["coin", "slot", "coin"], [], [false, true]).jokers, ["slot", "slot"], "Altın joker tek başına 2 joker verir")
+	assert_eq(_score(["bomb", "slot", "bomb"], [], [true]).jokers.size(), 3)
 
 
 func test_parts_add_notes() -> void:

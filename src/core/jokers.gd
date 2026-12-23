@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Jokerlerin oyuncuya görünen metinleri ve ekrandaki sırası. Kuralları LevelSession'da, nasıl kazanıldığı luck_state'tedir.
 const KINDS := ["slot", "pick", "bomb", "color"]
-const TITLES := {"slot": "Ek slot", "pick": "Kutu seç", "bomb": "Bomba", "color": "Renk silici"}
+const TITLES := {"slot": "Ek slot", "pick": "Kutu seçici", "bomb": "Bomba", "color": "Renk silici"}
 const EFFECTS := {
 	"slot": "Bu bölüme 1 slot ekler",
 	"pick": "Arkadaki görünen kutulardan birini sırasını beklemeden slota alır",

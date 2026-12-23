@@ -11,15 +11,17 @@ const Items := preload("res://src/core/luck/luck_items.gd")
 const Looks := preload("res://src/looks.gd")
 const Bee := preload("res://src/bee.gd")
 const HEADERS := {
-	"upgrade": ["Seviye %d!", "Kalıcı bir geliştirme seç. Bu hiç sıfırlanmaz."],
-	"picture": ["Makinene resim ekle", "Seçtiğinden 2 tane eklenir, tur sonuna kadar çıkabilir."],
-	"part": ["Makinene parça tak", "Parça bu turun sonuna kadar çalışır."],
+	"upgrade": ["Seviye %d!", "Makinen güçleniyor! Birini seç, hep sende kalsın."],
+	"picture": ["Yeni resim seç", "Makineye 2 tane eklenir. Sandık açılana kadar gelebilir."],
+	"part": ["Makineye parça tak", "Sandık açılana kadar makinede kalır."],
 }
 const TABLES := {"upgrade": Items.UPGRADES, "picture": Items.PICTURES, "part": Items.PARTS}
 const COLORS := {"upgrade": Color("8364ce"), "picture": Color("5fc75f"), "part": Color("ffb43e")}
 const NOTE := Color("8a6b78")
 
 var _can_close := true
+## Anlatımın sıradaki sayfaları. Kapatma düğmesi bitene kadar sayfa çevirir.
+var _pages: Array[Callable] = []
 @onready var _card: Control = $Center/Card
 @onready var _title: Label = $Center/Card/Rows/Title
 @onready var _text: Label = $Center/Card/Rows/Text
@@ -29,7 +31,7 @@ var _can_close := true
 
 
 func _ready() -> void:
-	_close.pressed.connect(close)
+	_close.pressed.connect(_on_close)
 	Motion.bind_presses(self)
 
 
@@ -45,6 +47,44 @@ func close() -> void:
 		closed.emit()
 
 
+func _on_close() -> void:
+	if _pages.is_empty():
+		close()
+	else:
+		Feedback.play("select")
+		var rest := _pages.slice(1)
+		_pages[0].call()
+		_pages = rest
+
+
+## Makinenin üç sayfalık anlatımı. İlk açılışta kendiliğinden, sonra soru işaretiyle açılır.
+func open_guide(state: Dictionary) -> void:
+	_guide_page("Şans makinesi", "Kazandığın her bölümden sonra makineyi çevirirsin. Gelen resimler sana ödül verir:", _picture_rows(state) + [
+		_info_row([Art.icon("shine")], "Altın resim", "Arkası parlayan resim 3 kat kazandırır. Altın joker resmi tek başına 2 joker verir", "")])
+	_pages = [
+		func(): _guide_page("Sandık ne zaman açılır?", "Her 5 bölümde bir ödül sandığı açılır.", [
+			_info_row([Art.HONEY], "Kavanozu doldur", "Kazandığın bal kavanozda birikir. 5 bölüm bitmeden doldurmaya çalış", ""),
+			_info_row([Art.icon("chest")], "Sandığı aç", "Kavanoz dolduysa büyük, dolmadıysa küçük ödül çıkar", ""),
+			_info_row([Art.icon("windmill")], "Yeniden başla", "Sandıktan sonra kavanoz boşalır, eklediğin resimler ve parçalar gider", ""),
+			_info_row([Art.icon("pocket")], "Bunlar sende kalır", "Seviyen, geliştirmelerin, jokerlerin, gold'un ve süslerin", "")]),
+		func():
+			_guide_page("Makineni güçlendir", "Seçimlerin makineyi daha kazançlı yapar.", [
+				_info_row([Art.icon("cookie")], "Resim ekle", "Çevirişlerin bitince yeni bir resim seçersin", ""),
+				_info_row([Art.icon("gear")], "Parça tak", "Bazı bölümlerden sonra makineye özel güç veren bir parça seçersin", ""),
+				_info_row([Art.icon("window")], "Seviye atla", "Bölüm kazandıkça XP alırsın. Her seviyede hep sende kalacak bir geliştirme seçersin", ""),
+				_info_row([preload("res://art/luck/bag.svg")], "Makinem", "Makinedeki resimleri ve ne işe yaradıklarını gösterir", ""),
+				_info_row([preload("res://art/luck/book.svg")], "Üçlüler", "Birlikte gelince ek ödül veren 3 resmi gösterir. Bulana kadar gizlidir", "")])
+			_close.text = "Anladım"]
+
+
+func _guide_page(title: String, text: String, rows: Array) -> void:
+	_clear(title, text)
+	_close.text = "Sonraki"
+	for row in rows:
+		_list.add_child(row)
+	_present()
+
+
 func open_choice(kind: String, state: Dictionary) -> void:
 	_clear(HEADERS[kind][0] % (state.level - state.ups + 1) if kind == "upgrade" else HEADERS[kind][0], HEADERS[kind][1])
 	_can_close = false
@@ -56,7 +96,7 @@ func open_choice(kind: String, state: Dictionary) -> void:
 		var note := ""
 		if kind == "picture":
 			var held: int = state.bag.count(id)
-			note = "Makinende %d tane var" % held if held else "Makinende yok"
+			note = "Makinede %d tane var" % held if held else "Makinede henüz yok"
 		elif kind == "upgrade" and item.most > 1:
 			note = "%d / %d" % [state.upgrades.get(id, 0), item.most]
 		var button := _choice_card(id, item, note, COLORS[kind])
@@ -67,24 +107,31 @@ func open_choice(kind: String, state: Dictionary) -> void:
 
 
 func open_bag(state: Dictionary) -> void:
-	_clear("Makinendekiler", "Her çevirmede bu resimlerden rastgele çıkar. Tur bitince resimler ve parçalar sıfırlanır.")
+	_clear("Makinem", "Çevirince bu resimlerden 3 tanesi gelir. Çok olan daha sık gelir." if state.upgrades.get("window", 0) == 0 else "Çevirince bu resimlerden 4 tanesi gelir. Çok olan daha sık gelir.")
 	for id in state.parts:
 		_list.add_child(_info_row([Art.icon(id)], Items.PARTS[id].title, Items.PARTS[id].effect, "parça"))
+	for row in _picture_rows(state):
+		_list.add_child(row)
+	for id in state.upgrades:
+		_list.add_child(_info_row([Art.icon(id)], Items.UPGRADES[id].title, Items.UPGRADES[id].effect, "kalıcı"))
+	_present()
+
+
+func _picture_rows(state: Dictionary) -> Array:
+	var rows := []
 	var shown := {}
 	for id in state.bag:
 		if not shown.has(id):
 			shown[id] = true
 			var effect: String = Items.PICTURES[id].effect
 			if id == "seed" and state.growth > 0:
-				effect = "Şu an %d bal verir. Her çıkışında büyür" % (1 + state.growth)
-			_list.add_child(_info_row([Art.icon(id)], Items.PICTURES[id].title, effect, "×%d" % state.bag.count(id)))
-	for id in state.upgrades:
-		_list.add_child(_info_row([Art.icon(id)], Items.UPGRADES[id].title, Items.UPGRADES[id].effect, "kalıcı"))
-	_present()
+				effect = "Şu an %d bal verir. Her gelişinde 2 bal büyür" % (1 + state.growth)
+			rows.append(_info_row([Art.icon(id)], Items.PICTURES[id].title, effect, "×%d" % state.bag.count(id)))
+	return rows
 
 
 func open_book(state: Dictionary) -> void:
-	_clear("Gizli birleşimler", "Bazı resimler birlikte çıkınca sürpriz yapar. %d / %d bulundu." % [state.book.size(), Items.COMBOS.size()])
+	_clear("Gizli üçlüler", "Bazı 3 resim birlikte gelirse ek ödül verir. Çevirdikçe keşfedersin. %d / %d bulundu." % [state.book.size(), Items.COMBOS.size()])
 	for id in Items.COMBOS:
 		var combo: Dictionary = Items.COMBOS[id]
 		var found: bool = id in state.book
@@ -92,13 +139,13 @@ func open_book(state: Dictionary) -> void:
 		for i in combo.of.size():
 			# İlk resim ipucu olarak hep görünür.
 			icons.append(Art.icon(combo.of[i]) if found or i == 0 else Art.UNKNOWN)
-		_list.add_child(_info_row(icons, combo.title if found else "???", combo_reward(combo) if found else "Henüz bulunmadı", ""))
+		_list.add_child(_info_row(icons, combo.title if found else "???", combo_reward(combo) if found else "Henüz bulmadın", ""))
 	_present()
 
 
 ## Tur sonu. Neyin sıfırlandığını ve neyin kaldığını da söyler.
 func open_chest(chest: Dictionary) -> void:
-	_clear("Kavanoz doldu!" if chest.full else "Kavanoz dolmadı", "%d / %d bal topladın." % [chest.honey, chest.goal])
+	_clear("Kavanoz doldu!" if chest.full else "Kavanoz dolmadı", "%d / %d bal topladın. " % [chest.honey, chest.goal] + ("Büyük ödül senin!" if chest.full else "Bu da küçük ödülün."))
 	$Glow.visible = chest.full
 	var picture := Art.picture(preload("res://art/luck/chest.svg"), 104)
 	picture.size_flags_horizontal = SIZE_SHRINK_CENTER
@@ -106,20 +153,20 @@ func open_chest(chest: Dictionary) -> void:
 	_list.add_child(picture)
 	var rewards := [_reward(Art.picture(Art.COIN, 38), "+%d gold" % chest.gold, "")]
 	if not chest.look.is_empty():
-		rewards.append(_reward(_look_picture(chest.look), Looks.ITEMS[Looks.kind_of(chest.look)][chest.look].title, "Yalnızca makineden çıkan yeni süs. Süsleme odasında seni bekliyor."))
+		rewards.append(_reward(_look_picture(chest.look), Looks.ITEMS[Looks.kind_of(chest.look)][chest.look].title, "Mağazada satılmayan özel bir süs! Süsleme odasında takabilirsin."))
 	if not chest.unlocked.is_empty():
 		var part: bool = Items.PARTS.has(chest.unlocked)
 		var item: Dictionary = (Items.PARTS if part else Items.PICTURES)[chest.unlocked]
-		rewards.append(_reward(Art.picture(Art.icon(chest.unlocked), 38), "%s açıldı" % item.title, "Yeni %s artık seçeneklerde çıkabilir." % ("parça" if part else "resim")))
+		rewards.append(_reward(Art.picture(Art.icon(chest.unlocked), 38), "Yeni %s: %s" % ["parça" if part else "resim", item.title], "Bundan sonra seçeneklerde karşına çıkabilir."))
 	for row in rewards:
 		row.modulate.a = 0.0
 		_list.add_child(row)
-	var rest := Art.label("Şimdi yeni bir tur başlıyor. Resimlerin ve parçaların sıfırlandı. Seviyen, geliştirmelerin, jokerlerin ve süslerin duruyor.", 14, true)
+	var rest := Art.label("Kavanoz boşaldı, makine ilk haline döndü. Şimdi başka resimlerle yeniden kur! Seviyen, geliştirmelerin, jokerlerin ve gold'un sende kaldı.", 14, true)
 	rest.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rest.add_theme_color_override("font_color", NOTE)
 	rest.custom_minimum_size.x = 260
 	_list.add_child(rest)
-	_close.text = "Yeni tura başla"
+	_close.text = "Devam et"
 	_present()
 	_open_lid(picture, rewards)
 
@@ -179,6 +226,7 @@ func _clear(title: String, text: String) -> void:
 	_close.show()
 	_close.disabled = false
 	_can_close = true
+	_pages = []
 	$Glow.hide()
 	for child in _list.get_children():
 		_list.remove_child(child)
