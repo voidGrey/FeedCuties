@@ -6,6 +6,7 @@ const Codec := preload("res://src/core/level_json.gd")
 const MosaicImage := preload("res://src/core/mosaic_image.gd")
 const Server := preload("res://src/supabase.gd")
 const GAME_SETTINGS := preload("res://config/game_settings.tres")
+const Jokers := preload("res://src/core/jokers.gd")
 const PACK := 100
 const LEAD := 10
 const LIMIT := 5242880
@@ -14,6 +15,8 @@ var directory := "user://published"
 var current := 1
 var gold: int = GAME_SETTINGS.start_gold
 var seconds := 0.0
+## Joker adına göre eldeki adet.
+var jokers := Jokers.gift(GAME_SETTINGS.start_jokers)
 var settings := {"price": 50, "seconds": 600, "easy": 20, "normal": 40, "hard": 70, "extreme": 100}
 const REWARDS := ["easy", "normal", "hard", "extreme"]
 var _dirty := false
@@ -48,6 +51,12 @@ func start() -> void:
 					current = int(state.level)
 					gold = int(state.gold)
 					seconds = state.seconds
+					# Jokerlerden önceki kayıtlarda alan yoktur, oyuncu hediyesini alır.
+					var stock: Variant = state.get("jokers")
+					if stock is Dictionary:
+						for kind in Jokers.KINDS:
+							if Codec._integer(stock.get(kind), 0, Jokers.MAX_STOCK):
+								jokers[kind] = int(stock[kind])
 	sync_levels()
 
 
@@ -69,13 +78,14 @@ func _store(path: String, text: String) -> bool:
 	return ok and DirAccess.rename_absolute(temp, path) == OK
 
 
-func _save(level: int, balance: int, time: float) -> bool:
-	var state := {"level": level, "gold": balance, "seconds": time}
+func _save(level: int, balance: int, time: float, stock := jokers) -> bool:
+	var state := {"level": level, "gold": balance, "seconds": time, "jokers": stock}
 	if not _store(directory + "/progress", JSON.stringify(state)):
 		return false
 	current = level
 	gold = balance
 	seconds = time
+	jokers = stock
 	_dirty = false
 	return true
 
@@ -87,11 +97,24 @@ func buy(offer: Dictionary) -> bool:
 	return true
 
 
-func spend(price: int) -> bool:
-	if price <= 0 or gold < price or not _save(current, gold - price, seconds):
+func buy_joker(kind: String, price: int) -> bool:
+	if price <= 0 or gold < price or not _save(current, gold - price, seconds, _stock_with(kind, 1)):
 		return false
 	changed.emit()
 	return true
+
+
+func use_joker(kind: String) -> bool:
+	if jokers.get(kind, 0) <= 0 or not _save(current, gold, seconds, _stock_with(kind, -1)):
+		return false
+	changed.emit()
+	return true
+
+
+func _stock_with(kind: String, change: int) -> Dictionary:
+	var stock := jokers.duplicate()
+	stock[kind] = stock.get(kind, 0) + change
+	return stock
 
 
 func consume(delta: float) -> void:

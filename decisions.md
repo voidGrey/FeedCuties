@@ -162,3 +162,9 @@ Kazanılan bölüm kutlamadan önce kaydedilir. Oyuncu kutlama sırasında çık
 Geri gelen resim tek doku ve gölgelendiriciyle çizilir. Binlerce hücreyi ayrı ayrı canlandırmak telefonda pahalı olurdu.
 Gizli paketler sütunla kaymaz, yeni yerlerinde belirir. Yerinde kalan yığının arkasındaki kutular da kıpırdamaz.
 Temel anlatım oyunu durdurmaz ve özel kutu anlatımlarından önce biter. İki anlatım aynı anda ekrana gelmez.
+
+### Jokerler
+
+Her joker renk dengesini korur: silinen kaynağın karşılığı olan birim aynı anda düşer. Aksi hâlde artan kutular slotları kilitlerdi. Joker, geçerli hedef seçilince ve kayıt başarılı olunca harcanır.
+Bomba alanı resimle büyür. 48 hücrelik resimlerde 4×4 bomba kilitlenmeyi rastgele hedefle %2–28 açabildi, 8×8 %12–75.
+Fiyatlar rastgele oyuncunun kilitlendiği oyunlardaki kurtarma oranına ve 20–100 gold ödüle göredir. En ucuz joker bile Easy ödülünden pahalıdır, böylece joker harcayarak gold biriktirilemez. PICK dolu slotta çalışmadığı için en ucuzudur.

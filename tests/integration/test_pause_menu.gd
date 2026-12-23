@@ -75,12 +75,12 @@ func test_workshop_preview_has_no_pause_button() -> void:
 	assert_false(menu.visible)
 
 
-func test_booster_bar_is_empty_and_slot_is_offered_only_on_loss() -> void:
+func test_jokers_are_in_the_bottom_bar_and_offered_again_on_loss() -> void:
 	game.starting_level = preload("res://src/core/level_data.gd").FIXED_EXAMPLE
 	start()
 	game.set_process(false)
-	var rescue: Button = game.get_node("HUD/Result/Card/Content/ExtraSlot")
-	assert_eq(game.get_node("HUD/Boosters").get_child_count(), 0)
+	var rescue: Control = game.get_node("HUD/Result/Card/Content/Jokers")
+	assert_eq(game.get_node("HUD/Boosters").get_child_count(), 4)
 	assert_false(rescue.is_visible_in_tree())
 	assert_true(game.play_column(1))
 	game._advance_carriers(1.0)

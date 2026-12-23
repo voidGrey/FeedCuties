@@ -11,7 +11,7 @@ Kullanıcının paylaştığı görsel, alanların sırasını ve görsel ağır
 | Geçiş | Çukur tahtanın altında, slotların üstünde ortalanır. Taşıyıcılar yükü sırtında getirir. |
 | Aktif slotlar | Tek yatay sıra. Boş yuva ile renkli, sayaçlı aktif kutu ayırt edilir. |
 | Bekleyen kutular | Her sütunun üst kutusu belirgin, alttakiler daha soluk görünür. Yalnız üst kutu seçilebilir. |
-| Alt şerit | Gelecek jokerler için boş durur. Ek slot yalnızca kilitlenme penceresinde satılır. |
+| Alt şerit | Dört joker düğmesi. Eldeki adedi, yoksa fiyatı gösterir. Kilitlenme penceresi aynı düğmeleri sunar. |
 
 360×640 ve 360×800 dikey ekranlarda üst bilgi ve sayaçlar okunmalı, kutular kolayca seçilebilmeli. Fazladan yükseklik öncelikle tahtaya ayrılır. Referanstaki beş slot ve dört sütun örnektir. Gerçek sayılar bölümden gelir.
 

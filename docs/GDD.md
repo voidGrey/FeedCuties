@@ -44,12 +44,12 @@ Jokerler yalnızca mevcut bölümü etkiler. Bölüm başına kullanım kotası 
 
 | Joker | Etki | Geçici fiyat (gold) |
 |---|---|---:|
-| SLOT | Ekranda yer varsa bir aktif slot ekler. Kilitlenme sırasında da kullanılabilir. Sınırda devre dışıdır ve ücret veya joker tüketmez. | 100 |
-| PICK | Boş slot varsa görünür kutulardan birini seçtirir. Altındaki kutular yukarı kayar. | 50 |
-| BOMB | Dokunma noktası etrafındaki 4×4 alanda her renkten kaynağı siler. Alan harita kenarında kırpılır. | 100 |
-| COLOR REMOVE | Erişilemeyen bir kaynağa da dokunulabilir. Seçilen rengin tüm kaynaklarını, aktif ve gizli kutularını, hareket hâlindeki karakterlerini kaldırır. | 150 |
+| SLOT | Ekranda yer varsa bir aktif slot ekler. Kilitlenme sırasında da kullanılabilir. Sınırda devre dışıdır ve ücret veya joker tüketmez. | 60 |
+| PICK | Boş slot varsa görünür kutulardan birini seçtirir. Altındaki kutular yukarı kayar. Kilitli kutu ve gizli paket seçilemez, bağlı kutu eşiyle gelir. | 30 |
+| BOMB | Dokunma noktası etrafındaki karede her renkten kaynağı siler. Kenar en az 4 hücredir, büyük resimde uzun kenarın yaklaşık altıda birine çıkar (48 hücrede 8×8). Alan harita kenarında kırpılır. | 50 |
+| COLOR REMOVE | Erişilemeyen bir kaynağa da dokunulabilir. Seçilen rengin tüm kaynaklarını, aktif ve gizli kutularını, hareket hâlindeki karakterlerini kaldırır. | 90 |
 
-**BOMB** çukura veya patlama alanındaki karakterlere doğrudan zarar vermez. Silinen hedefe giden karakter nerede olursa olsun kaldırılır. Atanmamış kaynak için önce aynı renkteki aktif kutudan, sonra sütunlarda tepeye en yakın uygun kutudan bir boşta karakter düşülür. Önerilen alan hesabında merkeze dokunma noktasına en yakın ızgara kesişimi alınır ve her yönde iki hücre sayılır.
+**BOMB** çukura veya patlama alanındaki karakterlere doğrudan zarar vermez. Silinen hedefe giden karakter nerede olursa olsun kaldırılır. Atanmamış kaynak için önce aynı renkteki aktif kutudan, sonra sütunlarda tepeye en yakın uygun kutudan bir boşta karakter düşülür. Önerilen alan hesabında merkeze dokunma noktasına en yakın ızgara kesişimi alınır ve her yönde kenarın yarısı kadar hücre sayılır. Generatör alanında silinen kaynak, toplanmış gibi generatörün kapasitesinden yenilenir.
 
 ## 4. Bölüm üretim aracı
 
@@ -78,7 +78,7 @@ Alt sınır için seçilen renklerin temsil edilebildiği, görselin tanınabild
 - Başlangıç bakiyesi 100 gold. Bölümün temel ödülü zorluğa göre 20–100 gold. Yıldız ve skor yoktur.
 - İlk kampanya galibiyeti Easy 20, Normal 40, Hard 70, Extreme 100 gold kazandırır. Zorluk belirtilmemişse Easy ödülü geçerlidir. Alıştırma ödülsüzdür.
 - Bölüm 1× başlar. Manuel 3× yalnızca aktif oyunda gerçek süre tüketir. Varsayılan paket 50 gold karşılığında 600 saniyedir. Son bekleyen kutu slota seçildiğinde bölüm sonuna kadar ücretsiz 3× başlar. Bu özellik taşıyıcı hareket bonusundan bağımsızdır.
-- İlk açılışta dört temel jokerin her birinden 5 adet verilir. Öğretici bölümde bu jokerler açılır ve oyuncu her birini kullanır.
+- İlk açılışta dört temel jokerin her birinden 1 adet verilir. Sonrası gold ile alınır.
 - Kaybeden oyuncu mevcut bölümü tekrar dener. Tamamlanan bölümler tekrar oynanamaz. Son bölümden sonra oyuncu yeni içerik güncellemesini bekler.
 - Normal reklamlar seyrek gösterilir, ödüllü reklamlar da bulunur. İlk sürümde uygulama içi satın alma yoktur.
 
