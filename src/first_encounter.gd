@@ -23,6 +23,22 @@ func present(kind: String, workshop := false) -> void:
 		return
 	_title.text = "Gizli Kutu" if kind == "hidden_box" else kind.capitalize()
 	_description.text = "Paket rengi ve arı sayısını gizler. Ön sıraya gelince açılır." if kind == "hidden_box" else "Bu kutu özel bir özellik taşıyor. Kutunun üstündeki işarete dikkat et."
+	if kind == "linked_box":
+		_title.text = "Bağlı Kutular"
+		_description.text = "İkisi de öne gelince birine dokun. İki boş yuva gerekir. Son arı çıkınca iki yuva birlikte açılır."
+		var block: TextureRect = _example.get_node("Block")
+		block.position.x -= 45
+		var mate := TextureRect.new()
+		mate.name = "Mate"
+		mate.texture = block.texture
+		mate.expand_mode = block.expand_mode
+		mate.size = block.size
+		mate.position.x = 90
+		block.add_child(mate)
+		var line := Line2D.new()
+		line.points = PackedVector2Array([Vector2(-30, 36), Vector2(12, 36)])
+		line.width = 7
+		mate.add_child(line)
 	_kind = kind
 	_workshop = workshop
 	_resume_after_close = not get_tree().paused
@@ -36,6 +52,9 @@ func present(kind: String, workshop := false) -> void:
 
 func _confirm_explanation() -> void:
 	_example.get_node("AnimationPlayer").stop()
+	if _kind == "linked_box":
+		_example.get_node("Block/Mate").free()
+		_example.get_node("Block").position.x += 45
 	if _kind == "hidden_box":
 		_example.get_node("Block/Package").queue_free()
 		_example.get_node("Block/RevealCount").queue_free()

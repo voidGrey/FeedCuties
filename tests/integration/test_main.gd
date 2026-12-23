@@ -627,3 +627,30 @@ func test_hidden_box_encounter_animates_while_paused() -> void:
 	assert_false(panel.visible)
 	assert_false(get_tree().paused)
 	assert_false(panel.get_node("Panel/VBox/Example/Block").has_node("Package"))
+
+func test_linked_pair_tutorial_and_flight_at_portrait_sizes() -> void:
+	for viewport in [Vector2(360, 640), Vector2(360, 800)]:
+		var game := MainScene.instantiate()
+		var box := {"color": 0, "remaining": 1, "special_type": "linked_box", "pair_id": "a"}
+		game.setup_preview(preload("res://src/core/level_json.gd").to_level({
+			"name": "Çift", "palette": ["ff7700"], "cells": [[0, 0]], "slots": 2, "visible": 1,
+			"columns": [[box], [box.duplicate()]]}))
+		add_child_autofree(game)
+		game._layout(viewport)
+		var panel := game.get_node("FirstEncounter")
+		assert_true(panel.visible)
+		assert_true(panel.has_node("Panel/VBox/Example/Block/Mate"))
+		panel.get_node("Panel/VBox/Confirm").pressed.emit()
+		assert_true(game.get_node("World/Boxes/Box_1_0/Link").visible)
+		assert_true(game.play_column(1))
+		assert_true(game.get_node("World/Slots/Slot_1/Link").visible)
+		assert_eq(game._flights.size(), 2)
+		game._advance_carriers(0.05)
+		var link := game.get_node("World/Slots/Slot_1/Link") as Line2D
+		assert_true(link.visible)
+		assert_gt(link.points[0].distance_to(link.points[1]), 0.0)
+		game._advance_carriers(10.0)
+		assert_eq(game.session.boxes.slots, [null, null])
+		assert_false(game.has_node("World/Slots/Slot_1"))
+		game.queue_free()
+		await get_tree().process_frame

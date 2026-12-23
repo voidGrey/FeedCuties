@@ -563,3 +563,60 @@ func test_hidden_box_generation_limits_and_forbidden_front() -> void:
 	assert_false(limited[0][2].has("special_type"))
 	settings["manual_placements"] = [{"type": "hidden_box", "column": 0, "box": 0, "color": 0, "remaining": 1}]
 	assert_true(SpecialBlockRules.apply(columns, settings, ["hidden_box"], 123).is_empty())
+
+func test_linked_pair_generation_validation_and_single_move_solution() -> void:
+	var box := {"color": 0, "remaining": 1}
+	var columns := [[box.duplicate()], [box.duplicate()], [box.duplicate()]]
+	var options := {"special_blocks": {"linked_box": {"percent": 100, "limit": 1, "max_gap": 0}}}
+	var paired := SpecialBlockRules.apply(columns, options, ["linked_box"], 7)
+	assert_eq(paired[0][0].pair_id, paired[1][0].pair_id)
+	assert_false(paired[2][0].has("pair_id"))
+	var doc := {"version": 1, "name": "Çift", "palette": ["ff0000"], "cells": [[0, 0]], "slots": 2, "visible": 1,
+		"columns": paired.slice(0, 2)}
+	assert_false(Codec.decode(doc).is_empty())
+	assert_true(Generator.wins(doc, [1]))
+	options.merge({"special_types": ["linked_box"], "minimum": 1, "attempts": 2})
+	doc.solutions = [[0, 1]]
+	var solved := Generator.new().generate(doc.duplicate(true), options, false)
+	assert_eq(solved.solutions, [[1]])
+	assert_true(Generator.wins(solved, solved.solutions[0]))
+	assert_false(SpecialBlockRules.valid_pairs([paired[0], [], paired[1]]))
+	assert_false(SpecialBlockRules.valid_pairs([paired[0], paired[1], paired[0]]))
+	doc.columns[1][0].special_type = "hidden_box"
+	assert_true(Codec.decode(doc).is_empty())
+	doc.columns[1][0] = box
+	assert_true(Codec.decode(doc).is_empty())
+
+
+func test_manual_pair_draft_gap_and_removal() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	editor.title.text = "Bağ"
+	var box := {"color": 0, "remaining": 1}
+	var doc := {"version": 1, "name": "Bağ", "palette": ["ff0000"], "cells": [[0, 0, 0]], "slots": 2, "visible": 2,
+		"columns": [[box.duplicate()], [box.duplicate(), box.duplicate()]], "solutions": [[0, 1, 1]],
+		"special_types": ["linked_box"], "special_blocks": {"linked_box": {"limit": 1, "percent": 0}}}
+	editor._finish(doc)
+	editor.pair_target.select(2)
+	editor._special_add()
+	assert_true(editor._manual_special_placements().is_empty())
+	editor.pair_gap.value = 1
+	editor._special_add()
+	var pins: Array = editor._manual_special_placements()
+	assert_eq(pins.size(), 2)
+	assert_true(SpecialBlockRules.valid_pins(pins, 1))
+	assert_false(SpecialBlockRules.valid_pins(pins, 0))
+	assert_false(SpecialBlockRules.valid_pins(pins.slice(0, 1), 1))
+	assert_true(editor.board.doc.solutions.is_empty())
+	var path := "user://pair-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	editor._read_work(path)
+	DirAccess.remove_absolute(path)
+	assert_eq(editor._manual_special_placements().size(), 2)
+	editor._special_remove()
+	assert_true(editor._manual_special_placements().is_empty())
+	await get_tree().process_frame
+	await get_tree().process_frame

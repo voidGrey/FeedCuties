@@ -42,11 +42,15 @@ func _init(
 
 
 func select_column(column_index: int) -> bool:
-	var empty_slot: int = boxes.slots.find(null)
 	if not boxes.select_column(column_index):
 		return false
-	slot_order.erase(empty_slot)
-	slot_order.append(empty_slot)
+	for i in slot_order.size():
+		slot_order[i] = boxes.moved.get(slot_order[i], slot_order[i])
+	for carrier in carriers:
+		if not carrier.get("released", false):
+			carrier.slot = boxes.moved.get(carrier.slot, carrier.slot)
+	for slot in boxes.entered:
+		slot_order.append(slot)
 	_reassign_targets()
 	_update_outcome()
 	return true
@@ -64,11 +68,7 @@ func depart(carrier_id: int) -> bool:
 		if not boxes.deliver(slot):
 			return false
 		carrier.color = box.color
-		if boxes.slots[slot] == null:
-			slot_order.erase(slot)
-			for outgoing in carriers:
-				if outgoing.slot == slot:
-					outgoing.released = true
+		_release_slots()
 		return true
 	return false
 
@@ -92,12 +92,19 @@ func collect_source(carrier_id: Variant) -> bool:
 func deliver_to_pit(carrier_id: Variant) -> bool:
 	if not CarrierRules.deliver_to_pit(carriers, boxes, carrier_id):
 		return false
-	for slot_index in range(boxes.slots.size()):
-		if boxes.slots[slot_index] == null:
-			slot_order.erase(slot_index)
+	_release_slots()
 	_reassign_targets()
 	_update_outcome()
 	return true
+
+
+func _release_slots() -> void:
+	for slot in slot_order.duplicate():
+		if boxes.slots[slot] == null:
+			slot_order.erase(slot)
+			for carrier in carriers:
+				if carrier.slot == slot:
+					carrier.released = true
 
 
 func available_counts() -> Dictionary:

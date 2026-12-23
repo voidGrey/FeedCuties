@@ -65,6 +65,8 @@ static func decode(raw: Variant) -> Dictionary:
 			if box.has("special_type") and (not box.special_type is String or box.special_type.strip_edges().is_empty()):
 				return {}
 			counts[box.color] = counts.get(box.color, 0) - box.remaining
+	if not preload("res://src/core/special_block_rules.gd").valid_pairs(doc.columns):
+		return {}
 	for count in counts.values():
 		if count != 0:
 			return {}

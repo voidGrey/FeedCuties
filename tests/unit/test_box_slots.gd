@@ -56,3 +56,20 @@ func test_first_released_slot_is_reused() -> void:
 	assert_true(model.select_column(0))
 	assert_eq(model.slots[0]["id"], "c")
 	assert_eq(model.slots[1]["id"], "b")
+
+
+func test_pair_requires_both_fronts_and_holds_both_slots() -> void:
+	var left := {"remaining": 1, "special_type": "linked_box", "pair_id": "a"}
+	var right := left.duplicate()
+	right.remaining = 2
+	var model := Slots.new([[left], [{"remaining": 1}, right]], 2)
+	assert_false(model.select_column(0))
+	assert_true(model.select_column(1))
+	assert_false(model.has_selectable_box())
+	assert_true(model.deliver(0))
+	assert_true(model.select_column(1))
+	assert_eq(model.slots, [left, right])
+	assert_true(model.deliver(0))
+	assert_false(model.slots.has(null))
+	assert_true(model.deliver(1, 2))
+	assert_eq(model.slots, [null, null])

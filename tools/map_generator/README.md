@@ -112,3 +112,9 @@ Tür seçip uygun kutu başına yüzdeyi ve toplam adet sınırını ayarla. Kut
 Çözülmemiş taslağı .fcmap olarak saklayabilirsin. Yeniden üretimde önce sabit konumlar ayrılır. JSON içe aktarımında kesinleşmiş türler sabit sayılır. Düzeni değiştirdikten sonra **Sırayı doğrula** seçeneğini kullan. Dışa aktarım ve yayın öncesinde kayıtlı sıralar jokersiz oynatılarak kontrol edilir.
 
 **Tekrar göster** seçilen türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
+
+### Bağlı kutular
+
+Özel bloklarda `linked_box` seçin. İlk kutuyu ve komşu sütundaki eşini belirleyip sabitleyin. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
+
+Çalışma dosyası sabit uçların konumlarını ve ayarlarını saklar. Oyun JSON’unda iki komşu sütundaki uçlar aynı boş olmayan `pair_id` metnini ve `special_type: "linked_box"` değerini taşır. İki uç da öndeyken iki boş yuva gerekir. Çözüm sırasında uçlardan birinin sütun numarası tek hamleyi temsil eder. Kutular farklı renk ve sayıda arı taşıyabilir. İkisinin de sayacı sıfırlanınca iki yuva birlikte açılır.

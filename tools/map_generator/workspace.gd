@@ -66,6 +66,8 @@ static func read(path: String) -> Dictionary:
 		var config: Variant = doc.special_blocks[kind]
 		if not kind in special_types or not config is Dictionary:
 			return {}
+		if not Codec._integer(config.get("max_gap", 0), 0, 999):
+			return {}
 		if not Codec._integer(config.get("percent"), 0, 100) or not Codec._integer(config.get("limit"), 0, 999):
 			return {}
 	var manual_keys := {}
@@ -81,6 +83,9 @@ static func read(path: String) -> Dictionary:
 		if manual_keys.has(pair):
 			return {}
 		manual_keys[pair] = true
+	var gap := int(doc.get("special_blocks", {}).get("linked_box", {}).get("max_gap", 0))
+	if not preload("res://src/core/special_block_rules.gd").valid_pins(manual_specials, gap):
+		return {}
 	doc.columns = []
 	doc.solutions = []
 	raw.image = null

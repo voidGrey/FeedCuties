@@ -189,6 +189,8 @@ func _advance_carriers(delta: float) -> void:
 			_flights.erase(slot)
 			changed = true
 			_result.visible = _flights.is_empty() and not _outcome_message().is_empty()
+	if not delays.is_empty():
+		_refresh_links($World/Slots)
 	if session.carriers.is_empty() and _carrier_motion.is_empty():
 		return
 	for carrier in session.carriers:
@@ -347,25 +349,40 @@ func _input(event: InputEvent) -> void:
 func play_column(column_index: int) -> bool:
 	if _purchase.visible or _background or get_tree().paused:
 		return false
-	var slot := session.boxes.slots.find(null)
-	var box := $World/Boxes.get_node_or_null("Box_%d_0" % column_index) as Sprite2D
-	if not box or not session.select_column(column_index):
+	if not $World/Boxes.has_node("Box_%d_0" % column_index) or not session.select_column(column_index):
 		return false
 	if _preview_index < 0 and not session.has_waiting_boxes():
 		_free = true
 		_manual = false
 		campaign.flush_time()
 		_update_speed_label()
-	_flights[slot] = {"column": column_index, "elapsed": 0.0, "start": box.position, "gap": display_regions.stack_gap}
-	box.reparent($World/Slots)
-	box.name = "Slot_%d" % slot
+	for old in session.boxes.moved:
+		var dest: int = session.boxes.moved[old]
+		var sprite := $World/Slots.get_node("Slot_%d" % old)
+		sprite.name = "Slot_%d" % dest
+		for state in [_flights, _cooldowns]:
+			state.erase(dest)
+			if state.has(old):
+				state[dest] = state[old]
+				state.erase(old)
+	for motion in _carrier_motion.values():
+		if not motion.departed and session.boxes.moved.has(motion.slot):
+			motion.slot = session.boxes.moved[motion.slot]
+	if not session.boxes.moved.is_empty():
+		_reposition_carriers()
+	for slot in session.boxes.entered:
+		var col: int = session.boxes.entered[slot]
+		var box := $World/Boxes.get_node("Box_%d_0" % col) as Sprite2D
+		_flights[slot] = {"column": col, "elapsed": 0.0, "start": box.position, "gap": display_regions.stack_gap}
+		box.reparent($World/Slots)
+		box.name = "Slot_%d" % slot
 	_refresh_boxes()
 	_advance_carriers(0.0)
 	return true
 
 
 func can_play_column(column: int) -> bool:
-	return session.boxes.slots.has(null) and not session.boxes.columns[column].is_empty()
+	return not session.boxes.selection(column).is_empty()
 
 
 func is_in_motion() -> bool:
@@ -449,6 +466,8 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 	var data := {"color": color, "label": _color_label(color), "remaining": int(box.get("remaining", 0))}
 	if box.has("special_type") and box.special_type != "hidden_box":
 		data.special_type = box.special_type
+		if box.has("pair_id"):
+			data.pair_id = box.pair_id
 	return data
 
 
@@ -490,7 +509,10 @@ func _slot_presentation(slot_index: int = 0) -> Dictionary:
 	if box is Dictionary:
 		var color := str(box.get("color", ""))
 		var remaining := int(box.get("remaining", 0))
-		return {"occupied": true, "color": color, "label": _color_label(color), "remaining": remaining}
+		var data := {"occupied": true, "color": color, "label": _color_label(color), "remaining": remaining}
+		if box.has("pair_id"):
+			data.pair_id = box.pair_id
+		return data
 	return {"occupied": false, "color": "", "label": "", "remaining": 0}
 
 
@@ -549,6 +571,33 @@ func _refresh_world() -> void:
 	_refresh_boxes()
 
 
+func _refresh_links(layer: Node) -> void:
+	var first := {}
+	for sprite in layer.get_children():
+		var id: String = sprite.get_meta("pair_id", "")
+		var link := sprite.get_node_or_null("Link") as Line2D
+		if link:
+			link.hide()
+		if id.is_empty():
+			continue
+		if not first.has(id):
+			first[id] = sprite
+			continue
+		if not link:
+			link = Line2D.new()
+			link.name = "Link"
+			link.default_color = Color("ffda70")
+			link.begin_cap_mode = Line2D.LINE_CAP_ROUND
+			link.end_cap_mode = Line2D.LINE_CAP_ROUND
+			link.z_index = 1
+			sprite.add_child(link)
+		var delta: Vector2 = sprite.to_local(first[id].global_position)
+		var inset := delta.normalized() * minf(sprite.texture.get_width() * 0.34, delta.length() * 0.35)
+		link.width = sprite.texture.get_width() * 0.1
+		link.points = PackedVector2Array([inset, delta - inset])
+		link.show()
+
+
 func _refresh_boxes() -> void:
 	for i in session.boxes.slots.size():
 		var rect: Rect2 = display_regions.slots[i]
@@ -561,6 +610,8 @@ func _refresh_boxes() -> void:
 	var message := _outcome_message()
 	for slot in _flights:
 		_pose_flight(slot)
+	_refresh_links($World/Boxes)
+	_refresh_links($World/Slots)
 	_result.visible = _flights.is_empty() and not message.is_empty()
 	_check_first_encounter()
 	if not message.is_empty():
@@ -607,7 +658,8 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		special.add_theme_color_override("font_outline_color", Color("462a41"))
 		special.add_theme_constant_override("outline_size", 4)
 		box.add_child(special)
-	special.visible = not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
+	box.set_meta("pair_id", data.get("pair_id", ""))
+	special.visible = data.get("pair_id") == null and not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
 	special.text = "Gizli Kutu" if data.get("hidden", false) else str(data.get("special_type", "")).replace("_", " ").capitalize()
 
 
