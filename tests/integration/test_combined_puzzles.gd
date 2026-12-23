@@ -275,6 +275,13 @@ func test_same_moves_win_in_the_game_and_in_the_replay() -> void:
 			_play(game, order, delta, mode == "paralel")
 			assert_true(game.has_won(), "%s %.2f" % [mode, delta])
 			await get_tree().create_timer(0.3).timeout
+			# Kart, geri gelen resmin kutlaması bitince görünür. Dokunuş kutlamayı geçer.
+			assert_false(game.get_node("HUD/Result").visible)
+			assert_true(game._victory.playing)
+			var tap := InputEventScreenTouch.new()
+			tap.pressed = true
+			tap.position = Vector2(180, 200)
+			game._input(tap)
 			assert_true(game.get_node("HUD/Result").visible)
 			DirAccess.remove_absolute(path)
 			game.queue_free()

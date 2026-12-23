@@ -154,3 +154,11 @@ Kutu boyları sıra kurulmadan belirlenir. Erişilebilen kaynağa göre küçül
 Menü, oyunun ahşap ve krem görünümünü kullanır. Tema proje ayarına değil sahne köklerine bağlıdır, çünkü proje teması atölyenin arayüzünü de değiştirirdi.
 Albüm ayrı kayıt tutmaz. Resimler cihazdaki tamamlanmış bölüm dosyalarından üretilir, böylece eski oyuncuların albümü de dolu açılır. Dosyası olmayan bölüm listelenmez.
 Duraklatma ağacı durdurur. Sahne değişene kadar duraklı kalır, böylece kararma sırasında oyun ilerlemez.
+
+### Oynanış tepkileri ve kutlama
+
+Ses, müzik ve titreşim yalnızca Feedback üzerinden çalışır. Böylece sıklık sınırı ve ayarlar tek yerdedir, sahneler ses dosyası bilmez. Dosyalar kodla üretildiği için açık kaynak yayında lisans sorunu çıkmaz.
+Kazanılan bölüm kutlamadan önce kaydedilir. Oyuncu kutlama sırasında çıksa da ödül ve ilerleme kaybolmaz.
+Geri gelen resim tek doku ve gölgelendiriciyle çizilir. Binlerce hücreyi ayrı ayrı canlandırmak telefonda pahalı olurdu.
+Gizli paketler sütunla kaymaz, yeni yerlerinde belirir. Yerinde kalan yığının arkasındaki kutular da kıpırdamaz.
+Temel anlatım oyunu durdurmaz ve özel kutu anlatımlarından önce biter. İki anlatım aynı anda ekrana gelmez.

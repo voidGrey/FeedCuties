@@ -6,4 +6,5 @@
 script = ExtResource("1_settings")
 spawn_ms = 180
 slot_price = 100
+start_gold = 100
 max_slots = 7

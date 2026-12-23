@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 
 LevelDownloads="*res://src/level_downloads.gd"
 Transition="*res://src/transition.gd"
+Feedback="*res://src/feedback.gd"
 
 MCPRuntimeProbe="*uid://bsg12huaf1u5i"
 

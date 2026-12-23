@@ -12,7 +12,7 @@
 | [Albüm](scenes/album.tscn) · [Kod](src/album.gd) · [mosaic_image.gd](src/core/mosaic_image.gd) · [Test](tests/integration/test_album.gd) | Tamamlanan bölümlerin hücrelerinden resim üretir ve sergiler. [Gölgelendirici](art/mosaic_picture.gdshader) oyundaki mozaik kenarlarını çizer |
 | [supabase.gd](src/supabase.gd) | Oyun ve atölyenin ortak proje adresi ve yayımlanabilir istemci anahtarı |
 | [Satın alma](scenes/purchase.tscn) · [Kod](src/purchase.gd) · [Ayarlar](supabase/migrations/202612220002_fc_economy.sql) | Menü ve oyun ortak onay penceresini hız paketi ve ek slot için kullanır. LevelDownloads yerel bakiyeyi, ödülü ve günlük ayar önbelleğini yönetir. |
-| [game_settings.tres](config/game_settings.tres) · [game_settings.gd](src/game_settings.gd) | Oyun ve atölyenin ortak birim çıkış aralığı, ek slot fiyatı ve toplam slot sınırı |
+| [game_settings.tres](config/game_settings.tres) · [game_settings.gd](src/game_settings.gd) | Oyun ve atölyenin ortak birim çıkış aralığı, ek slot fiyatı, toplam slot sınırı ve yeni oyuncunun başlangıç bakiyesi |
 | [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. [Arı](src/bee.gd) kanatlarını gidilen mesafeye göre çırpar. World altında hücre, kaynak, kutu ve taşıyıcı düğümlerini yönetir. Seçimleri ve varışları LevelSession’a iletir. HUD sonuç penceresini gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
@@ -28,6 +28,11 @@
 | [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
 | [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile kaynakları sıralar, route_to_source_neighbor ve route ile dört yönlü gidiş ve teslimat rotalarını üretir |
 | [tests/unit/test_grid_paths.gd](tests/unit/test_grid_paths.gd) | Dört yönlü yürüyüş, teslimat, renk, eşit mesafe ve girdi bütünlüğü |
+| [feedback.gd](src/feedback.gd) · [Test](tests/integration/test_feedback.gd) | Feedback autoload’u. Ses, müzik ve titreşimin tek çıkışı. Çok sık yinelenen sesi atlar, bütün düğmelere basma sesi verir |
+| [make_audio.py](tools/audio/make_audio.py) · [art/audio/](art/audio/) | Bütün sesleri ve müziği sıfırdan üreten betik ve çıktıları |
+| [effects.gd](src/effects.gd) | Oyun sahnesinin kısa tepkileri. Patlama, kırık, konfeti, sarsıntı |
+| [victory.gd](src/victory.gd) · [picture.gdshader](art/picture.gdshader) | Kazanınca resmi çukurdan başlayarak geri getirir ve kutlar. Bitince sonuç kartı açılır |
+| [Temel anlatım](scenes/coach.tscn) · [Kod](src/coach.gd) | İlk bölümde oyunu durdurmayan üç adımlık yönlendirme. Görüldü kaydı özel kutularınkiyle aynı dosyadadır |
 | [src/key_badge.gd](src/key_badge.gd) | Oyun ve ilk açıklamada aynı numaralı kilit ve anahtar işaretlerini çizer. LevelSession erişim açıldığında çifti kaldırır. |
 | [board_rules.gd](src/core/board_rules.gd) · [Test](tests/unit/test_boards.gd) | Tahta ve çekiç verisini gerekçesiyle denetler, çekiçleri oyun sütunlarına yerleştirir |
 | [board_view.gd](src/board_view.gd) | Tahtayı, kalan canı ve çatlakları oyunda ve ilk açıklamada çizer |

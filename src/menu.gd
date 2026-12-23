@@ -32,6 +32,7 @@ func _ready() -> void:
 	_bee.scale = Vector2.ONE * 1.4
 	%BeePath.add_child(_bee)
 	if get_tree().current_scene == self:
+		Feedback.start_music()
 		LevelDownloads.start()
 		LevelDownloads.refresh_settings()
 	LevelDownloads.changed.connect(_refresh)
