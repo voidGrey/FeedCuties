@@ -7,7 +7,7 @@ Android için Godot ile geliştirilir. Ekran dikeydir, temel kontrol dokunmadır
 ## 1. Kutu seçimi ve bölüm sonucu
 
 - **Sütun** seçilmeyi bekleyen kutu listesidir. Sütun sayısı ve görünür derinlik bölüme göre değişir. Biten sütun boş kalır.
-- **Slot** aktif bir kutunun yeridir. Bölümün temel slot sayısına oyuncunun kalıcı bonusu eklenir. Örneğin 4 temel slot ve +1 kalıcı bonusla oyuncu 5 slotla başlar.
+- **Slot** aktif bir kutunun yeridir. Bölüm temel slot sayısıyla başlar. Yalnızca Ek slot jokeri o bölüme slot ekler, kalıcı slot yoktur.
 - Oyuncu yalnızca bir sütunun en üstündeki kutuya dokunabilir. Kutu ilk boş slota gider. Boş slot kaldıkça önceki işlemleri beklemeden seçim yapılabilir. Normal oyunda geri alma, iade ve takas yoktur.
 - Kutular tek renklidir. Her kutunun başlangıçtaki karakter sayısı bölüm tasarlanırken belirlenir. Aynı renkten birden fazla kutu aktif olabilir.
 - Hedef bulamayan kutu slotta bekler. Yeni yol açılınca bekleyen tüm kutular tekrar hedef arar. Normal akışta kutu **son karakteri teslimatı tamamladığında** kalkar.
@@ -18,7 +18,7 @@ Android için Godot ile geliştirilir. Ekran dikeydir, temel kontrol dokunmadır
 1. **Kazanma** — Sahada kaynak kalmadığında son yükün çukura teslim edilmesini bekle. Joker veya devam işlemi son kaynağı silerse ve taşınan yük yoksa hemen kazanılır. Artan kutular galibiyeti engellemez.
 2. **Devam** — Toplama veya teslimat sürüyorsa ya da yeni hedef atanabiliyorsa kayıp oluşmaz. Aktif karakter sınırına takılan kutu erişimsiz sayılmaz. Boş slot ve seçilebilir kutu varsa tüm aktif kutular durmuş olsa bile oyuncu seçim yapabilir.
 3. **Kayıp** — Kaynak kaldığı hâlde tüm işlemler bitmişse ve yeniden değerlendirme sonucunda hiçbir aktif kutuya hedef atanamıyorsa oyuncunun yeni kutu ekleyip ekleyemediğine bakılır. Tüm slotlar doluysa veya sütunlarda seçilebilir kutu kalmadıysa oyuncu kaybeder. İkinci durumda boş slot bulunması sonucu değiştirmez.
-4. **Kilitlenmeden çıkış** — Sütunlarda seçilebilir kutu ve ekranda yer varsa SLOT kullanılabilir. Gold veya ödüllü reklamla devam edildiğinde aktif kutular kaldırılır. Her kutunun kalan miktarı kadar aynı renkteki en yakın kaynak silinir. Ardından sonuç yeniden değerlendirilir.
+4. **Kilitlenmeden çıkış** — Oyuncu elindeki jokerlerden işe yarayanı kullanabilir. Yoksa bölüm başına bir kez [son şans](#şans-makinesi) çevirmesi yapar veya bölümü baştan oynar. SLOT için sütunlarda seçilebilir kutu ve ekranda yer gerekir.
 
 **Önerilen mesafe hesabı** — Devam işleminde kutunun çıkış hücresinden yatay ve dikey uzaklıkların toplamını kullan. Engelleri yok say, böylece erişilemeyen kaynaklar için yol aramak gerekmez. Kutuları slot sırasıyla işle. Eşit uzaklıkta önce üstteki, sonra soldaki kaynağı sil.
 
@@ -40,14 +40,14 @@ Bölüm başında her renk için kutulardaki toplam karakter sayısı o renkteki
 
 Bir renk beklenmedik biçimde erken tükenirse o renkteki fazla karakterleri ve gereksiz kutuları kaldır. Olağan teslimatları bu düzeltme nedeniyle iptal etme.
 
-Jokerler yalnızca mevcut bölümü etkiler. Bölüm başına kullanım kotası yoktur. SLOT ekran kapasitesiyle sınırlıdır. Jokerler önceden satın alınabilir veya envanter boşsa kullanım sırasında gold ile alınabilir. Hedef seçimi oyunu duraklatır. Geçersiz hedef joker tüketmez.
+Jokerler yalnızca mevcut bölümü etkiler. Bölüm başına kullanım kotası yoktur. SLOT ekran kapasitesiyle sınırlıdır. Jokerler satılmaz, [şans makinesinden](#şans-makinesi) çıkar. Aynı jokerden en fazla 3 tane taşınır, Joker cebi geliştirmesi bunu 5’e çıkarır. Hedef seçimi oyunu duraklatır. Geçersiz hedef joker tüketmez.
 
-| Joker | Etki | Geçici fiyat (gold) |
-|---|---|---:|
-| SLOT | Ekranda yer varsa bir aktif slot ekler. Kilitlenme sırasında da kullanılabilir. Sınırda devre dışıdır ve ücret veya joker tüketmez. | 60 |
-| PICK | Boş slot varsa görünür kutulardan birini seçtirir. Altındaki kutular yukarı kayar. Kilitli kutu ve gizli paket seçilemez, bağlı kutu eşiyle gelir. | 30 |
-| BOMB | Dokunma noktası etrafındaki karede her renkten kaynağı siler. Kenar en az 4 hücredir, büyük resimde uzun kenarın yaklaşık altıda birine çıkar (48 hücrede 8×8). Alan harita kenarında kırpılır. | 50 |
-| COLOR REMOVE | Erişilemeyen bir kaynağa da dokunulabilir. Seçilen rengin tüm kaynaklarını, aktif ve gizli kutularını, hareket hâlindeki karakterlerini kaldırır. | 90 |
+| Joker | Etki |
+|---|---|
+| SLOT | Ekranda yer varsa bir aktif slot ekler. Kilitlenme sırasında da kullanılabilir. Sınırda devre dışıdır ve joker tüketmez. |
+| PICK | Boş slot varsa görünür kutulardan birini seçtirir. Altındaki kutular yukarı kayar. Kilitli kutu ve gizli paket seçilemez, bağlı kutu eşiyle gelir. |
+| BOMB | Dokunma noktası etrafındaki karede her renkten kaynağı siler. Kenar en az 4 hücredir, büyük resimde uzun kenarın yaklaşık altıda birine çıkar (48 hücrede 8×8). Alan harita kenarında kırpılır. |
+| COLOR REMOVE | Erişilemeyen bir kaynağa da dokunulabilir. Seçilen rengin tüm kaynaklarını, aktif ve gizli kutularını, hareket hâlindeki karakterlerini kaldırır. |
 
 **BOMB** çukura veya patlama alanındaki karakterlere doğrudan zarar vermez. Silinen hedefe giden karakter nerede olursa olsun kaldırılır. Atanmamış kaynak için önce aynı renkteki aktif kutudan, sonra sütunlarda tepeye en yakın uygun kutudan bir boşta karakter düşülür. Önerilen alan hesabında merkeze dokunma noktasına en yakın ızgara kesişimi alınır ve her yönde kenarın yarısı kadar hücre sayılır. Generatör alanında silinen kaynak, toplanmış gibi generatörün kapasitesinden yenilenir.
 
@@ -80,67 +80,47 @@ Alt sınır için seçilen renklerin temsil edilebildiği, görselin tanınabild
 - Bölüm 1× başlar. Manuel 3× yalnızca aktif oyunda gerçek süre tüketir. Varsayılan paket 50 gold karşılığında 600 saniyedir. Son bekleyen kutu slota seçildiğinde bölüm sonuna kadar ücretsiz 3× başlar. Bu özellik taşıyıcı hareket bonusundan bağımsızdır.
 - Mağazada 5 dakikalık (30 gold) ve 30 dakikalık (120 gold) hız paketleri de vardır.
 - Süsleme odasında birim (arının yerine geçen karakter), şapka, zemin, kutu görünümü ve kazanma kutlaması gold ile alınır (100–400 gold). Süsler oynanışı değiştirmez, satın almadan önce denenir ve bir kez alınınca hep kalır.
-- İlk açılışta dört temel jokerin her birinden 1 adet verilir. Sonrası gold ile alınır.
+- İlk açılışta dört temel jokerin her birinden 1 adet verilir. Sonrası şans makinesinden gelir. Gold süsleme ve hız paketleri içindir.
 - Kaybeden oyuncu mevcut bölümü tekrar dener. Tamamlanan bölümler tekrar oynanamaz. Son bölümden sonra oyuncu yeni içerik güncellemesini bekler.
-- Normal reklamlar seyrek gösterilir, ödüllü reklamlar da bulunur. İlk sürümde uygulama içi satın alma yoktur.
+- Reklam ve uygulama içi satın alma yoktur.
 
-### Enerji ve kalıcı enerji geliştirmeleri
+### Oyuncu seviyesi
 
-Başlangıç kapasitesi **5 enerji**, yenilenme süresi **1 enerji için 20 dakika**. Enerji sıfırken oyuncu bekleyebilir veya enerji için ödüllü reklam izleyerek **1 enerji** kazanabilir. Gold ile enerji alınamaz. Yenilenme, reklam ve iadeler oyuncunun güncel kapasitesini aşamaz.
+Oyuncu seviyesi bölüm numarasından bağımsızdır. XP yalnızca kazanınca verilir ve elle girilmez. Kutu sayısı (en çok 60) ile atölyenin ölçtüğü zorluktan hesaplanır: rastgele oyuncunun kaybetme yüzdesinin yarısı ve dikkatli oyuncunun kaybetme yüzdesinin iki katı eklenir. Ölçümü olmayan bölümde zorluk adının tipik değerleri kullanılır.
 
-İlk denge ayarında iki kalıcı geliştirme birbirinden bağımsızdır. Her satırdaki kademeler sırayla açılır. Parantezdeki tutar ilgili kademenin yetenek puanı maliyetidir.
+İlk seviye 60 XP ister, sonraki her seviye 35 XP fazlasını. Seviye atlayan oyuncu üç kalıcı geliştirmeden birini seçer. Geliştirmeler yalnızca makineyi güçlendirir: fazladan çevirme, altın resim şansı, hazır parça, hazır resimler, joker cebi, dördüncü seçenek, büyük sandık, hazır bal ve 6. seviyeden sonra dördüncü pencere. Bulmacanın zorluğu değişmez.
 
-| Geliştirme | Başlangıç | 1. kademe | 2. kademe |
-|---|---|---|---|
-| Enerji kapasitesi | 5 | 6 (5 puan) | 7 (10 puan) |
-| 1 enerji için bekleme | 20 dk | 18 dk (5 puan) | 15 dk (10 puan) |
+### Şans makinesi
 
-| Olay | Enerji ve ilerleme |
-|---|---|
-| Yeni denemeye giriş | Girişte 1 enerji düşülür. |
-| Kazanma | Girişte alınan 1 enerji bir kez iade edilir. |
-| Kayıp veya uygulamayı kapatma | İade yapılmaz, ek kesinti olmaz. Yarım bölüm kaydedilmez. |
-| Manuel yeniden başlatma | Önceki denemenin enerjisi iade edilmez. Yeni deneme için 1 enerji gerekir. |
-| Gold veya reklamla devam | Aynı deneme sürer. Yeni giriş ücreti alınmaz. Reklamla devamda süresi dolmamış geçici güçlendirmeler korunur. |
+Kazanılan her bölümden sonra makine çevrilir. Easy ve Normal 2, Hard 3, Extreme 4 çevirme verir. Makine gerçek parayla veya gold ile çalışmaz, çevirme satılmaz. Görünümü bal ve ahşaptır, kumarhane öğesi kullanılmaz.
 
-### Oyuncu seviyesi ve kalıcı slotlar
+**Tur** kazanılan 5 bölümdür. Kaybetmek turu bozmaz. Oyuncuya “tur” denmez, ekranda sandığa kaç bölüm kaldığı yazar.
 
-Oyuncu seviyesi bölüm numarasından bağımsızdır. XP yalnızca bölüm başarıyla tamamlandığında verilir. Başlangıç ayarında oyuncu her seviye atladığında **1 yetenek puanı** kazanır ve puanlarını nereye harcayacağını seçer. Puan verme aralığı denge ayarlarından değiştirilebilir. Örneğin her 2 veya 3 seviye artışında 1 puan verilebilir.
+1. Her çevirmede makinedeki resimlerden üçü çıkar. Resimler bal, gold veya joker verir ve birbirini etkiler.
+2. Çevirmeler bitince üç resimden biri seçilir, seçilenden 2 tane makineye eklenir.
+3. Turun 2. ve 4. bölümünde üç parçadan biri takılır. Parça makinenin bir kuralını değiştirir.
+4. Turun 5. bölümünde bal iki kat sayılır, ardından sandık açılır. Hedef dolduysa 60 gold ve yarı ihtimalle özel süs, dolmadıysa 20 gold çıkar. Süs çıkmayan dolu sandıktan sonraki dolu sandık kesin süs verir.
+5. Resimler ve parçalar sıfırlanır. Seviye, geliştirmeler, jokerler, gold ve süsler kalır.
 
-Kalıcı slot bonusu **+0** ile başlar ve **+2** ile sınırlıdır. İki kademe de yüksek yetenek puanı maliyetiyle veya birikimli ödüllü reklam izleyerek açılabilir. Oyunun herhangi bir yerinde tamamlanan her ödüllü reklam aynı sayaca bir kez katkı sağlar. Normal reklamlar sayılmaz.
+Hedef 80 baldır. Dolan her turdan sonra 24 artar, dolmayan turdan sonra 24 azalır. Biten ilk yedi turun her biri seçeneklere yeni bir resim veya parça ekler.
 
-| Kalıcı slot | Kademe maliyeti | Alternatif reklam eşiği |
-|---|---|---|
-| İlk ek slot (+1) | 15 yetenek puanı | Toplam 20 ödüllü reklam |
-| İkinci ek slot (+2) | 50 yetenek puanı | Toplam 150 ödüllü reklam |
+**Anlatım** ilk açılışta kendiliğinden açılır: makinedeki resimler, sandık ve makineyi güçlendirme. Sonra soru işareti düğmesiyle açılır.
 
-Kademeler sırayla açılır. Her ikisini puanla açmak toplam 65 puan tutar. Reklam eşiğine ulaşıldığında ilgili slot zaten puanla açılmışsa oyuncu slotu korur ve o kademe için ödediği puanları **yalnızca bir kez** geri alır. Örneğin iki slotu da puanla açmış bir oyuncu 20. reklamda 15, 150. reklamda 50 puan geri alır. Reklamla doğrudan açılan slot için iade yapılmaz.
+**Joker** aynı joker resminden ikisi birlikte çıkınca kazanılır. Üç çevirmede hiç joker çıkmazsa sıradaki kesin verir. Cepte yer yoksa 15 gold verilir.
 
-Temel, kalıcı ve jokerle açılan slotların toplamı ekrana sığan slot sayısını aşamaz. Bu sınır bölümden bağımsızdır. **Tasarım önerisi** — En küçük desteklenen ekranda en yüksek temel slot sayısına ek olarak iki kalıcı slot için yer ayır. Böylece kalıcı bonus her bölümde kullanılabilir.
+**Sürprizler** — Kazancı üçe katlayan altın resim (%3, joker resmiyse tek başına 2 joker verir), beklenmedik bal yağmuru (%2) ve on gizli birleşim (ekranda “Üçlüler”). Bulunan birleşim deftere yazılır, ilk bulunuşunda 30 gold verir.
 
-### Geçici güçlendirmeler
+**Son şans** — Kilitlenen oyuncu bölüm başına bir kez makineyi çevirebilir. %40 ihtimalle o an işe yarayan bir joker çıkar ve oyun sürer.
 
-Oyuncu her 5 bölüm tamamladığında geçici bir güçlendirme seçer. Ayrıca günlük ödüllerden, ödüllü reklam izleyerek veya gold ile satın alarak güçlendirme edinebilir. Seçenekler gold veya ödüllü reklamla yenilenebilir.
+Resim, parça ve geliştirmelerin tam listesi `src/core/luck/luck_items.gd`, sayılar `luck_state.gd` dosyasındadır. Sayıları değiştirince `tools/luck_balance.gd` benzetimini çalıştır. Hedef, bölüm başına yaklaşık 1 joker ve turlar ilerledikçe artmayan joker sayısıdır.
 
-| Geliştirme | Etki | Süre |
-|---|---|---|
-| Hareket hızı | Taşıyıcıların gidiş ve dönüş hızı artar | 10 dakika |
-| Gold bonusu | Kazanılan bölümün temel gold ödülü artar | 30 dakika |
+### Kullanılmayan eski fikirler
 
-Süreler gerçek zamanla işler ve uygulama kapalıyken de ilerler. Her kopyanın bitiş zamanı ayrıdır. Kayıp veya yeniden başlatma süreyi sıfırlamaz. İleride 5 veya 15 dakikalık ya da belirli sayıda bölüm boyunca geçerli etkiler de eklenebilir.
-
-Aynı türden en fazla **3 kopya** aynı anda etkin olabilir. Farklı nadirlikler de bu sınıra dahildir. Bonuslar toplanır. Örneğin üç +%10 hız bonusu toplam +%30 verir. İlk kopyanın süresi dolunca bonus +%20’ye iner.
-
-**İlk denge önerisi** — Her iki geçici etki için Common +%10, Rare +%15, Epic +%20, Legendary +%30.
+Enerji, ödüllü reklam, yetenek puanı, kalıcı ek slot ve süreli güçlendirmeler tasarımdan çıktı. Oyun ticari değildir. Ölçümde bir kalıcı slot, rastgele oyuncunun Dinazor’daki kazanma oranını %23’ten %60’a çıkardı.
 
 ### Taşıma kapasitesi
 
 Çoklu taşıma prototipe alınmadı. Her karakter tek kaynak taşıdığı için kutu sayıları, jokerlerin eksilttiği miktarlar ve bölüm doğrulaması aynı birimi kullanır.
-
-### Açık ilerleme kararları
-
-- Bölüm başına XP miktarı ve oyuncu seviyesi eşikleri.
-- Geçici güçlendirmelerin gold fiyatları ve seçenekleri yenileme bedeli.
 
 ## 6. İleride değerlendirilecek fikirler
 

@@ -1,7 +1,7 @@
 extends ColorRect
 
 signal bought
-## Envanterdeki veya az önce satın alınan joker kullanılabilir.
+## Oyuncu elindeki jokeri kullanmayı onayladı.
 signal joker_confirmed(kind: String)
 
 const Motion := preload("res://src/motion.gd")
@@ -27,12 +27,11 @@ func open(wallet: Node) -> void:
 	_present(wallet, wallet.settings.duplicate(), "", "3× Hızlandırma", duration_text(wallet.settings.seconds))
 
 
-## Envanterde varsa satın almadan kullanma onayı ister.
-func open_joker(wallet: Node, kind: String, price: int, effect: String) -> void:
-	_present(wallet, {"price": price}, kind, Jokers.TITLES[kind], effect)
-	if wallet.jokers.get(kind, 0) > 0:
-		rows.get_node("Details").text = "%s\nElinde  ×%d" % [effect, wallet.jokers[kind]]
-		rows.get_node("Buy").text = "Kullan"
+## Elindeki jokeri kullanmadan önce onay ister.
+func open_joker(wallet: Node, kind: String, effect: String) -> void:
+	_present(wallet, {"price": 0}, kind, Jokers.TITLES[kind], effect)
+	rows.get_node("Details").text = "%s\nElinde  ×%d" % [effect, wallet.jokers.get(kind, 0)]
+	rows.get_node("Buy").text = "Kullan"
 
 
 func _present(wallet: Node, item: Dictionary, joker: String, title: String, effect: String) -> void:
@@ -55,18 +54,13 @@ func _confirm() -> void:
 	var accepted := offer
 	offer = {}
 	rows.get_node("Buy").disabled = true
-	var ready: bool
-	if _joker.is_empty():
-		ready = account.buy(accepted)
-	else:
-		ready = account.jokers.get(_joker, 0) > 0 or account.buy_joker(_joker, accepted.price)
-	if ready:
+	if account.buy(accepted) if _joker.is_empty() else account.jokers.get(_joker, 0) > 0:
 		hide()
 		if not _joker.is_empty():
 			joker_confirmed.emit(_joker)
 		else:
 			bought.emit()
-	elif _joker.is_empty() and account.settings != accepted:
+	elif account.settings != accepted:
 		rows.get_node("Details").text = "Paket değişti. Mağazayı tekrar aç."
 	elif account.gold < accepted.price:
 		rows.get_node("Details").text = "Yetersiz gold. Bakiye  %d gold" % account.gold

@@ -4,6 +4,7 @@ extends RefCounted
 ## Her türün ilk eşyası bedavadır ve herkeste vardır. Kimlikler kayda yazılır, değiştirilmez.
 const KINDS := ["unit", "hat", "floor", "box", "party"]
 ## Bütün görseller `art` içindedir. Birimlerin kanadı `wing`, kutuların rengi değişmeyen süsü `top` ile ayrılır.
+## Satılmayan, yalnızca şans makinesinden çıkan eşyada fiyat yerine `prize` yazar.
 ## Koyu zeminde (`dark`) doğrudan zemine yazılan metinler açık renge döner.
 const ITEMS := {
 	"unit": {
@@ -13,6 +14,7 @@ const ITEMS := {
 		"bat": {"title": "Yarasa", "price": 250, "art": preload("res://art/looks/units/bat.svg"), "wing": preload("res://art/looks/units/bat_wing.svg")},
 		"butterfly": {"title": "Kelebek", "price": 300, "art": preload("res://art/looks/units/butterfly.svg"), "wing": preload("res://art/looks/units/butterfly_wing.svg")},
 		"dragon": {"title": "Ejderha", "price": 400, "art": preload("res://art/looks/units/dragon.svg"), "wing": preload("res://art/looks/units/dragon_wing.svg")},
+		"queen": {"title": "Kraliçe arı", "prize": true, "art": preload("res://art/looks/units/queen.svg"), "wing": preload("res://art/looks/units/queen_wing.svg")},
 	},
 	"hat": {
 		"no_hat": {"title": "Sade", "price": 0, "art": null},
@@ -20,6 +22,7 @@ const ITEMS := {
 		"cone": {"title": "Külah", "price": 150, "art": preload("res://art/looks/hats/cone.svg")},
 		"top_hat": {"title": "Silindir", "price": 200, "art": preload("res://art/looks/hats/tophat.svg")},
 		"crown": {"title": "Taç", "price": 250, "art": preload("res://art/looks/hats/crown.svg")},
+		"honeypot": {"title": "Bal küpü", "prize": true, "art": preload("res://art/looks/hats/honeypot.svg")},
 	},
 	"floor": {
 		"wood": {"title": "Tahta", "price": 0, "art": preload("res://art/wood.svg")},
@@ -30,6 +33,7 @@ const ITEMS := {
 		"forest": {"title": "Gece ormanı", "price": 300, "art": preload("res://art/looks/floors/forest.svg"), "dark": true},
 		"ocean": {"title": "Deniz altı", "price": 300, "art": preload("res://art/looks/floors/ocean.svg"), "dark": true},
 		"space": {"title": "Uzay", "price": 350, "art": preload("res://art/looks/floors/space.svg"), "dark": true},
+		"hive": {"title": "Kovan", "prize": true, "art": preload("res://art/looks/floors/hive.svg")},
 	},
 	"box": {
 		"cube": {"title": "Küp", "price": 0, "art": preload("res://art/cube.png"), "top": null},
@@ -39,11 +43,13 @@ const ITEMS := {
 		"honey": {"title": "Petek", "price": 250, "art": preload("res://art/looks/boxes/honey.svg"), "top": preload("res://art/looks/boxes/honey_top.svg")},
 		"cat": {"title": "Kedi", "price": 300, "art": preload("res://art/looks/boxes/cat.svg"), "top": preload("res://art/looks/boxes/cat_top.svg")},
 		"crystal": {"title": "Kristal", "price": 300, "art": preload("res://art/looks/boxes/crystal.svg"), "top": preload("res://art/looks/boxes/crystal_top.svg")},
+		"golden": {"title": "Altın", "prize": true, "art": preload("res://art/looks/boxes/golden.svg"), "top": preload("res://art/looks/boxes/golden_top.svg")},
 	},
 	"party": {
 		"confetti": {"title": "Konfeti", "price": 0, "art": preload("res://art/looks/party/confetti.svg")},
 		"hearts": {"title": "Kalpler", "price": 150, "art": preload("res://art/looks/party/heart.svg")},
 		"stars": {"title": "Yıldızlar", "price": 150, "art": preload("res://art/looks/party/star.svg")},
+		"drops": {"title": "Bal damlası", "prize": true, "art": preload("res://art/looks/party/drop.svg")},
 	},
 }
 const DARK_FLOOR_TEXT := Color("fff9ee")
@@ -63,6 +69,26 @@ static func start() -> Dictionary:
 
 static func owns(state: Dictionary, kind: String, id: String) -> bool:
 	return id == default_id(kind) or id in state.owned
+
+
+static func is_prize(kind: String, id: String) -> bool:
+	return ITEMS[kind][id].get("prize", false)
+
+
+## Makineden henüz çıkmamış eşyalar.
+static func missing_prizes(state: Dictionary) -> Array:
+	var missing := []
+	for kind in KINDS:
+		missing.append_array(ITEMS[kind].keys().filter(func(id): return is_prize(kind, id) and not owns(state, kind, id)))
+	return missing
+
+
+## Kimliği bilinen eşyanın türü. Kimlikler bütün türlerde tektir.
+static func kind_of(id: String) -> String:
+	for kind in KINDS:
+		if ITEMS[kind].has(id):
+			return kind
+	return ""
 
 
 static func worn(state: Dictionary, kind: String) -> Dictionary:

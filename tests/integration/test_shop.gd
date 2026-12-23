@@ -50,8 +50,8 @@ func _press(path: String) -> void:
 
 func test_doors_open_their_page_and_back_returns_to_hub() -> void:
 	watch_signals(shop)
-	for door in {"JokerDoor": "Jokers", "SpeedDoor": "Speed", "LooksDoor": "Dressing"}:
-		var page: String = {"JokerDoor": "Jokers", "SpeedDoor": "Speed", "LooksDoor": "Dressing"}[door]
+	for door in {"SpeedDoor": "Speed", "LooksDoor": "Dressing"}:
+		var page: String = {"SpeedDoor": "Speed", "LooksDoor": "Dressing"}[door]
 		_press("%" + door)
 		assert_true(shop.get_node("%" + page).visible)
 		assert_false(shop.get_node("%Hub").visible)
@@ -65,8 +65,8 @@ func test_menu_back_leaves_section_then_shop() -> void:
 	var menu := MenuScene.instantiate()
 	add_child_autofree(menu)
 	menu.get_node("%Shop").pressed.emit()
-	menu.get_node("%Store").get_node("%JokerDoor").pressed.emit()
-	assert_eq(menu.get_node("%Title").text, "Jokerler")
+	menu.get_node("%Store").get_node("%SpeedDoor").pressed.emit()
+	assert_eq(menu.get_node("%Title").text, "Hızlandırma")
 	menu._handle_back()
 	assert_eq(menu.get_node("%Title").text, "Mağaza")
 	assert_true(menu.get_node("%Page").visible)
@@ -74,31 +74,12 @@ func test_menu_back_leaves_section_then_shop() -> void:
 	assert_true(menu.get_node("%Home").visible)
 
 
-func test_buys_several_jokers_within_balance() -> void:
-	_press("%JokerDoor")
-	var bottom := "%JokerRows/Bomb/Rows/Bottom/"
-	assert_true(shop.get_node(bottom + "Less").disabled)
-	for i in 6:
-		_press(bottom + "More")
-	assert_eq(shop.get_node(bottom + "Count").text, "4")
-	assert_eq(shop.get_node(bottom + "Buy").text, "200")
-	assert_true(shop.get_node(bottom + "More").disabled)
-	_press(bottom + "Less")
-	_press(bottom + "Buy")
-	assert_eq(wallet.jokers.bomb, 3)
-	assert_eq(wallet.gold, 50)
-	assert_eq(shop.get_node(bottom + "Count").text, "1")
-	assert_true(shop.get_node("%JokerRows/Color/Rows/Bottom/Buy").disabled)
-	assert_false(wallet.buy_joker("bomb", 50, 0))
-	assert_false(wallet.buy_joker("bomb", 50, 2))
-
-
 func test_failed_save_keeps_gold_and_reports() -> void:
 	wallet.fail_write = true
-	_press("%JokerDoor")
-	_press("%JokerRows/Pick/Rows/Bottom/Buy")
+	_press("%SpeedDoor")
+	shop.get_node("%Packs").get_child(0).get_node("Rows/Buy").pressed.emit()
 	assert_eq(wallet.gold, 200)
-	assert_eq(wallet.jokers.pick, 0)
+	assert_eq(wallet.seconds, 0.0)
 	assert_eq(shop.get_node("%Note").text, "Kaydedilemedi. Tekrar dene.")
 	shop.back()
 	_press("%LooksDoor")
@@ -166,7 +147,23 @@ func test_item_ids_are_unique_and_only_first_item_is_free() -> void:
 		for id in Looks.ITEMS[kind]:
 			assert_false(seen.has(id), id)
 			seen[id] = true
-			assert_eq(Looks.ITEMS[kind][id].price == 0, id == Looks.default_id(kind), id)
+			if Looks.is_prize(kind, id):
+				assert_false(Looks.ITEMS[kind][id].has("price"), id)
+			else:
+				assert_eq(Looks.ITEMS[kind][id].price == 0, id == Looks.default_id(kind), id)
+
+
+func test_prizes_are_shown_but_not_sold() -> void:
+	wallet.gold = 5000
+	_press("%LooksDoor")
+	var room := shop.get_node("%Dressing")
+	room.get_node("%Items/queen").pressed.emit()
+	assert_true(room.get_node("%Buy").disabled)
+	assert_eq(room.get_node("%Items/queen/Rows/State/Text").text, "Makineden")
+	assert_false(wallet.buy_look("unit", "queen"))
+	wallet.looks.owned.append("queen")
+	room.get_node("%Items/queen").pressed.emit()
+	assert_eq(wallet.looks.worn.unit, "queen")
 
 
 func test_game_shows_worn_looks() -> void:
@@ -192,7 +189,7 @@ func test_pages_fit_smallest_portrait_screen() -> void:
 	menu.get_node("%Shop").pressed.emit()
 	var store := menu.get_node("%Store")
 	menu.get_node("%Amount").text = "123456"
-	for door in ["JokerDoor", "SpeedDoor", "LooksDoor"]:
+	for door in ["SpeedDoor", "LooksDoor"]:
 		store.get_node("%" + door).pressed.emit()
 		await get_tree().process_frame
 		await get_tree().process_frame

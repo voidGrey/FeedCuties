@@ -5,6 +5,8 @@ const Motion := preload("res://src/motion.gd")
 const Preferences := preload("res://src/preferences.gd")
 const Looks := preload("res://src/looks.gd")
 const Bee := preload("res://src/bee.gd")
+const Luck := preload("res://src/core/luck/luck_state.gd")
+const SHORT_SCREEN := 720.0
 const BEE_SECONDS := 9.0
 
 @onready var _home: Control = %Home
@@ -22,6 +24,8 @@ func _ready() -> void:
 	%Play.pressed.connect(_open_game)
 	%Shop.pressed.connect(_open_shop)
 	%Album.pressed.connect(_open_album)
+	%Machine.pressed.connect(func(): %Luck.open(LevelDownloads))
+	%Luck.closed.connect(func(_finished): _refresh())
 	%Settings.pressed.connect(_open_settings)
 	%Back.pressed.connect(_leave_page)
 	%Store.title_changed.connect(func(title: String): _title.text = title)
@@ -41,13 +45,15 @@ func _ready() -> void:
 
 # Kısa ekranlarda resim küçülür, düğmeler ekranda kalır.
 func _fit_preview() -> void:
-	var height := clampf(size.y - 535.0, 100.0, 240.0)
+	var short := size.y < SHORT_SCREEN
+	%Logo.add_theme_font_size_override("font_size", 32 if short else 50)
+	var height := clampf(size.y - (580.0 if short else 625.0), 60.0, 240.0)
 	%Preview.custom_minimum_size.y = height
 	%Waiting.custom_minimum_size.y = height
 
 
 func _process(delta: float) -> void:
-	if not _home.visible:
+	if not _home.visible or %Luck.visible:
 		return
 	_bee_time += delta
 	var angle := _bee_time / BEE_SECONDS * TAU
@@ -68,8 +74,18 @@ func _refresh() -> void:
 	Looks.tint_text(_title, floor_item)
 	%Store.tint_text(floor_item)
 	_bee.dress(Looks.worn(LevelDownloads.looks, "unit"), Looks.worn(LevelDownloads.looks, "hat"))
+	_refresh_luck()
 	_refresh_play()
 	_refresh_preview()
+
+
+func _refresh_luck() -> void:
+	var luck: Dictionary = LevelDownloads.luck
+	var spins: int = luck.spins + luck.free
+	var waiting := not Luck.next(luck).is_empty()
+	%LuckText.text = "Sandık seni bekliyor!" if luck.step == Luck.TOUR else "Sandığa %d bölüm kaldı" % (Luck.TOUR - luck.step)
+	%LuckBadge.visible = waiting
+	%LuckBadge.text = "×%d" % spins if spins > 0 else "!"
 
 
 func _refresh_play() -> void:
@@ -171,7 +187,9 @@ func _notification(what: int) -> void:
 
 
 func _handle_back() -> void:
-	if %Gallery.close_viewer():
+	if %Luck.visible:
+		%Luck.leave()
+	elif %Gallery.close_viewer():
 		return
 	elif not _page_name.is_empty():
 		_leave_page()

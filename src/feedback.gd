@@ -18,6 +18,13 @@ const SOUNDS := {
 	"reveal": preload("res://art/audio/reveal.wav"),
 	"win": preload("res://art/audio/win.wav"),
 	"lose": preload("res://art/audio/lose.wav"),
+	"lever": preload("res://art/audio/lever.wav"),
+	"reel": preload("res://art/audio/reel.wav"),
+	"tick": preload("res://art/audio/tick.wav"),
+	"combo": preload("res://art/audio/combo.wav"),
+	"jackpot": preload("res://art/audio/jackpot.wav"),
+	"level": preload("res://art/audio/level.wav"),
+	"chest": preload("res://art/audio/chest.wav"),
 }
 const MUSIC := preload("res://art/audio/music.ogg")
 const SETTINGS_PATH := "user://settings.cfg"

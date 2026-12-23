@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" path="res://src/shop.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/dressing_room.tscn" id="dressing"]
-[ext_resource type="Texture2D" path="res://art/jokers/bomb.svg" id="bomb"]
-[ext_resource type="Texture2D" path="res://art/jokers/color.svg" id="color"]
 [ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
 [ext_resource type="Texture2D" path="res://art/menu/back.svg" id="back"]
 [ext_resource type="Texture2D" path="res://art/bee.svg" id="bee"]
@@ -35,72 +33,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 14
-
-[node name="JokerDoor" type="Button" parent="Hub"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 120)
-size_flags_vertical = 3
-theme_type_variation = &"TileButton"
-
-[node name="Row" type="HBoxContainer" parent="Hub/JokerDoor"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-offset_left = 18.0
-offset_top = 10.0
-offset_right = -14.0
-offset_bottom = -13.0
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Texts" type="VBoxContainer" parent="Hub/JokerDoor/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_constants/separation = 0
-
-[node name="Title" type="Label" parent="Hub/JokerDoor/Row/Texts"]
-layout_mode = 2
-text = "Jokerler"
-theme_override_font_sizes/font_size = 23
-
-[node name="JokerSummary" type="Label" parent="Hub/JokerDoor/Row/Texts"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Elinde 0 joker var"
-autowrap_mode = 2
-theme_override_font_sizes/font_size = 15
-
-[node name="Bomb" type="TextureRect" parent="Hub/JokerDoor/Row"]
-layout_mode = 2
-custom_minimum_size = Vector2(46, 46)
-mouse_filter = 2
-texture = ExtResource("bomb")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Color" type="TextureRect" parent="Hub/JokerDoor/Row"]
-layout_mode = 2
-custom_minimum_size = Vector2(46, 46)
-mouse_filter = 2
-texture = ExtResource("color")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Go" type="TextureRect" parent="Hub/JokerDoor/Row"]
-layout_mode = 2
-custom_minimum_size = Vector2(22, 22)
-mouse_filter = 2
-texture = ExtResource("back")
-expand_mode = 1
-stretch_mode = 5
-flip_h = true
-self_modulate = Color(0.345, 0.208, 0.29, 1)
 
 [node name="SpeedDoor" type="Button" parent="Hub"]
 unique_name_in_owner = true
@@ -240,105 +172,6 @@ expand_mode = 1
 stretch_mode = 5
 flip_h = true
 self_modulate = Color(0.345, 0.208, 0.29, 1)
-
-[node name="Jokers" type="ScrollContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 2
-visible = false
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="JokerRows" type="VBoxContainer" parent="Jokers"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
-
-[node name="JokerRow" type="PanelContainer" parent="Jokers/JokerRows"]
-unique_name_in_owner = true
-layout_mode = 2
-visible = false
-mouse_filter = 1
-theme_override_styles/panel = SubResource("Row")
-
-[node name="Rows" type="VBoxContainer" parent="Jokers/JokerRows/JokerRow"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Top" type="HBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Icon" type="TextureRect" parent="Jokers/JokerRows/JokerRow/Rows/Top"]
-layout_mode = 2
-custom_minimum_size = Vector2(44, 44)
-mouse_filter = 2
-texture = ExtResource("bomb")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Texts" type="VBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows/Top"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = -6
-
-[node name="Name" type="HBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts/Name"]
-layout_mode = 2
-text = "Joker"
-theme_override_font_sizes/font_size = 18
-
-[node name="Owned" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts/Name"]
-layout_mode = 2
-text = "elinde ×0"
-theme_override_font_sizes/font_size = 14
-
-[node name="Effect" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts"]
-layout_mode = 2
-text = ""
-theme_override_font_sizes/font_size = 14
-
-[node name="Bottom" type="HBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Less" type="Button" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
-layout_mode = 2
-custom_minimum_size = Vector2(48, 48)
-theme_type_variation = &"TileButton"
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_disabled_color = Color(0.345, 0.208, 0.29, 0.3)
-text = "−"
-
-[node name="Count" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
-layout_mode = 2
-text = "1"
-custom_minimum_size = Vector2(28, 0)
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 20
-
-[node name="More" type="Button" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
-layout_mode = 2
-custom_minimum_size = Vector2(48, 48)
-theme_type_variation = &"TileButton"
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_disabled_color = Color(0.345, 0.208, 0.29, 0.3)
-text = "+"
-
-[node name="Buy" type="Button" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 48)
-size_flags_horizontal = 3
-theme_type_variation = &"GreenButton"
-theme_override_font_sizes/font_size = 20
-icon = ExtResource("coin")
-theme_override_constants/icon_max_width = 22
-text = "0"
-expand_icon = true
-alignment = 1
 
 [node name="Speed" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

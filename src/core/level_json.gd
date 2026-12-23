@@ -2,6 +2,7 @@ extends RefCounted
 
 const BoardRules := preload("res://src/core/board_rules.gd")
 const MachineRules := preload("res://src/core/machine_rules.gd")
+const LevelXp := preload("res://src/core/luck/level_xp.gd")
 const DIFFICULTIES := ["Easy", "Normal", "Hard", "Extreme"]
 
 static func valid_grid(cells: Variant) -> bool:
@@ -136,7 +137,7 @@ static func to_level(doc: Dictionary) -> Dictionary:
 			box.erase("replay_targets")
 			box.color = str(box.color)
 	BoardRules.merge(columns, doc.get("hammers", []))
-	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "grid": grid, "pit": entry, "exits": exits,
+	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "xp": LevelXp.of(doc), "grid": grid, "pit": entry, "exits": exits,
 		"columns": columns, "boards": doc.get("boards", []), "machines": doc.get("machines", []), "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
 		"per_slot": doc.get("parallel", 3),
 		"visible": doc.visible, "palette": doc.palette}

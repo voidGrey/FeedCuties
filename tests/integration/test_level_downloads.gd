@@ -124,6 +124,13 @@ func test_win_advances_once_and_continue_opens_cached_level() -> void:
 	assert_eq(downloads.current, 2)
 	assert_eq(downloads.gold, 20)
 	game.get_node("HUD/Result/Card/Content/Retry").pressed.emit()
+	assert_true(game.get_node("HUD/LuckMachine").visible)
+	assert_eq(downloads.luck.spins, 2)
+	game.get_node("HUD/LuckMachine").leave()
+	assert_true(game.get_node("HUD/LuckMachine").visible, "XP dolarken çıkılmaz")
+	await wait_until(func(): return not game.get_node("HUD/LuckMachine")._busy, 3.0)
+	game._handle_back()
+	assert_eq(downloads.luck.spins, 2, "Kullanılmayan haklar kalır")
 	assert_eq(game.level_name, "İki")
 	assert_eq(game.campaign_number, 2)
 	assert_eq(game.get_node("HUD/Speed").text, "▶▶ 1×  00:00")
@@ -161,7 +168,6 @@ func test_new_player_starts_with_gold_and_saved_balance_is_kept() -> void:
 	fresh.replies = [[]]
 	assert_eq(fresh.gold, 100)
 	assert_eq(fresh.jokers, {"slot": 1, "pick": 1, "bomb": 1, "color": 1})
-	assert_true(fresh.buy_joker("bomb", 60))
 	assert_true(fresh.use_joker("pick"))
 	assert_false(fresh.use_joker("pick"))
 	var again := Downloads.new()
@@ -169,8 +175,8 @@ func test_new_player_starts_with_gold_and_saved_balance_is_kept() -> void:
 	again.directory = downloads.directory
 	again.replies = [[]]
 	again.start()
-	assert_eq(again.gold, 40)
-	assert_eq(again.jokers, {"slot": 1, "pick": 0, "bomb": 2, "color": 1})
+	assert_eq(again.gold, 100)
+	assert_eq(again.jokers, {"slot": 1, "pick": 0, "bomb": 1, "color": 1})
 
 
 func test_win_card_shows_the_reward_and_menu_button() -> void:
@@ -295,10 +301,11 @@ func _slot_game() -> Control:
 	return game
 
 
-func test_extra_slot_rescues_jam_once_for_gold() -> void:
+func test_extra_slot_joker_rescues_jam_once() -> void:
 	var game := _slot_game()
 	downloads.gold = 110
 	downloads.seconds = 3.5
+	downloads.jokers.slot = 1
 	add_child_autofree(game)
 	game.set_process(false)
 	assert_true(game.play_column(1))
@@ -310,12 +317,12 @@ func test_extra_slot_rescues_jam_once_for_gold() -> void:
 	var buy: Button = dialog.get_node("Card/Rows/Buy")
 	assert_eq(dialog.get_node("Card/Rows/Title").text, "Ek slot")
 	dialog.get_node("Card/Rows/Cancel").pressed.emit()
-	assert_eq(downloads.gold, 110)
+	assert_eq(downloads.jokers.slot, 1)
 	assert_eq(game.session.boxes.slots.size(), 1)
 	rescue.pressed.emit()
 	buy.pressed.emit()
 	buy.pressed.emit()
-	assert_eq(downloads.gold, 50)
+	assert_eq(downloads.jokers.slot, 0)
 	assert_eq(downloads.seconds, 3.5)
 	assert_eq(game.session.boxes.slots.size(), 2)
 	assert_eq(game.display_regions.slots.size(), 2)
@@ -330,25 +337,17 @@ func test_extra_slot_rescues_jam_once_for_gold() -> void:
 	assert_eq(game.session.boxes.slots.size(), 1)
 
 
-func test_extra_slot_keeps_gold_when_refused() -> void:
+func test_extra_slot_keeps_the_joker_when_refused() -> void:
 	var game := _slot_game()
-	downloads.gold = 59
+	downloads.jokers.slot = 9
 	add_child_autofree(game)
 	game.set_process(false)
 	var dialog := game.get_node("HUD/Purchase")
 	var buy: Button = dialog.get_node("Card/Rows/Buy")
-	assert_true(game.can_use_joker("slot"))
-	game.choose_joker("slot")
-	buy.pressed.emit()
-	assert_true(dialog.visible)
-	assert_string_contains(dialog.get_node("Card/Rows/Details").text, "Yetersiz")
-	assert_eq(downloads.gold, 59)
-	dialog.hide()
-	downloads.gold = 1000
 	downloads.fail_write = true
 	game.choose_joker("slot")
 	buy.pressed.emit()
-	assert_eq(downloads.gold, 1000)
+	assert_eq(downloads.jokers.slot, 9)
 	assert_eq(game.session.boxes.slots.size(), 1)
 	downloads.fail_write = false
 	dialog.hide()
@@ -356,7 +355,7 @@ func test_extra_slot_keeps_gold_when_refused() -> void:
 		game.choose_joker("slot")
 		buy.pressed.emit()
 	assert_eq(game.session.boxes.slots.size(), game.GAME_SETTINGS.max_slots)
-	assert_eq(downloads.gold, 640)
+	assert_eq(downloads.jokers.slot, 3)
 	assert_false(game.can_use_joker("slot"))
 	await get_tree().process_frame
 	for height in [640, 800]:
@@ -372,14 +371,14 @@ func test_extra_slot_keeps_gold_when_refused() -> void:
 
 func test_slot_added_while_carriers_move_does_not_strand_them() -> void:
 	var game := _slot_game()
-	downloads.gold = 60
+	downloads.jokers.slot = 1
 	add_child_autofree(game)
 	game.set_process(false)
 	assert_true(game.play_column(0))
 	game._advance_carriers(0.1)
 	game.choose_joker("slot")
 	game.get_node("HUD/Purchase/Card/Rows/Buy").pressed.emit()
-	assert_eq(downloads.gold, 0)
+	assert_eq(downloads.jokers.slot, 0)
 	assert_true(game.play_column(1))
 	for step in 40:
 		game._advance_carriers(0.25)

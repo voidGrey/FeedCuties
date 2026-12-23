@@ -70,6 +70,8 @@ var encounter_records_path := ENCOUNTERS_PATH
 @onready var _joker_bar := $HUD/Boosters
 @onready var _joker_rescue := $HUD/Result/Card/Content/Jokers
 @onready var _aim := $HUD/JokerAim
+@onready var _machine := $HUD/LuckMachine
+@onready var _rescue := $HUD/LuckRescue
 
 
 func setup_preview(level: Dictionary) -> void:
@@ -92,6 +94,9 @@ func _ready() -> void:
 	_purchase.joker_confirmed.connect(_on_joker_confirmed)
 	_joker_bar.chosen.connect(choose_joker)
 	_joker_rescue.chosen.connect(choose_joker)
+	_content.get_node("LastChance").pressed.connect(func(): _rescue.open(campaign, campaign_number, _useful_jokers()))
+	_rescue.finished.connect(_on_rescued)
+	_machine.closed.connect(_play_next)
 	_aim.aimed.connect(_use_aimed_joker)
 	_aim.cancelled.connect(_on_aim_cancelled)
 	# Atölye önizlemesi bölümü jokersiz sınar ve oyuncunun envanterini harcamaz.
@@ -128,8 +133,12 @@ func _continue_or_retry() -> void:
 	if campaign_number == 0 or session.outcome != LevelSessionModel.Outcome.Result.WIN:
 		load_level(_level)
 		return
-	if not _save_win():
-		return
+	if _save_win():
+		_machine.open(campaign, _level.get("xp", 0))
+
+
+## Makine kapanınca sıradaki bölüme geçer. Bitmemiş işler kayıtta bekler.
+func _play_next(_finished := true) -> void:
 	var next := campaign.playable()
 	if next.is_empty():
 		_open_menu()
@@ -157,7 +166,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_back() -> void:
-	if _purchase.visible:
+	if _machine.visible:
+		_machine.leave()
+	elif _rescue.visible:
+		_rescue.leave()
+	elif _purchase.visible:
 		_purchase.hide()
 	elif _aim.visible:
 		_aim.cancel()
@@ -181,7 +194,7 @@ func _save_win() -> bool:
 	if campaign_number != campaign.current:
 		return true
 	var before := campaign.gold
-	if not campaign.complete(campaign_number, _level.get("difficulty", 0)):
+	if not campaign.complete(campaign_number, _level.get("difficulty", 0), _level.get("xp", 0)):
 		_content.get_node("Details").text = "İlerleme kaydedilemedi. Tekrar dene."
 		return false
 	_earned = campaign.gold - before
@@ -264,21 +277,21 @@ func can_use_joker(kind: String) -> bool:
 	return session.has_open_source()
 
 
-## Eldeki jokeri kullandırır, yoksa satın almayı önerir.
+## Eldeki jokeri kullandırır. Yeni joker yalnızca şans makinesinden gelir.
 func choose_joker(kind: String) -> void:
-	if _purchase.visible or _aim.visible or _background or get_tree().paused or not can_use_joker(kind):
+	if _purchase.visible or _aim.visible or _background or get_tree().paused or not can_use_joker(kind) or campaign.jokers.get(kind, 0) <= 0:
 		return
 	# Çekiç vuruşu ekranda bitmeden tahta ve sütunlar kurallarla aynı görünmez.
 	if not _strikes.is_empty():
 		Feedback.play("deny")
 		return
-	if kind != "slot" and campaign.jokers.get(kind, 0) > 0:
+	if kind != "slot":
 		_aim_joker(kind)
 		return
 	var effect: String = Jokers.EFFECTS[kind]
 	if kind == "slot" and session.boxes.missing_slots() > 1:
 		effect = "Öndeki bağlı kutular için %d slot gerekir\n%s" % [session.boxes.missing_slots(), effect]
-	_purchase.open_joker(campaign, kind, GAME_SETTINGS.joker_price(kind), effect)
+	_purchase.open_joker(campaign, kind, effect)
 
 
 func _on_joker_confirmed(kind: String) -> void:
@@ -288,6 +301,19 @@ func _on_joker_confirmed(kind: String) -> void:
 		session.add_slot(GAME_SETTINGS.max_slots)
 		_relayout()
 	_refresh_jokers()
+
+
+func _useful_jokers() -> Array:
+	return Jokers.KINDS.filter(can_use_joker)
+
+
+# Son şans çevirmesinden çıkan joker sormadan kullanılır.
+func _on_rescued(kind: String) -> void:
+	if kind.is_empty():
+		_refresh_jokers()
+		_place_result()
+	else:
+		_on_joker_confirmed(kind)
 
 
 func _aim_joker(kind: String) -> void:
@@ -469,9 +495,12 @@ func _refresh_jokers() -> void:
 	var usable := {}
 	for kind in Jokers.KINDS:
 		usable[kind] = can_use_joker(kind)
-	_joker_bar.present(campaign.jokers, GAME_SETTINGS, usable)
-	_joker_rescue.present(campaign.jokers, GAME_SETTINGS, usable)
-	var offered: bool = session.outcome == LevelSessionModel.Outcome.Result.LOSS and usable.values().has(true)
+	_joker_bar.present(campaign.jokers, usable)
+	_joker_rescue.present(campaign.jokers, usable)
+	var lost: bool = session.outcome == LevelSessionModel.Outcome.Result.LOSS
+	var offered: bool = lost and Jokers.KINDS.any(func(kind): return usable[kind] and campaign.jokers.get(kind, 0) > 0)
+	# Elinde işe yarayan joker olmayan oyuncu bölüm başına bir kez makineyi çevirir.
+	_content.get_node("LastChance").visible = lost and not offered and usable.values().has(true) and campaign.can_rescue(campaign_number)
 	_joker_rescue.visible = offered
 	_content.get_node("JokerHint").visible = offered
 
@@ -1010,6 +1039,7 @@ func _present_result() -> void:
 	_content.get_node("Details").text = _result_details(won)
 	_content.get_node("Reward").visible = _earned > 0
 	_content.get_node("Reward/Amount").text = "+%d" % _earned
+	_content.get_node("Reward/Xp").text = "+%d XP" % _level.get("xp", 0)
 	_result.color.a = 0.12 if won else 0.45
 	_result.show()
 	_place_result()
@@ -1033,7 +1063,7 @@ func _present_result() -> void:
 func _result_details(won: bool) -> String:
 	var title := "Bölüm %d" % campaign_number if campaign_number > 0 else level_name
 	if won:
-		return "%s tamamlandı" % title + ("\nBakiye  %d gold" % campaign.gold if _earned > 0 else "")
+		return "%s tamamlandı" % title
 	var total := _delivered + session.remaining()
 	return "%s\nResmin %%%d kadarı toplandı" % [title, floori(100.0 * _delivered / maxi(1, total))]
 
@@ -1300,7 +1330,7 @@ func _refresh_boxes() -> void:
 		campaign.flush_time()
 		if campaign_number > 0:
 			var won := session.outcome == LevelSessionModel.Outcome.Result.WIN
-			_content.get_node("Retry").text = "Devam et" if won else "Tekrar dene"
+			_content.get_node("Retry").text = "Makineyi çevir" if won else "Tekrar dene"
 			if won:
 				_save_win()
 	_show_result()

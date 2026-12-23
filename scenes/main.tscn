@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/purchase.tscn" id="purchase"]
 
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://scenes/luck_machine.tscn" id="luck_machine"]
+[ext_resource type="PackedScene" path="res://scenes/luck_rescue.tscn" id="luck_rescue"]
 [ext_resource type="Theme" path="res://art/theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://art/menu/pause.svg" id="pause_icon"]
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
@@ -300,6 +302,12 @@ theme_override_colors/font_color = Color(0.78, 0.4, 0.06, 1)
 theme_override_font_sizes/font_size = 28
 text = "+0"
 
+[node name="Xp" type="Label" parent="HUD/Result/Card/Content/Reward"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.514, 0.392, 0.808, 1)
+theme_override_font_sizes/font_size = 22
+text = "+0 XP"
+
 [node name="JokerHint" type="Label" parent="HUD/Result/Card/Content"]
 visible = false
 layout_mode = 2
@@ -312,6 +320,14 @@ visible = false
 layout_mode = 2
 alignment = 1
 script = ExtResource("joker_bar")
+
+[node name="LastChance" type="Button" parent="HUD/Result/Card/Content"]
+visible = false
+custom_minimum_size = Vector2(210, 50)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"YellowButton"
+text = "Son bir şans dene"
 
 [node name="Retry" type="Button" parent="HUD/Result/Card/Content"]
 custom_minimum_size = Vector2(210,44)
@@ -337,6 +353,14 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="Purchase" parent="HUD" instance=ExtResource("purchase")]
+layout_mode = 1
+
+[node name="LuckRescue" parent="HUD" instance=ExtResource("luck_rescue")]
+visible = false
+layout_mode = 1
+
+[node name="LuckMachine" parent="HUD" instance=ExtResource("luck_machine")]
+visible = false
 layout_mode = 1
 
 [node name="FirstEncounter" parent="." instance=ExtResource("encounter")]

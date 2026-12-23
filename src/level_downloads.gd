@@ -8,6 +8,7 @@ const Server := preload("res://src/supabase.gd")
 const GAME_SETTINGS := preload("res://config/game_settings.tres")
 const Jokers := preload("res://src/core/jokers.gd")
 const Looks := preload("res://src/looks.gd")
+const Luck := preload("res://src/core/luck/luck_state.gd")
 const PACK := 100
 const LEAD := 10
 const LIMIT := 5242880
@@ -20,6 +21,9 @@ var seconds := 0.0
 var jokers := Jokers.gift(GAME_SETTINGS.start_jokers)
 ## Süsleme odasındaki eşyalar ve kullanılanlar. Biçimi looks.gd belirler.
 var looks := Looks.start()
+## Oyuncu seviyesi ve şans makinesi. Biçimini luck_state.gd belirler.
+var luck := Luck.start()
+var _rng := RandomNumberGenerator.new()
 var settings := {"price": 50, "seconds": 600, "easy": 20, "normal": 40, "hard": 70, "extreme": 100}
 const REWARDS := ["easy", "normal", "hard", "extreme"]
 var _dirty := false
@@ -46,6 +50,7 @@ func start() -> void:
 			var saved := FileAccess.get_file_as_string(path).strip_edges()
 			if saved.is_valid_int():
 				current = maxi(1, saved.to_int())
+				luck = Luck.parse(null, current - 1)
 			else:
 				var state = JSON.parse_string(saved)
 				if state is Dictionary and Codec._integer(state.get("level"), 1, 2147483647) \
@@ -61,6 +66,7 @@ func start() -> void:
 							if Codec._integer(stock.get(kind), 0, Jokers.MAX_STOCK):
 								jokers[kind] = int(stock[kind])
 					looks = Looks.parse(state.get("looks"))
+					luck = Luck.parse(state.get("luck"), current - 1)
 	sync_levels()
 
 
@@ -82,8 +88,8 @@ func _store(path: String, text: String) -> bool:
 	return ok and DirAccess.rename_absolute(temp, path) == OK
 
 
-func _save(level: int, balance: int, time: float, stock := jokers, style := looks) -> bool:
-	var state := {"level": level, "gold": balance, "seconds": time, "jokers": stock, "looks": style}
+func _save(level: int, balance: int, time: float, stock := jokers, style := looks, fortune := luck) -> bool:
+	var state := {"level": level, "gold": balance, "seconds": time, "jokers": stock, "looks": style, "luck": fortune}
 	if not _store(directory + "/progress", JSON.stringify(state)):
 		return false
 	current = level
@@ -91,6 +97,7 @@ func _save(level: int, balance: int, time: float, stock := jokers, style := look
 	seconds = time
 	jokers = stock
 	looks = style
+	luck = fortune
 	_dirty = false
 	return true
 
@@ -113,18 +120,11 @@ func buy(offer: Dictionary) -> bool:
 	return true
 
 
-func buy_joker(kind: String, price: int, count := 1) -> bool:
-	if price <= 0 or count <= 0 or gold < price * count or not _save(current, gold - price * count, seconds, _stock_with(kind, count)):
-		return false
-	changed.emit()
-	return true
-
-
 ## Satın alınan eşya hemen kullanılır.
 func buy_look(kind: String, id: String) -> bool:
-	var price: int = Looks.ITEMS[kind][id].price
-	if Looks.owns(looks, kind, id) or gold < price:
+	if Looks.owns(looks, kind, id) or Looks.is_prize(kind, id) or gold < Looks.ITEMS[kind][id].price:
 		return false
+	var price: int = Looks.ITEMS[kind][id].price
 	var style := looks.duplicate(true)
 	style.owned.append(id)
 	style.worn[kind] = id
@@ -146,16 +146,69 @@ func wear(kind: String, id: String) -> bool:
 
 
 func use_joker(kind: String) -> bool:
-	if jokers.get(kind, 0) <= 0 or not _save(current, gold, seconds, _stock_with(kind, -1)):
+	var stock := jokers.duplicate()
+	stock[kind] = stock.get(kind, 0) - 1
+	if stock[kind] < 0 or not _save(current, gold, seconds, stock):
 		return false
 	changed.emit()
 	return true
 
 
-func _stock_with(kind: String, change: int) -> Dictionary:
+## Makineyi çevirir ve kazancı aynı anda kaydeder. Sonuç ekranda canlanırken oyun kapansa da ödül durur.
+## Hak yoksa veya kayıt yazılamazsa boş sözlük döner ve hiçbir şey değişmez.
+func spin_luck() -> Dictionary:
+	var fortune := luck.duplicate(true)
+	var result := Luck.spin(fortune, jokers, Looks.missing_prizes(looks), _rng)
+	if result.is_empty():
+		return {}
 	var stock := jokers.duplicate()
-	stock[kind] = stock.get(kind, 0) + change
-	return stock
+	for kind in result.won:
+		stock[kind] = stock.get(kind, 0) + 1
+	var style := looks
+	if result.has("chest") and not result.chest.look.is_empty():
+		style = looks.duplicate(true)
+		style.owned.append(result.chest.look)
+	if not _save(current, gold + result.gold, seconds, stock, style, fortune):
+		return {}
+	changed.emit()
+	return result
+
+
+## Sıradaki seçimi yapar. Seçenekler kayıtlıdır, oyunu kapatıp açmak onları değiştirmez.
+func choose_luck(index: int) -> bool:
+	var fortune := luck.duplicate(true)
+	if not Luck.choose(fortune, index, _rng) or not _save(current, gold, seconds, jokers, looks, fortune):
+		return false
+	changed.emit()
+	return true
+
+
+## Makine anlatımının görüldüğünü kaydeder.
+func see_guide() -> bool:
+	var fortune := luck.duplicate(true)
+	fortune.guide = 1
+	return _save(current, gold, seconds, jokers, looks, fortune)
+
+
+func can_rescue(n: int) -> bool:
+	return n == current and Luck.can_rescue(luck, n)
+
+
+## Son şans çevirmesi. Çıkan joker cepteki sınıra bakılmadan eklenir, çünkü hemen kullanılır.
+func rescue(n: int, kinds: Array) -> Dictionary:
+	if not can_rescue(n):
+		return {}
+	var fortune := luck.duplicate(true)
+	var result := Luck.rescue(fortune, n, kinds, _rng)
+	if result.is_empty():
+		return {}
+	var stock := jokers.duplicate()
+	if not result.kind.is_empty():
+		stock[result.kind] = stock.get(result.kind, 0) + 1
+	if not _save(current, gold, seconds, stock, looks, fortune):
+		return {}
+	changed.emit()
+	return result
 
 
 func consume(delta: float) -> void:
@@ -171,10 +224,12 @@ func flush_time() -> void:
 		_save(current, gold, seconds)
 
 
-func complete(n: int, difficulty := 0) -> bool:
+func complete(n: int, difficulty := 0, xp := 0) -> bool:
 	if n != current or difficulty < 0 or difficulty >= REWARDS.size():
 		return false
-	if not _save(n + 1, gold + settings[REWARDS[difficulty]], seconds):
+	var fortune := luck.duplicate(true)
+	var gift: int = Luck.win(fortune, difficulty, xp, _rng).gold
+	if not _save(n + 1, gold + settings[REWARDS[difficulty]] + gift, seconds, jokers, looks, fortune):
 		return false
 	changed.emit()
 	sync_levels()

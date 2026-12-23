@@ -1,34 +1,23 @@
 extends VBoxContainer
-## Mağazanın giriş ekranı, joker ve hızlandırma reyonları. Süsleme odası kendi sahnesindedir.
+## Mağazanın giriş ekranı ve hızlandırma reyonu. Süsleme odası kendi sahnesindedir.
 
 ## Açık sayfanın başlığı.
 signal title_changed(title: String)
 
 const Motion := preload("res://src/motion.gd")
 const Purchase := preload("res://src/purchase.gd")
-const Jokers := preload("res://src/core/jokers.gd")
-const JokerBar := preload("res://src/joker_bar.gd")
 const Looks := preload("res://src/looks.gd")
-const GAME_SETTINGS := preload("res://config/game_settings.tres")
-const TITLES := {"Hub": "Mağaza", "Jokers": "Jokerler", "Speed": "Hızlandırma", "Dressing": "Süsleme"}
+const TITLES := {"Hub": "Mağaza", "Speed": "Hızlandırma", "Dressing": "Süsleme"}
 const HINT := "Gold, bölüm kazandıkça gelir."
-const MOST := 99
 
 var account: Node
 var _page := "Hub"
-## Joker adına göre alınacak adet.
-var _counts := {}
-var _rows := {}
 
 
 func _ready() -> void:
-	%JokerDoor.pressed.connect(_show_page.bind("Jokers"))
 	%SpeedDoor.pressed.connect(_show_page.bind("Speed"))
 	%LooksDoor.pressed.connect(_show_page.bind("Dressing"))
 	%Dressing.failed.connect(_report)
-	for kind in Jokers.KINDS:
-		_add_joker(kind)
-	%JokerRow.queue_free()
 	Motion.bind_presses(self)
 
 
@@ -59,8 +48,6 @@ func _show_page(page: String) -> void:
 		get_node("%" + child).visible = child == page
 	%Note.text = HINT
 	%Note.visible = page != "Dressing"
-	for kind in Jokers.KINDS:
-		_counts[kind] = 1
 	if page == "Dressing":
 		%Dressing.open(account)
 	_refresh()
@@ -69,63 +56,12 @@ func _show_page(page: String) -> void:
 
 
 func _refresh() -> void:
-	var stock := 0
-	for kind in Jokers.KINDS:
-		stock += account.jokers.get(kind, 0)
-		_refresh_joker(kind)
-	%JokerSummary.text = "Elinde %d joker var" % stock
 	var left := ceili(account.seconds)
 	var timer := "%02d:%02d" % [floori(left / 60.0), left % 60]
 	%SpeedSummary.text = "Kalan sürem %s" % timer
 	%TimeLeft.text = timer
 	%LooksSummary.text = "Birim, şapka, zemin, kutu ve kutlama"
 	_refresh_packs()
-
-
-func _add_joker(kind: String) -> void:
-	var row: Control = %JokerRow.duplicate()
-	row.name = kind.capitalize()
-	row.unique_name_in_owner = false
-	row.get_node("Rows/Top/Icon").texture = JokerBar.ICONS[kind]
-	row.get_node("Rows/Top/Texts/Name/Title").text = Jokers.TITLES[kind]
-	row.get_node("Rows/Top/Texts/Effect").text = Jokers.SHORT_EFFECTS[kind]
-	row.get_node("Rows/Bottom/Less").pressed.connect(_change_count.bind(kind, -1))
-	row.get_node("Rows/Bottom/More").pressed.connect(_change_count.bind(kind, 1))
-	row.get_node("Rows/Bottom/Buy").pressed.connect(_buy_joker.bind(kind))
-	row.show()
-	%JokerRows.add_child(row)
-	_rows[kind] = row
-
-
-func _change_count(kind: String, change: int) -> void:
-	_counts[kind] += change
-	_refresh_joker(kind)
-
-
-func _refresh_joker(kind: String) -> void:
-	var price: int = GAME_SETTINGS.joker_price(kind)
-	var affordable := clampi(floori(account.gold / float(price)), 1, MOST)
-	_counts[kind] = clampi(_counts[kind], 1, affordable)
-	var count: int = _counts[kind]
-	var row: Control = _rows[kind]
-	row.get_node("Rows/Top/Texts/Name/Owned").text = "elinde ×%d" % account.jokers.get(kind, 0)
-	row.get_node("Rows/Bottom/Count").text = str(count)
-	row.get_node("Rows/Bottom/Less").disabled = count <= 1
-	row.get_node("Rows/Bottom/More").disabled = count >= affordable
-	row.get_node("Rows/Bottom/Buy").text = str(price * count)
-	row.get_node("Rows/Bottom/Buy").disabled = account.gold < price * count
-
-
-func _buy_joker(kind: String) -> void:
-	var count: int = _counts[kind]
-	# Satın alma ekranı tazeler, adet önceden sıfırlanmazsa eski sayı görünür.
-	_counts[kind] = 1
-	if account.buy_joker(kind, GAME_SETTINGS.joker_price(kind), count):
-		_celebrate(_rows[kind].get_node("Rows/Top/Icon"))
-	else:
-		_counts[kind] = count
-		_refresh_joker(kind)
-		_report()
 
 
 func _refresh_packs() -> void:

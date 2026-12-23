@@ -100,15 +100,21 @@ func test_bomb_and_color_work_while_bees_are_flying() -> void:
 	assert_eq(game.session.outcome, Result.WIN)
 
 
-func test_cancel_keeps_the_bought_joker() -> void:
+func test_missing_joker_cannot_be_used_or_bought() -> void:
 	start()
 	wallet.jokers.bomb = 0
-	wallet.gold = 50
+	wallet.gold = 1000
+	game._refresh_jokers()
+	assert_true(game.get_node("HUD/Boosters/Bomb").disabled)
 	game.choose_joker("bomb")
-	var dialog: Control = game.get_node("HUD/Purchase")
-	assert_true(dialog.visible)
-	dialog.get_node("Card/Rows/Buy").pressed.emit()
-	assert_eq(wallet.gold, 0)
+	assert_false(game._aim.visible)
+	assert_false(game.get_node("HUD/Purchase").visible)
+	assert_eq(wallet.gold, 1000)
+
+
+func test_cancel_keeps_the_joker() -> void:
+	start()
+	game.choose_joker("bomb")
 	assert_true(game._aim.visible)
 	game.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	assert_false(game._aim.visible)
@@ -145,6 +151,38 @@ func test_owned_slot_asks_before_use_and_costs_no_gold() -> void:
 	assert_eq(game.session.boxes.slots.size(), 3)
 	assert_eq(wallet.jokers.slot, 0)
 	assert_eq(wallet.gold, 100)
+
+
+func test_last_chance_is_offered_only_without_a_useful_joker() -> void:
+	start(1)
+	game.campaign_number = 1
+	wallet.jokers = {"slot": 0, "pick": 2, "bomb": 1, "color": 0}
+	assert_true(game.play_column(0))
+	game._advance_carriers(1.0)
+	var content: Control = game.get_node("HUD/Result/Card/Content")
+	assert_true(content.get_node("Jokers").visible)
+	assert_false(content.get_node("LastChance").visible)
+	wallet.jokers.bomb = 0
+	game._refresh_jokers()
+	assert_false(content.get_node("Jokers").visible)
+	assert_true(content.get_node("LastChance").visible)
+	content.get_node("LastChance").pressed.emit()
+	var rescue: Control = game.get_node("HUD/LuckRescue")
+	assert_true(rescue.visible)
+	assert_false("pick" in rescue._kinds, "Slot doluyken kutu seçilemez")
+	game._handle_back()
+	assert_false(rescue.visible)
+	assert_true(wallet.can_rescue(1), "Vazgeçmek hakkı harcamaz")
+	wallet.jokers.slot = 1
+	game._on_rescued("slot")
+	assert_eq(game.session.boxes.slots.size(), 2)
+	assert_eq(wallet.jokers.slot, 0)
+	assert_false(content.is_visible_in_tree())
+	wallet.luck.rescued = 1
+	game.load_level(game._level)
+	assert_true(game.play_column(0))
+	game._advance_carriers(1.0)
+	assert_false(content.get_node("LastChance").visible)
 
 
 func test_joker_buttons_fit_the_smallest_screen() -> void:
