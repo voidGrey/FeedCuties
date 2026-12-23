@@ -151,19 +151,21 @@ func _refresh() -> void:
 	%Trying.visible = trying
 	for id in Looks.ITEMS[_kind]:
 		_refresh_tile(id)
-	var price: int = Looks.ITEMS[_kind][_tried[_kind]].price
+	var prize := Looks.is_prize(_kind, _tried[_kind])
+	var price: int = 0 if prize else Looks.ITEMS[_kind][_tried[_kind]].price
 	var owned := Looks.owns(account.looks, _kind, _tried[_kind])
-	%Buy.disabled = owned or account.gold < price
-	%Buy.text = "Kullanımda" if owned else "Satın al  •  %d" % price
-	%Buy.icon = null if owned else preload("res://art/menu/coin.svg")
+	%Buy.disabled = owned or prize or account.gold < price
+	%Buy.text = "Kullanımda" if owned else ("Şans makinesinden çıkar" if prize else "Satın al  •  %d" % price)
+	%Buy.icon = null if owned or prize else preload("res://art/menu/coin.svg")
 
 
 func _refresh_tile(id: String) -> void:
 	var tile := %Items.get_node(id)
 	var owned := Looks.owns(account.looks, _kind, id)
 	tile.get_node("Chosen").visible = _tried[_kind] == id
-	tile.get_node("Rows/State/Coin").visible = not owned
-	var text := str(Looks.ITEMS[_kind][id].price)
+	var prize := Looks.is_prize(_kind, id)
+	tile.get_node("Rows/State/Coin").visible = not owned and not prize
+	var text := "Makineden" if prize else str(Looks.ITEMS[_kind][id].price)
 	if owned:
 		text = "Kullanımda" if account.looks.worn[_kind] == id else "Sende var"
 	tile.get_node("Rows/State/Text").text = text

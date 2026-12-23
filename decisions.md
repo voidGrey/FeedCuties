@@ -170,8 +170,15 @@ Süs eşyaları `src/looks.gd` listesindedir, kayda yalnızca kimlikleri yazıl�
 Koyu zeminler `dark` ile işaretlenir, doğrudan zemine yazılan başlıklar orada açık renge döner.
 Orta hız paketi sunucudan, ek paketler `config/game_settings.tres` dosyasından gelir. Böylece `fc_economy` tablosu değişmeden yeni paket eklenebildi.
 
+### Şans makinesi ve oyuncu seviyesi
+
+Jokerin tek kaynağı makinedir, gold ile alınamaz. Böylece gold biriktiren oyuncu bölümleri kolaylaştıramaz. Seviye yalnızca makineyi güçlendirir, çünkü kalıcı slot ölçümde bulmacaları çok kolaylaştırdı.
+Çevirmenin sonucu canlandırmadan önce hesaplanıp kaydedilir. Uygulama ortada kapansa da ödül kaybolmaz ve aynı çevirme yinelenemez. Bekleyen seçimler de kayıttadır.
+Makineden önceki kayıtlar 3 hediye çevirmeyle açılır. Bölümleri bitmiş sayılır, XP’leri geriye dönük verilmez.
+Kurallar `src/core/luck/` içinde sahnesizdir, benzetim ve oyun aynı kodu kullanır. Resim, parça ve birleşim kimlikleri kayda yazıldığı için değiştirilmez.
+
 ### Jokerler
 
 Her joker renk dengesini korur: silinen kaynağın karşılığı olan birim aynı anda düşer. Aksi hâlde artan kutular slotları kilitlerdi. Joker, geçerli hedef seçilince ve kayıt başarılı olunca harcanır.
 Bomba alanı resimle büyür. 48 hücrelik resimlerde 4×4 bomba kilitlenmeyi rastgele hedefle %2–28 açabildi, 8×8 %12–75.
-Fiyatlar rastgele oyuncunun kilitlendiği oyunlardaki kurtarma oranına ve 20–100 gold ödüle göredir. En ucuz joker bile Easy ödülünden pahalıdır, böylece joker harcayarak gold biriktirilemez. PICK dolu slotta çalışmadığı için en ucuzudur.
+Jokerler önce gold ile satılıyordu. Satış, şans makinesi gelince kalktı.

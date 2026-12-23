@@ -10,7 +10,6 @@ const ICONS := {
 	"bomb": preload("res://art/jokers/bomb.svg"),
 	"color": preload("res://art/jokers/color.svg"),
 }
-const COIN := preload("res://art/menu/coin.svg")
 
 
 func _ready() -> void:
@@ -42,26 +41,17 @@ func _ready() -> void:
 		row.offset_top = -20
 		row.offset_bottom = -3
 		button.add_child(row)
-		var coin := TextureRect.new()
-		coin.name = "Coin"
-		coin.texture = COIN
-		coin.custom_minimum_size = Vector2(13, 13)
-		coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		coin.mouse_filter = MOUSE_FILTER_IGNORE
-		row.add_child(coin)
 		var amount := Label.new()
 		amount.name = "Amount"
 		amount.add_theme_font_size_override("font_size", 13)
 		row.add_child(amount)
 
 
-## Envanterde varsa adedi, yoksa fiyatı yazar.
-func present(stock: Dictionary, settings: Resource, usable: Dictionary) -> void:
+## Eldeki adedi yazar. Elde olmayan veya şu an etkisi olmayan joker soluk görünür.
+func present(stock: Dictionary, usable: Dictionary) -> void:
 	for kind in Jokers.KINDS:
 		var button: Button = get_node(kind.capitalize())
 		var count: int = stock.get(kind, 0)
-		button.get_node("Row/Coin").visible = count == 0
-		button.get_node("Row/Amount").text = "×%d" % count if count > 0 else str(settings.joker_price(kind))
-		button.disabled = not usable.get(kind, false)
+		button.get_node("Row/Amount").text = "×%d" % count
+		button.disabled = count == 0 or not usable.get(kind, false)
 		button.modulate.a = 0.45 if button.disabled else 1.0

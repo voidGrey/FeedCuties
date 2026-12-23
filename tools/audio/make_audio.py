@@ -174,7 +174,30 @@ def music():
                    input=stereo.astype("<f4").tobytes(), check=True)
 
 
+def luck():
+    """Şans makinesinin sesleri. Rastgele diziyi değiştirmemek için en sonda üretilir."""
+    def decay(seconds, k):
+        return np.exp(-k * span(seconds))
+
+    save("lever", mix((0, glide(240, 520, 0.16, 0.7) * decay(0.16, 10), 0.8),
+                      (0.12, glide(260, 120, 0.14, 0.4) * decay(0.14, 26), 1),
+                      (0.12, noise(0.07, 600, 4500) * decay(0.07, 60), 0.5)), 0.5)
+    save("reel", mix((0, glide(520, 300, 0.09, 0.5) * decay(0.09, 34), 1), (0, bell(72, 0.22, 16), 0.6),
+                     (0, noise(0.04, 900, 5000) * decay(0.04, 80), 0.3)), 0.42)
+    save("tick", mix((0, glide(900, 640, 0.035) * decay(0.035, 90), 1)), 0.16)
+    # Gizli birleşim: aşağıdan yukarı parıltı.
+    save("combo", mix(*[(0.05 * i, bell(n, 0.7, 6), 0.7) for i, n in enumerate([72, 76, 79, 84, 88])],
+                      (0.28, bell(96, 0.6, 7), 0.35)), 0.5)
+    save("jackpot", mix(*[(0.06 * i, bell(n, 0.8, 5), 0.6) for i, n in enumerate([65, 69, 72, 77, 81, 84, 89, 93, 96])],
+                        *[(0.6 + 0.09 * i, bell(n, 0.5, 8), 0.3) for i, n in enumerate([96, 93, 96, 101, 96, 101, 105])]), 0.6)
+    save("level", mix((0, bell(67, 0.5, 6), 0.7), (0.12, bell(72, 0.5, 6), 0.7), (0.24, bell(76, 0.5, 6), 0.7),
+                      *[(0.38, bell(n, 1.4, 3), 0.6) for n in (72, 79, 84, 88)]), 0.55)
+    save("chest", mix((0, noise(0.2, 200, 1400) * decay(0.2, 14), 0.35), (0, glide(140, 260, 0.22) * decay(0.22, 8), 0.7),
+                      *[(0.2 + 0.05 * i, bell(n, 0.9, 4), 0.55) for i, n in enumerate([77, 81, 84, 89, 93])]), 0.55)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     effects()
     music()
+    luck()

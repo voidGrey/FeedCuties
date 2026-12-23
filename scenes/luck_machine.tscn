@@ -1,0 +1,366 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/luck_machine.gd" id="script"]
+[ext_resource type="Script" path="res://src/luck_cabinet.gd" id="cabinet"]
+[ext_resource type="Script" path="res://src/effects.gd" id="effects"]
+[ext_resource type="PackedScene" path="res://scenes/luck_popup.tscn" id="popup"]
+[ext_resource type="Theme" path="res://art/theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://art/wood.svg" id="wood"]
+[ext_resource type="Texture2D" path="res://art/menu/back.svg" id="back"]
+[ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
+[ext_resource type="Texture2D" path="res://art/luck/jar_back.svg" id="jar_back"]
+[ext_resource type="Texture2D" path="res://art/luck/jar_front.svg" id="jar_front"]
+[ext_resource type="Texture2D" path="res://art/luck/bag.svg" id="bag"]
+[ext_resource type="Texture2D" path="res://art/luck/book.svg" id="book"]
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.86, 0.74, 0.68, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="Xp"]
+bg_color = Color(0.514, 0.392, 0.808, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="Honey"]
+bg_color = Color(1, 0.71, 0.18, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="Badge"]
+content_margin_left = 10.0
+content_margin_top = 0.0
+content_margin_right = 10.0
+content_margin_bottom = 1.0
+bg_color = Color(0.514, 0.392, 0.808, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.318, 0.243, 0.569, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="Strip"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 0.973, 0.925, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.85, 0.7, 0.6, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="Pocket"]
+content_margin_left = 8.0
+content_margin_top = 2.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.965, 0.882, 0.808, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(1, 0.973, 0.925, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[node name="LuckMachine" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Wood" type="TextureRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("wood")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Margin" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="Rows" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Top" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Margin/Rows/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+theme_type_variation = &"RoundButton"
+theme_override_constants/h_separation = 0
+tooltip_text = "Geri"
+icon = ExtResource("back")
+expand_icon = true
+theme_override_constants/icon_max_width = 26
+icon_alignment = 1
+
+[node name="Title" type="Label" parent="Margin/Rows/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 23
+text = "Şans makinesi"
+horizontal_alignment = 1
+
+[node name="Purse" type="PanelContainer" parent="Margin/Rows/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(90, 42)
+size_flags_vertical = 4
+theme_type_variation = &"PillPanel"
+
+[node name="Row" type="HBoxContainer" parent="Margin/Rows/Top/Purse"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Coin" type="TextureRect" parent="Margin/Rows/Top/Purse/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(26, 26)
+texture = ExtResource("coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gold" type="Label" parent="Margin/Rows/Top/Purse/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "0"
+horizontal_alignment = 1
+
+[node name="LevelRow" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Badge" type="Label" parent="Margin/Rows/LevelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("Badge")
+text = "Seviye 1"
+
+[node name="XpBar" type="ProgressBar" parent="Margin/Rows/LevelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 18)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Xp")
+step = 0.01
+show_percentage = false
+
+[node name="XpText" type="Label" parent="Margin/Rows/LevelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0 / 60 XP"
+
+[node name="Tour" type="PanelContainer" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("Strip")
+
+[node name="Row" type="HBoxContainer" parent="Margin/Rows/Tour"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Jar" type="Control" parent="Margin/Rows/Tour/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(56, 63)
+size_flags_vertical = 4
+
+[node name="Back" type="TextureRect" parent="Margin/Rows/Tour/Row/Jar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("jar_back")
+expand_mode = 1
+
+[node name="JarFill" type="Control" parent="Margin/Rows/Tour/Row/Jar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Front" type="TextureRect" parent="Margin/Rows/Tour/Row/Jar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("jar_front")
+expand_mode = 1
+
+[node name="Texts" type="VBoxContainer" parent="Margin/Rows/Tour/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="StepRow" type="HBoxContainer" parent="Margin/Rows/Tour/Row/Texts"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StepText" type="Label" parent="Margin/Rows/Tour/Row/Texts/StepRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Tur: 1. bölüm / 5"
+
+[node name="Steps" type="Control" parent="Margin/Rows/Tour/Row/Texts/StepRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(98, 18)
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="HoneyBar" type="ProgressBar" parent="Margin/Rows/Tour/Row/Texts"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 14)
+theme_override_styles/background = SubResource("Track")
+theme_override_styles/fill = SubResource("Honey")
+step = 0.01
+show_percentage = false
+
+[node name="HoneyText" type="Label" parent="Margin/Rows/Tour/Row/Texts"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0 / 80 bal"
+clip_text = true
+
+[node name="Stage" type="Control" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Cabinet" type="Control" parent="Margin/Rows/Stage"]
+unique_name_in_owner = true
+layout_mode = 0
+script = ExtResource("cabinet")
+
+[node name="Say" type="Label" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+theme_override_constants/line_spacing = -6
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Pocket" type="PanelContainer" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("Pocket")
+
+[node name="Jokers" type="HBoxContainer" parent="Margin/Rows/Pocket"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Go" type="Button" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 62)
+theme_type_variation = &"GreenButton"
+theme_override_font_sizes/font_size = 24
+text = "Çevir"
+
+[node name="Low" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Bag" type="Button" parent="Margin/Rows/Low"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
+theme_type_variation = &"YellowButton"
+theme_override_font_sizes/font_size = 15
+theme_override_constants/icon_max_width = 26
+icon = ExtResource("bag")
+expand_icon = true
+text = "Resimlerim"
+
+[node name="Book" type="Button" parent="Margin/Rows/Low"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
+theme_type_variation = &"PurpleButton"
+theme_override_font_sizes/font_size = 15
+theme_override_constants/icon_max_width = 26
+icon = ExtResource("book")
+expand_icon = true
+text = "Birleşimler"
+
+[node name="Effects" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("effects")
+
+[node name="Popup" parent="." instance=ExtResource("popup")]
+unique_name_in_owner = true
+layout_mode = 1

@@ -66,12 +66,12 @@ func test_menu_fits_requested_portrait_sizes() -> void:
 	add_child_autofree(parent)
 	var menu := MenuScene.instantiate() as Control
 	parent.add_child(menu)
-	for viewport_size in [Vector2(360, 640), Vector2(360, 780), Vector2(360, 800)]:
+	for viewport_size in [Vector2(360, 640), Vector2(360, 719), Vector2(360, 720), Vector2(360, 780), Vector2(360, 800)]:
 		parent.size = viewport_size
 		await get_tree().process_frame
 		await get_tree().process_frame
 		assert_eq(menu.size, viewport_size)
-		for node_name in ["Play", "Shop", "Album", "Settings"]:
+		for node_name in ["Play", "Machine", "Shop", "Album", "Settings"]:
 			var rect: Rect2 = menu.get_node("%" + node_name).get_global_rect()
 			assert_true(rect.position.x >= 0.0 and rect.position.y >= 0.0)
 			assert_true(rect.end.x <= viewport_size.x and rect.end.y <= viewport_size.y)

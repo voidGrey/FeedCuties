@@ -12,9 +12,20 @@
 [ext_resource type="PackedScene" path="res://scenes/options.tscn" id="options"]
 [ext_resource type="PackedScene" path="res://scenes/album.tscn" id="gallery"]
 [ext_resource type="PackedScene" path="res://scenes/shop.tscn" id="store"]
+[ext_resource type="PackedScene" path="res://scenes/luck_machine.tscn" id="luck_machine"]
+[ext_resource type="Texture2D" path="res://art/luck/machine_icon.svg" id="cabinet"]
 
 [sub_resource type="ShaderMaterial" id="picture"]
 shader = ExtResource("shader")
+
+[sub_resource type="StyleBoxFlat" id="Badge"]
+content_margin_left = 8.0
+content_margin_right = 8.0
+bg_color = Color(1, 0.396, 0.443, 1)
+corner_radius_top_left = 17
+corner_radius_top_right = 17
+corner_radius_bottom_right = 17
+corner_radius_bottom_left = 17
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -107,6 +118,7 @@ size_flags_vertical = 3
 mouse_filter = 2
 
 [node name="Logo" type="Label" parent="Home/Rows"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.976, 0.933, 1)
 theme_override_colors/font_outline_color = Color(0.337, 0.212, 0.341, 1)
@@ -180,6 +192,65 @@ layout_mode = 2
 theme_type_variation = &"GreenButton"
 theme_override_font_sizes/font_size = 26
 text = "▶  Oyna"
+
+[node name="Machine" type="Button" parent="Home/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 74)
+layout_mode = 2
+theme_type_variation = &"TileButton"
+
+[node name="Row" type="HBoxContainer" parent="Home/Rows/Machine"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 6.0
+offset_right = -14.0
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Picture" type="TextureRect" parent="Home/Rows/Machine/Row"]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("cabinet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Home/Rows/Machine/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = -4
+alignment = 1
+
+[node name="Name" type="Label" parent="Home/Rows/Machine/Row/Texts"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Şans makinesi"
+
+[node name="LuckText" type="Label" parent="Home/Rows/Machine/Row/Texts"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Seviye 1"
+clip_text = true
+
+[node name="LuckBadge" type="Label" parent="Home/Rows/Machine/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 34)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("Badge")
+text = "×2"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SpaceBottom" type="Control" parent="Home/Rows"]
 layout_mode = 2
@@ -307,3 +378,8 @@ size_flags_vertical = 3
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="Luck" parent="." instance=ExtResource("luck_machine")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
