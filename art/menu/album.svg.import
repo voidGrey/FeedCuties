@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://becwlxdgwuinc"
-path="res://.godot/imported/gold.svg-c4ef671a834e1997e0288bdaf2ffb5bf.ctex"
+uid="uid://bth13c76hkn1n"
+path="res://.godot/imported/album.svg-8955e0a003d40d55e8fa844d5a62ace5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/menu/gold.svg"
-dest_files=["res://.godot/imported/gold.svg-c4ef671a834e1997e0288bdaf2ffb5bf.ctex"]
+source_file="res://art/menu/album.svg"
+dest_files=["res://.godot/imported/album.svg-8955e0a003d40d55e8fa844d5a62ace5.ctex"]
 
 [params]
 

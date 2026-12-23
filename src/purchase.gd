@@ -3,6 +3,7 @@ extends ColorRect
 signal bought
 signal slot_bought
 
+const Motion := preload("res://src/motion.gd")
 const Campaign := preload("res://src/level_downloads.gd")
 var account: Campaign
 var offer := {}
@@ -13,10 +14,15 @@ var _slot := false
 func _ready() -> void:
 	rows.get_node("Buy").pressed.connect(_confirm)
 	rows.get_node("Cancel").pressed.connect(hide)
+	Motion.bind_presses(self)
+
+
+static func duration_text(seconds: int) -> String:
+	return "%d dakika" % (seconds / 60) if seconds % 60 == 0 else "%d saniye" % seconds
 
 
 func open(wallet: Node) -> void:
-	_present(wallet, wallet.settings.duplicate(), false, "3× Hızlandırma", "%d saniye" % wallet.settings.seconds)
+	_present(wallet, wallet.settings.duplicate(), false, "3× Hızlandırma", duration_text(wallet.settings.seconds))
 
 
 func open_slot(wallet: Node, price: int, needed: int) -> void:
@@ -34,7 +40,9 @@ func _present(wallet: Node, item: Dictionary, slot: bool, title: String, effect:
 	rows.get_node("Details").text = "%s • %d gold\nBakiye  %d gold" % [effect, offer.price, account.gold]
 	rows.get_node("Buy").disabled = false
 	show()
-	rows.get_node("Cancel").grab_focus()
+	Motion.fade_in(self)
+	Motion.pop($Card)
+	rows.get_node("Cancel").grab_focus(true)
 
 
 func _confirm() -> void:

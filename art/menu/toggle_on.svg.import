@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jgif70uoypw5"
-path="res://.godot/imported/sky.png-c747a4e901e6dab3efdc50a475fb7969.ctex"
+uid="uid://dqb8s13hdq5mu"
+path="res://.godot/imported/toggle_on.svg-d38ed02ec8068813f919d08b02573877.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/menu/sky.png"
-dest_files=["res://.godot/imported/sky.png-c747a4e901e6dab3efdc50a475fb7969.ctex"]
+source_file="res://art/menu/toggle_on.svg"
+dest_files=["res://.godot/imported/toggle_on.svg-d38ed02ec8068813f919d08b02573877.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

@@ -148,3 +148,9 @@ Sürüm kayda değil numaraya aittir. Numaranın bölümü değişince sürümü
 Zorluk, ayar değerleriyle değil yapay oyuncuların kazanma oranıyla tanımlanır. Aynı ayarlar farklı görsellerde çok farklı zorluk verir. Üretici bu yüzden birkaç dizilimi oynatıp hedefe en yakın olanı seçer.
 Oyuncular LevelSession kurallarını kullanır, ikinci bir kural seti yoktur. Her oyunun tohumu sabittir, sonuç çekirdek sayısına göre değişmez.
 Kutu boyları sıra kurulmadan belirlenir. Erişilebilen kaynağa göre küçülen kutular sütunları uzatıyor ve bölümü kolaylaştırıyordu.
+
+### Ortak görünüm ve albüm
+
+Menü, oyunun ahşap ve krem görünümünü kullanır. Tema proje ayarına değil sahne köklerine bağlıdır, çünkü proje teması atölyenin arayüzünü de değiştirirdi.
+Albüm ayrı kayıt tutmaz. Resimler cihazdaki tamamlanmış bölüm dosyalarından üretilir, böylece eski oyuncuların albümü de dolu açılır. Dosyası olmayan bölüm listelenmez.
+Duraklatma ağacı durdurur. Sahne değişene kadar duraklı kalır, böylece kararma sırasında oyun ilerlemez.

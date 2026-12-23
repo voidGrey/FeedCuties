@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cp3cr6v5h8yx0"
-path="res://.godot/imported/level.svg-2ef6645010dd706a351f08420dc2671a.ctex"
+uid="uid://bef486asiir34"
+path="res://.godot/imported/back.svg-c7e42306e3cb635362a6324ac62b02ee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/menu/level.svg"
-dest_files=["res://.godot/imported/level.svg-2ef6645010dd706a351f08420dc2671a.ctex"]
+source_file="res://art/menu/back.svg"
+dest_files=["res://.godot/imported/back.svg-c7e42306e3cb635362a6324ac62b02ee.ctex"]
 
 [params]
 
