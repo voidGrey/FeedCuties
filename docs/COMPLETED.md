@@ -34,6 +34,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [030](#030) | Gizli kutu | Birleşti | [914afaa](https://github.com/voidGrey/FeedCuties/commit/914afaa) |
 | [031](#031) | Bağlı kutu çifti | Birleşti | [#35](https://github.com/voidGrey/FeedCuties/pull/35) |
 | [032](#032) | Gizli kutu yığını | Kabul edildi · 139/139 test geçti | [#36](https://github.com/voidGrey/FeedCuties/pull/36) |
+| [033](#033) | Kilit ve anahtar | Kabul edildi · 142/142 test geçti | [#37](https://github.com/voidGrey/FeedCuties/pull/37) |
 
 ## 001
 
@@ -648,3 +649,21 @@ Atölyede yüzde, maksimum adet, min–maks içerik ve kalan sayıyı gösterme 
 ## Kabul testleri
 
 Tek ve çok içerik, gizli sayaç, son çıkış, tekrar oynatmada aynı sıra ve toplam renk kapasitesinin korunması.
+
+## 033
+
+### 033 · Kilit ve anahtar
+
+**Önkoşul** — 032 main’e birleşmiş olmalı. 029 ortak kabul kurallarını uygula.
+
+**İlgili alanlar** — `LevelSession`, mevcut yol erişimi, `BoxSlots`, `LevelOutcome`, mozaik ve sütun editörü.
+
+## Davranış
+
+Kilit sütunda ilerler, önde seçimi ve arkasını durdurur. Haritadaki anahtara arılar için yol açılır açılmaz anahtar eşine uçar ve ikisi kalkar. Kilit arkadaysa da açılır. Başlangıçta ve yol değişimlerinde erişimi değerlendir.
+
+Atölyede anahtar hücresini, kilit sütun ve sırasını, bire bir ID eşleşmesini düzenle. Otomatik çift üretimini destekle. Birden çok çifti ayırt edilir işaretlerle göster. İlk açıklamada yol açmayı canlandır.
+
+## Kabul testleri
+
+Başta açık yol, sonradan erişim, arkadaki kilit, iki bağımsız çift, hatalı ID, kendi anahtarını engelleyen çözümsüz düzen ve açılış öncesi yanlış kayıp.
