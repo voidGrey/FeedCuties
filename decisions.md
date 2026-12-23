@@ -122,6 +122,11 @@ Arama aynı LevelSession kurallarını kullanır. Dallar oturumun kopyasıyla il
 Sekme bölüm belgesinin kutularını doğrudan değiştirir ve engel nedenlerini SpecialBlockRules’tan alır. Böylece ikinci bir veri veya kural seti oluşmaz.
 Görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz. Aksi halde kullanıcının gördüğü düzenle çözülen düzen farklı olurdu. Geri alma, kutuların ve iki türün ayarlarının anlık görüntüsünü birlikte saklar.
 
+### Özel nesneler sekmesi
+
+Sütunlardaki kutular ile haritadaki nesneler ayrı görünümlerdedir, çünkü biri kutu seçer, diğeri hücre boyar.
+Harita görünümü mozaiğin tuval sınıfını ve geri alma geçmişini paylaşır. Ayrı geçmişler, birindeki geri almanın diğerindeki işi silmesine yol açardı. Çekiçler iki görünümde de değiştiği için, değişince diğer görünümün geçmişi temizlenir.
+
 ### 038 · Ek slot jokeri
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.

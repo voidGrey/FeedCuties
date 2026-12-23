@@ -342,10 +342,6 @@ func test_manual_edit_survives_save_export_and_replay_and_blocks_unsolvable_draf
 	assert_eq(editor.replay.item_count, 1, editor.status.text)
 	assert_eq(editor.board.doc.machines.size(), 1)
 	# Elle ikinci bir tahta ekle ve çekicini bağla.
-	for i in editor.special_kind.item_count:
-		if editor.special_kind.get_item_text(i) == "board":
-			editor.special_kind.select(i)
-			editor._on_special_kind_changed(i)
 	var used: Array = editor.board.doc.boards[0].cells
 	var free: Array = [[4, 0], [5, 0], [4, 1]].filter(func(pair): return pair not in used)
 	editor.board.board_id = 9

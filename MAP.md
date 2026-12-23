@@ -50,14 +50,15 @@
 | [İlk karşılaşma](scenes/first_encounter.tscn) · [Cihaz kaydı](src/core/encounter_records.gd) | Görünür türlerin sırayla anlatımı, duraklatma ve cihazdaki onaylar |
 | [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
 | [generator.gd](tools/map_generator/generator.gd) | Görsel oranını koruyan mozaik üretimi, palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama. `solve` çözümsüzlüğü arama sınırından ayırır |
-| [special_box_editor.gd](tools/map_generator/special_box_editor.gd) · [special_box_grid.gd](tools/map_generator/special_box_grid.gd) · [Test](tests/integration/test_special_box_editor.gd) | Özel kutular sekmesi. İlki araçları, ayarları, geçmişi ve listeyi, ikincisi sütunların çizimini ve gezinmeyi yönetir. Kurallar special_block_rules.gd içindedir |
+| [special_box_editor.gd](tools/map_generator/special_box_editor.gd) · [special_box_grid.gd](tools/map_generator/special_box_grid.gd) · [Test](tests/integration/test_special_box_editor.gd) | Özel nesneler sekmesinin Kutular görünümü. İlki araçları, ayarları, geçmişi ve listeyi, ikincisi sütunların çizimini ve gezinmeyi yönetir. Kurallar special_block_rules.gd içindedir |
+| [map_object_editor.gd](tools/map_generator/map_object_editor.gd) · [Test](tests/integration/test_map_object_editor.gd) | Özel nesneler sekmesinin Harita nesneleri görünümü. Tahta ve generatörlerin araçları, ayarları ve listesi. Boyama ve geçmiş canvas.gd içindedir |
 | [map_objects.gd](tools/map_generator/map_objects.gd) | Otomatik generatörleri kutulardan önce, tahta ve çekiçleri çözüm sırasına göre yerleştirir |
 | [mosaic.gdshader](art/mosaic.gdshader) | Oyun sahnesindeki paletli kaynak hücrelerinin yüzey ışığı ve gölgesi |
 | [level_json.gd](src/core/level_json.gd) | JSON doğrulama ve oyun bölümüne dönüştürme |
 | [test_map_generator.gd](tests/integration/test_map_generator.gd) | Saydamlık, renk sınırı, iki çözüm, bozuk veri ve kayıtlı bölümün oynatılması |
 | [test_combined_puzzles.gd](tests/integration/test_combined_puzzles.gd) | Altı mekaniğin birlikte çözümü, karışık varış sırası, çözümsüz örnekler, öğretici sırası ve eski bölümler |
 | [palette.gd](tools/map_generator/palette.gd) | Korunan renklere göre hücre ve kutu indekslerini günceller. Panda paletini uygular. |
-| [canvas.gd](tools/map_generator/canvas.gd) | Mozaik üzerinde yakınlaştırma, kaydırma, boyama ve geri alma |
+| [canvas.gd](tools/map_generator/canvas.gd) | Mozaik üzerinde yakınlaştırma, kaydırma, boyama, nesne araçları, geri alma ve yineleme |
 | [workspace.gd](tools/map_generator/workspace.gd) | Kaynak görsel ve doğrulanmamış ayarlarla birlikte .fcmap çalışma dosyası okuma ve kaydetme |
 | [publisher.gd](tools/map_generator/publisher.gd) · [SQL](supabase/migrations/202612220001_fc_levels.sql) · [Test](tests/integration/test_publisher.gd) | Supabase yayıncı oturumu, katalogdan doğrulanmış JSON indirme, yayınlama ve sürüm denetimi |
 | [publisher_session.gd](tools/map_generator/publisher_session.gd) | Windows hesabına bağlı şifreli yayıncı oturumu |

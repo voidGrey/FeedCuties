@@ -500,14 +500,11 @@ func test_manual_special_draft_replay_and_solution_guard() -> void:
 		"special_blocks": {"ilk": {"percent": 0, "limit": 1}, "ikinci": {"percent": 100, "limit": 1}}}
 	editor._finish(doc)
 	assert_false(editor._publication().is_empty())
-	editor._special_add()
+	editor.board.doc.columns[0][0].merge({"special_type": "ilk", "special_fixed": true})
+	editor.special_boxes.changed.emit()
 	assert_true(editor._publication().is_empty())
 	assert_true(editor.board.doc.solutions.is_empty())
-	editor.special_kind.select(1)
-	editor._on_special_kind_changed(1)
-	editor._special_add()
-	assert_eq(editor.board.doc.columns[0][0].special_type, "ilk")
-	editor._special_replay()
+	editor.special_boxes.tutorial_requested.emit("ikinci")
 	var panel := editor.get_node("FirstEncounter")
 	assert_eq(panel._kind, "ikinci")
 	panel.get_node("Panel/VBox/Confirm").pressed.emit()
@@ -877,6 +874,11 @@ func test_rebuild_respects_fully_paired_manual_board() -> void:
 	assert_true(Generator.wins(result, result.solutions[0]))
 
 
+func _open_map(editor: Control) -> void:
+	editor.tabs.current_tab = 1
+	editor.special_views.current_tab = 1
+
+
 func test_board_workspace_paint_undo_and_round_trips() -> void:
 	var window := Window.new()
 	add_child_autofree(window)
@@ -886,34 +888,29 @@ func test_board_workspace_paint_undo_and_round_trips() -> void:
 	var box := {"color": 0, "remaining": 1}
 	editor._finish({"version": 1, "name": "Tahta", "palette": ["ff0000"], "cells": [[0, 0]], "slots": 1, "visible": 2,
 		"columns": [[box.duplicate(), box.duplicate()]], "solutions": [[0, 0]]})
-	for i in editor.special_kind.item_count:
-		if editor.special_kind.get_item_text(i) == "board":
-			editor.special_kind.select(i)
-			editor._on_special_kind_changed(i)
-	editor._special_add()
-	assert_string_contains(editor.status.text, "boyayın")
-	editor.board_hp.value = 2
-	editor.board.size = Vector2(212, 112)
-	editor.board.tool = editor.Canvas.Tool.BOARD
+	_open_map(editor)
+	var map: Control = editor.map_objects
+	map.start_new("board")
+	map.hp.value = 2
+	var canvas: Control = map.canvas
+	canvas.size = Vector2(212, 112)
 	var press := InputEventMouseButton.new()
 	press.button_index = MOUSE_BUTTON_LEFT
 	press.button_mask = MOUSE_BUTTON_MASK_LEFT
 	press.pressed = true
-	press.position = editor.board._rect().get_center() - Vector2(editor.board._rect().size.x * 0.25, 0)
-	editor.board._gui_input(press)
+	press.position = canvas._rect().get_center() - Vector2(canvas._rect().size.x * 0.25, 0)
+	canvas._gui_input(press)
 	assert_eq(editor.board.doc.boards, [{"id": 1, "hp": 2, "cells": [[0, 0]], "fixed": true}])
 	assert_eq(editor.board.doc.cells, [[0, 0]])
 	assert_true(editor.board.doc.solutions.is_empty())
+	# Geri alma geçmişi iki tuvalde ortaktır.
 	editor.board.undo()
 	assert_eq(editor.board.doc.boards, [])
-	editor.board._gui_input(press)
-	editor.hammer_row.value = 9
-	editor._special_add()
-	assert_string_contains(editor.status.text, "dışında")
-	editor.hammer_row.value = 2
-	editor._special_add()
-	editor._special_add()
-	assert_eq(editor.board.doc.hammers.size(), 2)
+	canvas._gui_input(press)
+	editor.board.doc.hammers = [{"column": 0, "row": 9, "target": 1, "fixed": true}]
+	map.refresh()
+	assert_string_contains(map.strip.text, "dışında")
+	editor.board.doc.hammers = [{"column": 0, "row": 1, "target": 1, "fixed": true}, {"column": 0, "row": 1, "target": 1, "fixed": true}]
 	editor.board.doc.solutions = [[0, 0]]
 	editor.solutions.text = "1 1"
 	# Tahta sağdaki kaynağı kapatmaz, bu yüzden aynı sıra geçerlidir.
@@ -938,10 +935,7 @@ func test_board_workspace_paint_undo_and_round_trips() -> void:
 	assert_false(editor._publication().is_empty())
 	editor.board.doc.hammers.pop_back()
 	assert_true(editor._publication().is_empty())
-	for i in editor.special_target.item_count:
-		if editor.special_target.get_item_metadata(i)[0] is String and editor.special_target.get_item_metadata(i)[0] == "board":
-			editor.special_target.select(i)
-	editor._special_remove()
+	map.remove("board", 1)
 	assert_eq(editor.board.doc.boards, [])
 	assert_eq(editor.board.doc.hammers, [])
 	await get_tree().process_frame
@@ -987,24 +981,23 @@ func test_machine_workspace_place_feed_undo_and_round_trips() -> void:
 	editor.title.text = "Makine"
 	editor._finish({"version": 1, "name": "Makine", "palette": ["ff0000", "0000ff"], "cells": [[0, 0, 1]], "slots": 1, "visible": 2,
 		"columns": [[{"color": 0, "remaining": 2}], [{"color": 1, "remaining": 1}]], "solutions": [[0, 1]]})
-	for i in editor.special_kind.item_count:
-		if editor.special_kind.get_item_text(i) == "machine":
-			editor.special_kind.select(i)
-			editor._on_special_kind_changed(i)
-	editor.board.size = Vector2(312, 112)
+	_open_map(editor)
+	var map: Control = editor.map_objects
+	var canvas: Control = map.canvas
+	canvas.size = Vector2(312, 112)
 	var tap := func(x: int, button := MOUSE_BUTTON_LEFT):
 		var press := InputEventMouseButton.new()
 		press.button_index = button
 		press.button_mask = MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
 		press.pressed = true
-		press.position = editor.board._rect().position + Vector2(x + 0.5, 0.5) * editor.board._rect().size.y
-		editor.board._gui_input(press)
-	editor.machine_area.pressed.emit()
-	assert_string_contains(editor.status.text, "yerleştirin")
+		press.position = canvas._rect().position + Vector2(x + 0.5, 0.5) * canvas._rect().size.y
+		canvas._gui_input(press)
+	map.choose_tool(editor.Canvas.Tool.AREA)
+	assert_string_contains(map.strip.text, "generatör seç")
 	tap.call(1)
 	assert_true(editor.board.history.is_empty())
-	editor.machine_capacity.value = 2
-	editor.board.tool = editor.Canvas.Tool.MACHINE
+	map.start_new("machine")
+	map.capacity.value = 2
 	tap.call(0)
 	assert_eq(editor.board.doc.cells, [[-1, 0, 1]])
 	# Alanı boyanmamış taslak da kaydedilip açılabilir.
@@ -1013,7 +1006,9 @@ func test_machine_workspace_place_feed_undo_and_round_trips() -> void:
 	editor._write_work(path)
 	assert_eq(editor.Workspace.read(path).doc.machines[0].area, [])
 	assert_string_contains(editor._map_problem(editor.board.doc), "kaynak yok")
-	editor.board.tool = editor.Canvas.Tool.AREA
+	# Yerleştirilen generatörün ardından besleme alanı aracı seçilir.
+	assert_eq(canvas.tool, editor.Canvas.Tool.AREA)
+	assert_string_contains(map.strip.text, "kaynak yok")
 	tap.call(1)
 	tap.call(2)
 	tap.call(2, MOUSE_BUTTON_RIGHT)
