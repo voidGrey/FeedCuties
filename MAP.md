@@ -3,8 +3,13 @@
 | Yol | Sorumluluk |
 |---|---|
 | [README.MD](README.MD) | Oyun tanıtımı, kurulum ve ilk test |
-| [project.godot](project.godot) · [Android](export_presets.cfg) | Godot 4.7, dikey ekran, menü, LevelDownloads, MCPRuntimeProbe ve internet izni |
+| [project.godot](project.godot) · [Android](export_presets.cfg) | Godot 4.7, dikey ekran, menü, LevelDownloads, Transition, MCPRuntimeProbe ve internet izni |
 | [Menü](src/menu.gd) · [LevelDownloads](src/level_downloads.gd) · [Test](tests/integration/test_level_downloads.gd) | Oyuncu ilerlemesi, 100 bölümlük paketler, çevrimdışı kayıt ve sonraki bölüme geçiş |
+| [Ortak tema](art/theme.tres) · [Yazı tipi](art/fonts/OFL.txt) | Menü ve oyun arayüzünün düğme, kart, anahtar ve yazı stilleri. Renkler GreenButton, PurpleButton gibi tür çeşitleriyle seçilir |
+| [transition.gd](src/transition.gd) · [motion.gd](src/motion.gd) | Sahne değişiminde kararma. Düğmelerde basma tepkisi ve pencerelerin açılış hareketi |
+| [Duraklatma](scenes/pause_menu.tscn) · [Kod](src/pause_menu.gd) · [Test](tests/integration/test_pause_menu.gd) | Oyunu duraklatır, yeniden başlatma ve menü isteğini sinyalle bildirir |
+| [Anahtarlar](scenes/options.tscn) · [Kod](src/options.gd) · [preferences.gd](src/preferences.gd) | Menü ve duraklatma penceresinin ortak ses, müzik ve titreşim ayarları |
+| [Albüm](scenes/album.tscn) · [Kod](src/album.gd) · [mosaic_image.gd](src/core/mosaic_image.gd) · [Test](tests/integration/test_album.gd) | Tamamlanan bölümlerin hücrelerinden resim üretir ve sergiler. [Gölgelendirici](art/mosaic_picture.gdshader) oyundaki mozaik kenarlarını çizer |
 | [supabase.gd](src/supabase.gd) | Oyun ve atölyenin ortak proje adresi ve yayımlanabilir istemci anahtarı |
 | [Satın alma](scenes/purchase.tscn) · [Kod](src/purchase.gd) · [Ayarlar](supabase/migrations/202612220002_fc_economy.sql) | Menü ve oyun ortak onay penceresini hız paketi ve ek slot için kullanır. LevelDownloads yerel bakiyeyi, ödülü ve günlük ayar önbelleğini yönetir. |
 | [game_settings.tres](config/game_settings.tres) · [game_settings.gd](src/game_settings.gd) | Oyun ve atölyenin ortak birim çıkış aralığı, ek slot fiyatı ve toplam slot sınırı |

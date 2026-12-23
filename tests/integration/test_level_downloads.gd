@@ -247,7 +247,7 @@ func _slot_game() -> Control:
 	return game
 
 
-func test_slot_booster_rescues_jam_once_for_gold() -> void:
+func test_extra_slot_rescues_jam_once_for_gold() -> void:
 	var game := _slot_game()
 	downloads.gold = 150
 	downloads.seconds = 3.5
@@ -282,16 +282,15 @@ func test_slot_booster_rescues_jam_once_for_gold() -> void:
 	assert_eq(game.session.boxes.slots.size(), 1)
 
 
-func test_slot_booster_keeps_gold_when_refused() -> void:
+func test_extra_slot_keeps_gold_when_refused() -> void:
 	var game := _slot_game()
 	downloads.gold = 99
 	add_child_autofree(game)
 	game.set_process(false)
-	var booster: Button = game.get_node("HUD/Boosters/ExtraSlot")
 	var dialog := game.get_node("HUD/Purchase")
 	var buy: Button = dialog.get_node("Card/Rows/Buy")
-	assert_false(booster.disabled)
-	booster.pressed.emit()
+	assert_true(game._can_offer_slot())
+	game._offer_slot()
 	buy.pressed.emit()
 	assert_true(dialog.visible)
 	assert_string_contains(dialog.get_node("Card/Rows/Details").text, "Yetersiz")
@@ -299,18 +298,18 @@ func test_slot_booster_keeps_gold_when_refused() -> void:
 	dialog.hide()
 	downloads.gold = 1000
 	downloads.fail_write = true
-	booster.pressed.emit()
+	game._offer_slot()
 	buy.pressed.emit()
 	assert_eq(downloads.gold, 1000)
 	assert_eq(game.session.boxes.slots.size(), 1)
 	downloads.fail_write = false
 	dialog.hide()
 	for step in 8:
-		booster.pressed.emit()
+		game._offer_slot()
 		buy.pressed.emit()
 	assert_eq(game.session.boxes.slots.size(), game.GAME_SETTINGS.max_slots)
 	assert_eq(downloads.gold, 400)
-	assert_true(booster.disabled)
+	assert_false(game._can_offer_slot())
 	await get_tree().process_frame
 	for height in [640, 800]:
 		game.size = Vector2(360, height)
@@ -330,7 +329,7 @@ func test_slot_added_while_carriers_move_does_not_strand_them() -> void:
 	game.set_process(false)
 	assert_true(game.play_column(0))
 	game._advance_carriers(0.1)
-	game.get_node("HUD/Boosters/ExtraSlot").pressed.emit()
+	game._offer_slot()
 	game.get_node("HUD/Purchase/Card/Rows/Buy").pressed.emit()
 	assert_eq(downloads.gold, 0)
 	assert_true(game.play_column(1))
@@ -344,6 +343,6 @@ func test_workshop_preview_cannot_spend_on_slots() -> void:
 	game.setup_preview(game.starting_level)
 	downloads.gold = 100
 	add_child_autofree(game)
-	assert_true(game.get_node("HUD/Boosters/ExtraSlot").disabled)
+	assert_false(game._can_offer_slot())
 	game._offer_slot()
 	assert_false(game.get_node("HUD/Purchase").visible)

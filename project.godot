@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 LevelDownloads="*res://src/level_downloads.gd"
+Transition="*res://src/transition.gd"
 
 MCPRuntimeProbe="*uid://bsg12huaf1u5i"
 
