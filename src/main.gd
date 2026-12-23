@@ -14,6 +14,7 @@ const ENCOUNTERS_PATH := "user://special_encounters.json"
 var session: LevelSession
 var level_name := ""
 var campaign_number := 0
+const Jokers := preload("res://src/core/jokers.gd")
 const Campaign := preload("res://src/level_downloads.gd")
 var campaign: Campaign
 var starting_level: Dictionary = LevelDataModel.PLAYABLE_EXAMPLE
@@ -27,6 +28,8 @@ const WOOD_BITS := [Color("c98a50"), Color("a56a3a"), Color("7a4a2b")]
 ## Arkada bekleyen kutular rengini korur, öndekinden küçük görünür.
 const WAITING_SCALE := 0.84
 const FLIGHT_SECONDS := 0.32
+## Renk seçerken parmağın kaçırabileceği uzaklık.
+const TOUCH_REACH := 22.0
 const HIDDEN_BOX := preload("uid://cjsajsvpi0sdd")
 var _flights := {}
 const PIT := preload("res://art/pit.svg")
@@ -63,7 +66,9 @@ var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
 @onready var _pause_menu := $HUD/PauseMenu
 @onready var _speed: Button = $HUD/Speed
-@onready var _slot_rescue: Button = $HUD/Result/Card/Content/ExtraSlot
+@onready var _joker_bar := $HUD/Boosters
+@onready var _joker_rescue := $HUD/Result/Card/Content/Jokers
+@onready var _aim := $HUD/JokerAim
 
 
 func setup_preview(level: Dictionary) -> void:
@@ -79,8 +84,13 @@ func _ready() -> void:
 		campaign = LevelDownloads
 	_purchase.bought.connect(_cycle_speed)
 	_speed.pressed.connect(_cycle_speed)
-	_purchase.slot_bought.connect(_add_slot)
-	_slot_rescue.pressed.connect(_offer_slot)
+	_purchase.joker_confirmed.connect(_on_joker_confirmed)
+	_joker_bar.chosen.connect(choose_joker)
+	_joker_rescue.chosen.connect(choose_joker)
+	_aim.aimed.connect(_use_aimed_joker)
+	_aim.cancelled.connect(_on_aim_cancelled)
+	# Atölye önizlemesi bölümü jokersiz sınar ve oyuncunun envanterini harcamaz.
+	_joker_bar.visible = _preview_index < 0
 	# Atölye önizlemesinin dönecek menüsü yoktur, penceresi kapatılır.
 	$HUD/Pause.visible = _preview_index < 0
 	$HUD/Pause.pressed.connect(_pause)
@@ -96,7 +106,6 @@ func _ready() -> void:
 	_coach.finished.connect(_on_first_encounter_answered.bind("basics", false))
 	if _preview_index < 0:
 		Feedback.start_music()
-	_slot_rescue.text = "+1 slot  •  %d gold" % GAME_SETTINGS.slot_price
 	if not level_file.is_empty():
 		var custom := preload("res://src/core/level_json.gd").load_file(level_file)
 		if custom.is_empty():
@@ -145,6 +154,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_back() -> void:
 	if _purchase.visible:
 		_purchase.hide()
+	elif _aim.visible:
+		_aim.cancel()
 	elif _pause_menu.visible:
 		_pause_menu.close()
 	elif _result.visible:
@@ -177,6 +188,7 @@ func load_level(level: Dictionary) -> void:
 	_manual = false
 	_free = false
 	_purchase.hide()
+	_aim.close()
 	_update_speed_label()
 	_level = level
 	_delivered = 0
@@ -222,6 +234,8 @@ func _notification(what: int) -> void:
 
 
 func _relayout() -> void:
+	# Hedef işaretleri eski yerleşime göre çizilmiştir.
+	_aim.cancel()
 	_layout(size)
 	_victory.place(_picture_rect())
 	if _coach.visible:
@@ -233,19 +247,228 @@ func _relayout() -> void:
 	_sync_carriers()
 
 
-# Atölye önizlemesi bölümü jokersiz sınar ve oyuncunun gold'unu harcamaz.
-func _can_offer_slot() -> bool:
-	return _preview_index < 0 and session.can_add_slot(GAME_SETTINGS.max_slots)
+## Jokerin şu an bir etkisi olabilir mi?
+func can_use_joker(kind: String) -> bool:
+	if _preview_index >= 0 or has_won():
+		return false
+	match kind:
+		"slot":
+			return session.can_add_slot(GAME_SETTINGS.max_slots)
+		"pick":
+			return session.boxes.can_pick(_visible_rows())
+	return session.has_open_source()
 
 
-func _offer_slot() -> void:
-	if not _purchase.visible and _can_offer_slot():
-		_purchase.open_slot(campaign, GAME_SETTINGS.slot_price, session.boxes.missing_slots())
+## Eldeki jokeri kullandırır, yoksa satın almayı önerir.
+func choose_joker(kind: String) -> void:
+	if _purchase.visible or _aim.visible or _background or get_tree().paused or not can_use_joker(kind):
+		return
+	# Çekiç vuruşu ekranda bitmeden tahta ve sütunlar kurallarla aynı görünmez.
+	if not _strikes.is_empty():
+		Feedback.play("deny")
+		return
+	if kind != "slot" and campaign.jokers.get(kind, 0) > 0:
+		_aim_joker(kind)
+		return
+	var effect: String = Jokers.EFFECTS[kind]
+	if kind == "slot" and session.boxes.missing_slots() > 1:
+		effect = "Öndeki bağlı kutular için %d slot gerekir\n%s" % [session.boxes.missing_slots(), effect]
+	_purchase.open_joker(campaign, kind, GAME_SETTINGS.joker_price(kind), effect)
 
 
-func _add_slot() -> void:
-	if session.add_slot(GAME_SETTINGS.max_slots):
+func _on_joker_confirmed(kind: String) -> void:
+	if kind != "slot":
+		_aim_joker(kind)
+	elif can_use_joker(kind) and campaign.use_joker(kind):
+		session.add_slot(GAME_SETTINGS.max_slots)
 		_relayout()
+	_refresh_jokers()
+
+
+func _aim_joker(kind: String) -> void:
+	_result.hide()
+	if kind != "pick":
+		_aim.open(kind, display_regions.board, [] as Array[Rect2], display_regions.board.end.y + 12.0, _preview_joker)
+		return
+	var region: Rect2 = display_regions.box_stacks[0][0].merge(display_regions.box_stacks[-1][-1]).grow(6)
+	var targets: Array[Rect2] = []
+	for column in session.boxes.columns.size():
+		for row in _visible_rows():
+			if not session.boxes.pick_group(column, row, _visible_rows()).is_empty():
+				targets.append(display_regions.box_stacks[column][row])
+	_aim.open(kind, region, targets, display_regions.board.position.y + 10.0, _preview_joker)
+
+
+func _on_aim_cancelled() -> void:
+	_result.visible = session.outcome == LevelSessionModel.Outcome.Result.LOSS
+
+
+func _visible_rows() -> int:
+	return display_regions.box_stacks[0].size()
+
+
+func _preview_joker(point: Vector2) -> Dictionary:
+	match _aim.kind:
+		"pick":
+			var box := _box_at(point)
+			if session.boxes.pick_group(box.x, box.y, _visible_rows()).is_empty():
+				return {}
+			return {"frame": display_regions.box_stacks[box.x][box.y].grow(3)}
+		"bomb":
+			var cells := session.blast_cells(_corner_at(point))
+			if cells.is_empty():
+				return {}
+			var frame := _board_cell_rect(cells[0].x, cells[0].y)
+			for cell in cells:
+				frame = frame.merge(_board_cell_rect(cell.x, cell.y))
+			return {"frame": frame, "cells": cells.map(func(cell): return [_board_cell_rect(cell.x, cell.y), Color(1, 1, 1, 0.45)])}
+	var source := _source_near(point)
+	if source.x < 0:
+		return {}
+	var color := str(session.grid[source.y][source.x].color)
+	return {"cells": _cells_of(color).map(func(cell): return [_board_cell_rect(cell.x, cell.y), _presentation_color(color)])}
+
+
+func _box_at(point: Vector2) -> Vector2i:
+	for column in display_regions.box_stacks.size():
+		for row in display_regions.box_stacks[column].size():
+			if display_regions.box_stacks[column][row].grow(2).has_point(point):
+				return Vector2i(column, row)
+	return Vector2i(-1, -1)
+
+
+## Noktaya en yakın ızgara kesişimi.
+func _corner_at(point: Vector2) -> Vector2i:
+	var first := _board_cell_rect(0, 0)
+	return Vector2i(((point - first.position) / first.size).round())
+
+
+## Hücreler parmaktan küçük olduğu için yakındaki kaynak da seçilir. Kaynak yoksa (-1, -1).
+func _source_near(point: Vector2) -> Vector2i:
+	var first := _board_cell_rect(0, 0)
+	var center := Vector2i(((point - first.position) / first.size).floor())
+	var reach := ceili(TOUCH_REACH / first.size.x)
+	var best := Vector2i(-1, -1)
+	var nearest := TOUCH_REACH + first.size.x / 2.0
+	for y in range(center.y - reach, center.y + reach + 1):
+		for x in range(center.x - reach, center.x + reach + 1):
+			if session.has_source(Vector2i(x, y)):
+				var distance := _board_cell_rect(x, y).get_center().distance_to(point)
+				if distance < nearest:
+					nearest = distance
+					best = Vector2i(x, y)
+	return best
+
+
+func _cells_of(color: String) -> Array:
+	var cells := []
+	for y in session.grid.size():
+		for x in session.grid[y].size():
+			if session.has_source(Vector2i(x, y)) and str(session.grid[y][x].color) == color:
+				cells.append(Vector2i(x, y))
+	return cells
+
+
+## Hedef önizlemede geçerli bulunduktan sonra çağrılır. Joker kaydedilemezse etkisi de uygulanmaz.
+func _use_aimed_joker(point: Vector2) -> void:
+	var kind: String = _aim.kind
+	if not campaign.use_joker(kind):
+		_aim.say("Kaydedilemedi. Tekrar dene.")
+		return
+	_aim.close()
+	match kind:
+		"pick":
+			var box := _box_at(point)
+			var before := _columns_before()
+			session.pick(box.x, box.y, _visible_rows())
+			_show_entry(before)
+		"bomb":
+			_bomb(session.blast_cells(_corner_at(point)))
+		"color":
+			var source := _source_near(point)
+			_remove_color(str(session.grid[source.y][source.x].color))
+
+
+func _bomb(cells: Array) -> void:
+	var center := Vector2.ZERO
+	var colors := {}
+	for cell in cells:
+		center += _board_cell_rect(cell.x, cell.y).get_center() / cells.size()
+		colors[_presentation_color(session.grid[cell.y][cell.x].color)] = true
+	_settle_flights()
+	session.bomb(cells)
+	_after_removal()
+	_effects.shake($World, 9.0)
+	_effects.burst(center, colors.keys(), 40)
+	_effects.pop(center, _board_cell_rect(0).size.x * 6, Color("ffe9a8"))
+	Feedback.play("break", 0.75)
+	Feedback.vibrate(90)
+
+
+func _remove_color(color: String) -> void:
+	var tint := _presentation_color(color)
+	var cells := _cells_of(color)
+	# Büyük alanlarda her hücre için ayrı parçacık üretmek kareyi dondurur.
+	for i in range(0, cells.size(), maxi(1, ceili(cells.size() / 24.0))):
+		_effects.burst(_board_cell_center(cells[i]), [tint], 4)
+	for column in session.boxes.columns.size():
+		for row in _visible_rows():
+			if _box_presentation(column, row).color == color:
+				_effects.pop(display_regions.box_stacks[column][row].get_center(), display_regions.box_stacks[column][row].size.x, tint)
+	_settle_flights()
+	session.remove_color(color)
+	_after_removal()
+	Feedback.play("reveal")
+	Feedback.vibrate(60)
+
+
+## Uçan kutuları slotlarına oturtur. Silme, uçuşun başladığı yığını değiştirebilir.
+func _settle_flights() -> void:
+	for slot in _flights:
+		var box := $World/Slots.get_node("Slot_%d" % slot) as Sprite2D
+		box.rotation = 0.0
+		box.z_index = 0
+	_flights.clear()
+
+
+## Silinen taşıyıcı, anahtar ve generatörlerin görünümünü de kaldırır.
+func _after_removal() -> void:
+	var alive := {}
+	for carrier in session.carriers:
+		alive[carrier.id] = true
+	for id in _carrier_motion.keys():
+		if not alive.has(id):
+			_carrier_motion.erase(id)
+	for slot in _cooldowns.keys():
+		if session.boxes.slots[slot] == null:
+			_cooldowns.erase(slot)
+	_take_strikes()
+	_take_refills()
+	var kept := {}
+	for id in session.machines:
+		kept["Machine_%d" % id] = true
+	for box in session.locked:
+		kept["Key_%d" % box.key.id] = true
+	for event in session.unlocked:
+		kept["Key_%d" % event.id] = true
+	for child in $World/Sources.get_children():
+		var title := String(child.name)
+		if (title.begins_with("Machine_") or title.begins_with("Key_")) and not kept.has(title):
+			child.free()
+	_check_free_speed()
+	_refresh_world()
+	_advance_carriers(0.0)
+
+
+func _refresh_jokers() -> void:
+	var usable := {}
+	for kind in Jokers.KINDS:
+		usable[kind] = can_use_joker(kind)
+	_joker_bar.present(campaign.jokers, GAME_SETTINGS, usable)
+	_joker_rescue.present(campaign.jokers, GAME_SETTINGS, usable)
+	var offered: bool = session.outcome == LevelSessionModel.Outcome.Result.LOSS and usable.values().has(true)
+	_joker_rescue.visible = offered
+	_content.get_node("JokerHint").visible = offered
 
 
 func _cycle_speed() -> void:
@@ -253,7 +476,7 @@ func _cycle_speed() -> void:
 		_preview_index = (_preview_index + 1) % PREVIEW_SPEEDS.size()
 		_update_speed_label()
 		return
-	if _free or _purchase.visible or session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
+	if _free or _purchase.visible or _aim.visible or session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
 		return
 	if campaign.seconds <= 0:
 		_purchase.open(campaign)
@@ -275,7 +498,7 @@ func _update_speed_label() -> void:
 
 
 func _process(delta: float) -> void:
-	if _background or _purchase.visible or get_tree().paused:
+	if _background or _purchase.visible or _aim.visible or get_tree().paused:
 		return
 	var boost := delta if _free else 0.0
 	if _manual and session.outcome == LevelSessionModel.Outcome.Result.CONTINUE:
@@ -470,7 +693,7 @@ func _input(event: InputEvent) -> void:
 		position = event.position
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		position = event.position
-	if position.x < 0.0:
+	if position.x < 0.0 or _aim.visible:
 		return
 	if session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
 		_victory.skip()
@@ -495,18 +718,33 @@ func _refuse(column: int) -> void:
 
 
 func play_column(column_index: int) -> bool:
-	if _purchase.visible or _background or get_tree().paused:
+	if _purchase.visible or _aim.visible or _background or get_tree().paused:
 		return false
-	var before := session.boxes.columns.map(func(queue: Array) -> Array: return queue.duplicate())
+	var before := _columns_before()
 	if not $World/Boxes.has_node("Box_%d_0" % column_index) or not session.select_column(column_index):
 		return false
-	Feedback.play("select")
-	Feedback.vibrate(18)
+	_show_entry(before)
+	return true
+
+
+func _columns_before() -> Array:
+	return session.boxes.columns.map(func(queue: Array) -> Array: return queue.duplicate())
+
+
+## Bekleyen kutu kalmayınca bölüm sonuna kadar ücretsiz hız başlar.
+func _check_free_speed() -> void:
 	if _preview_index < 0 and not session.has_waiting_boxes():
 		_free = true
 		_manual = false
 		campaign.flush_time()
 		_update_speed_label()
+
+
+## Oturumun az önce slota aldığı kutuları uçurur. `before` hamleden önceki sütunlardır.
+func _show_entry(before: Array) -> void:
+	Feedback.play("select")
+	Feedback.vibrate(18)
+	_check_free_speed()
 	for old in session.boxes.moved:
 		var dest: int = session.boxes.moved[old]
 		var sprite := $World/Slots.get_node("Slot_%d" % old)
@@ -523,7 +761,7 @@ func play_column(column_index: int) -> bool:
 		_reposition_carriers()
 	for slot in session.boxes.entered:
 		var col: int = session.boxes.entered[slot]
-		var box := $World/Boxes.get_node("Box_%d_0" % col) as Sprite2D
+		var box := $World/Boxes.get_node("Box_%d_%d" % [col, session.boxes.entered_rows[slot]]) as Sprite2D
 		_flights[slot] = {"column": col, "elapsed": 0.0, "start": box.position, "gap": display_regions.stack_gap,
 			"before": before[col]}
 		box.reparent($World/Slots)
@@ -531,11 +769,11 @@ func play_column(column_index: int) -> bool:
 		box.rotation = 0.0
 	_take_strikes()
 	_refresh_boxes()
-	for col in session.boxes.entered.values():
-		_open_package(col, before[col])
+	for slot in session.boxes.entered:
+		if session.boxes.entered_rows[slot] == 0:
+			_open_package(session.boxes.entered[slot], before[session.boxes.entered[slot]])
 	_coach.box_selected()
 	_advance_carriers(0.0)
-	return true
 
 
 ## Paketten çıkan kutu paketin altından öne kayar. Boşalan paket yerinde açılıp kaybolur.
@@ -748,7 +986,7 @@ func _layout(view_size: Vector2) -> void:
 
 # Sonuç, çekiç ve generatör canlandırmaları bitince görünür. Galibiyette önce resim kutlanır.
 func _show_result() -> void:
-	if not _flights.is_empty() or not _strikes.is_empty() or not _incoming.is_empty() or _outcome_message().is_empty():
+	if not _flights.is_empty() or not _strikes.is_empty() or not _incoming.is_empty() or _aim.visible or _outcome_message().is_empty():
 		_result.hide()
 		return
 	if _result.visible or _victory.playing:
@@ -1050,7 +1288,7 @@ func _refresh_boxes() -> void:
 		_pose_flight(slot)
 	_refresh_links($World/Boxes)
 	_refresh_links($World/Slots)
-	_slot_rescue.visible = session.outcome == LevelSessionModel.Outcome.Result.LOSS and _can_offer_slot()
+	_refresh_jokers()
 	_check_first_encounter()
 	_refresh_keys()
 	if not message.is_empty():
@@ -1208,7 +1446,7 @@ func _pose_flight(slot: int) -> void:
 	var before: Array = flight.before
 	for row in mini(stack.size(), queue.size()):
 		# Yığın yerinde kalınca arkasındaki kutular da kaymaz.
-		if row > 0 and row < before.size() and is_same(queue[row], before[row]):
+		if row < before.size() and is_same(queue[row], before[row]):
 			continue
 		var next := $World/Boxes.get_node("Box_%d_%d" % [column, row]) as Sprite2D
 		if _box_presentation(column, row).get("hidden", false):

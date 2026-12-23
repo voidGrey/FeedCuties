@@ -23,6 +23,7 @@ var machines := {}
 ## Sahnenin canlandıracağı yenilemeler. Kaynak kurallarda hemen yerine gelir.
 var refills: Array[Dictionary] = []
 var _remaining := 0
+var _blast_side := 4
 var boxes: BoxSlots
 var carriers: Array[Dictionary] = []
 var slot_order: Array[int] = []
@@ -46,6 +47,7 @@ func _init(
 		for cell in row:
 			if cell is Dictionary and cell.has("color"):
 				_remaining += 1
+	_blast_side = _measure_blast()
 	for machine in machine_list:
 		var area := {}
 		for pair in machine.area:
@@ -93,6 +95,7 @@ func branch() -> LevelSession:
 	copy.boxes.slots = boxes.slots.duplicate(true)
 	copy.slot_order = slot_order.duplicate()
 	copy._remaining = _remaining
+	copy._blast_side = _blast_side
 	copy._next_carrier_id = _next_carrier_id
 	copy.outcome = outcome
 	copy._find_locks()
@@ -158,6 +161,19 @@ func _open_keys() -> void:
 func select_column(column_index: int) -> bool:
 	if not boxes.select_column(column_index):
 		return false
+	_after_entry()
+	return true
+
+
+## PICK jokeri. Görünen bir kutuyu sırasını beklemeden slota alır.
+func pick(column: int, row: int, visible_rows: int) -> bool:
+	if outcome == Outcome.Result.WIN or not boxes.pick(column, row, visible_rows):
+		return false
+	_after_entry()
+	return true
+
+
+func _after_entry() -> void:
 	for i in slot_order.size():
 		slot_order[i] = boxes.moved.get(slot_order[i], slot_order[i])
 	for carrier in carriers:
@@ -168,7 +184,111 @@ func select_column(column_index: int) -> bool:
 	run_hammers()
 	_reassign_targets()
 	_update_outcome()
+
+
+## Dokunulan ızgara kesişiminin çevresindeki kare alanın harita içinde kalan kaynakları.
+func blast_cells(corner: Vector2i) -> Array:
+	var cells := []
+	var half := _blast_side / 2
+	for y in range(corner.y - half, corner.y + half):
+		for x in range(corner.x - half, corner.x + half):
+			if has_source(Vector2i(x, y)):
+				cells.append(Vector2i(x, y))
+	return cells
+
+
+## Patlama küçük resimde 4×4'tür, büyükte resmin uzun kenarının altıda birine çıkar.
+func _measure_blast() -> int:
+	var area := Rect2i()
+	for y in grid.size():
+		for x in grid[y].size():
+			if grid[y][x] is Dictionary and grid[y][x].has("color"):
+				var cell := Rect2i(x, y, 1, 1)
+				area = area.merge(cell) if area.has_area() else cell
+	return maxi(4, 2 * ceili(maxi(area.size.x, area.size.y) / 12.0))
+
+
+## BOMB jokeri. Verilen hücrelerdeki kaynakları karşılıkları olan birimlerle birlikte siler.
+## Generatör alanındaki kaynak, toplanmış gibi kapasiteden yenilenir. Kaynak yoksa etkisizdir.
+func bomb(cells: Array) -> bool:
+	var hit := cells.filter(has_source)
+	if hit.is_empty():
+		return false
+	for cell: Vector2i in hit:
+		var color := str(grid[cell.y][cell.x].color)
+		_drop_unit(cell, color)
+		grid[cell.y][cell.x] = null
+		if not _refill(cell, color):
+			_remaining -= 1
+	_after_removal()
 	return true
+
+
+## COLOR REMOVE jokeri. Rengin tahta altındakiler dahil bütün kaynaklarını, kutularını,
+## taşıyıcılarını ve generatörlerini kaldırır.
+func remove_color(color: String) -> bool:
+	if not grid.any(func(row): return row.any(func(cell): return cell is Dictionary and cell.get("color") == color)):
+		return false
+	carriers = carriers.filter(func(carrier):
+		return str(carrier.color if carrier.has("color") else boxes.slots[carrier.slot].color) != color)
+	for row in grid:
+		for x in row.size():
+			if row[x] is Dictionary and row[x].get("color") == color:
+				row[x] = null
+				_remaining -= 1
+	for board in boards.values():
+		for cell in board.cells:
+			var under: Variant = board.cells[cell]
+			if under is Dictionary and under.get("color") == color:
+				board.cells[cell] = null
+				_remaining -= 1
+	for id in machines.keys():
+		var machine: Dictionary = machines[id]
+		if machine.color != color:
+			continue
+		machines.erase(id)
+		grid[machine.cell.y][machine.cell.x] = null
+	boxes.remove_color(color)
+	_after_removal()
+	return true
+
+
+func has_source(cell: Vector2i) -> bool:
+	return cell.y >= 0 and cell.y < grid.size() and cell.x >= 0 and cell.x < grid[cell.y].size() \
+		and grid[cell.y][cell.x] is Dictionary and grid[cell.y][cell.x].has("color")
+
+
+func has_open_source() -> bool:
+	return grid.any(func(row): return row.any(func(cell): return cell is Dictionary and cell.has("color")))
+
+
+## Silinen kaynağın karşılığını düşer. Sıra: ona giden taşıyıcı, etkin kutular, sütunlar.
+func _drop_unit(source: Vector2i, color: String) -> void:
+	var waiting := {}
+	for i in carriers.size():
+		var carrier := carriers[i]
+		if carrier.get("source") == source:
+			carriers.remove_at(i)
+			if not carrier.has("color"):
+				boxes.deliver(carrier.slot)
+			return
+		if not carrier.has("color"):
+			waiting[carrier.slot] = waiting.get(carrier.slot, 0) + 1
+	for slot in slot_order:
+		var box: Variant = boxes.slots[slot]
+		if box is Dictionary and box.color == color and box.remaining > waiting.get(slot, 0):
+			boxes.deliver(slot)
+			return
+	boxes.drop_waiting(color)
+
+
+func _after_removal() -> void:
+	_frontiers.clear()
+	_release_slots()
+	_find_locks()
+	run_hammers()
+	_reassign_targets()
+	_update_outcome()
 
 
 ## Kilitlenmede, sınıra kadar eklenecek slotlar oyunu açamıyorsa izin vermez.

@@ -11,6 +11,8 @@
 [ext_resource type="Script" path="res://src/effects.gd" id="effects"]
 [ext_resource type="PackedScene" path="res://scenes/coach.tscn" id="coach"]
 [ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
+[ext_resource type="Script" path="res://src/joker_bar.gd" id="joker_bar"]
+[ext_resource type="PackedScene" path="res://scenes/joker_aim.tscn" id="joker_aim"]
 [ext_resource type="Texture2D" path="res://art/wood.svg" id="2"]
 [ext_resource type="Shader" path="res://art/mosaic.gdshader" id="3_mosaic"]
 
@@ -236,11 +238,12 @@ anchor_left = 0.5
 anchor_right = 0.5
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = -105.0
-offset_right = 105.0
+offset_left = -140.0
+offset_right = 140.0
 offset_top = -66.0
-offset_bottom = -14.0
+offset_bottom = -12.0
 alignment = 1
+script = ExtResource("joker_bar")
 
 [node name="Result" type="ColorRect" parent="HUD"]
 visible = false
@@ -297,17 +300,18 @@ theme_override_colors/font_color = Color(0.78, 0.4, 0.06, 1)
 theme_override_font_sizes/font_size = 28
 text = "+0"
 
-[node name="ExtraSlot" type="Button" parent="HUD/Result/Card/Content"]
+[node name="JokerHint" type="Label" parent="HUD/Result/Card/Content"]
 visible = false
-custom_minimum_size = Vector2(210,48)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_colors/font_outline_color = Color(0.337, 0.212, 0.341, 1)
-theme_override_constants/outline_size = 5
-theme_override_styles/normal = SubResource("Green")
-theme_override_styles/hover = SubResource("Green")
-theme_override_styles/pressed = SubResource("Green")
-text = "+1 slot"
+theme_override_font_sizes/font_size = 15
+text = "Jokerle devam et"
+horizontal_alignment = 1
+
+[node name="Jokers" type="HBoxContainer" parent="HUD/Result/Card/Content"]
+visible = false
+layout_mode = 2
+alignment = 1
+script = ExtResource("joker_bar")
 
 [node name="Retry" type="Button" parent="HUD/Result/Card/Content"]
 custom_minimum_size = Vector2(210,44)
@@ -324,6 +328,9 @@ theme_override_styles/normal = SubResource("Purple")
 text = "Menüye dön"
 
 [node name="Coach" parent="HUD" instance=ExtResource("coach")]
+layout_mode = 1
+
+[node name="JokerAim" parent="HUD" instance=ExtResource("joker_aim")]
 layout_mode = 1
 
 [node name="PauseMenu" parent="HUD" instance=ExtResource("pause")]

@@ -9,6 +9,8 @@ var slots: Array[Variant] = []
 ## Son başarılı hamlede eski slotların yeni konumları ve seçilen sütunlar.
 var moved := {}
 var entered := {}
+## `entered` ile aynı slotlar için kutunun sütundan çıktığı satır.
+var entered_rows := {}
 
 
 func _init(box_columns: Array = [], slot_count: int = 0) -> void:
@@ -71,8 +73,61 @@ func select_column(column_index: int) -> bool:
 	var selected := selection(column_index)
 	if selected.is_empty():
 		return false
+	var group := {}
+	for column in selected:
+		group[column] = 0
+	_enter(group)
+	return true
+
+
+## PICK ile alınabilecek kutunun sütun ve satırı, bağlıysa eşininki de dahil. Alınamıyorsa boştur.
+## Zaten jokersiz seçilebilen, kilitli veya içeriği görünmeyen kutu geçerli hedef değildir.
+func pick_group(column: int, row: int, visible_rows: int) -> Dictionary:
+	if not _pickable(column, row, visible_rows) or row == 0 and not selection(column).is_empty():
+		return {}
+	var box: Dictionary = columns[column][row]
+	var group := {column: row}
+	if box.get("special_type") == "linked_box":
+		for other in [column - 1, column + 1]:
+			for other_row in visible_rows:
+				if _pickable(other, other_row, visible_rows) and columns[other][other_row].get("pair_id") == box.get("pair_id"):
+					group[other] = other_row
+		if group.size() != 2:
+			return {}
+	return group if group.size() <= slots.count(null) else {}
+
+
+func pick(column: int, row: int, visible_rows: int) -> bool:
+	var group := pick_group(column, row, visible_rows)
+	if group.is_empty():
+		return false
+	_enter(group)
+	return true
+
+
+func can_pick(visible_rows: int) -> bool:
+	for column in columns.size():
+		for row in mini(visible_rows, columns[column].size()):
+			if not pick_group(column, row, visible_rows).is_empty():
+				return true
+	return false
+
+
+func _pickable(column: int, row: int, visible_rows: int) -> bool:
+	if column < 0 or column >= columns.size() or row < 0 or row >= mini(visible_rows, columns[column].size()):
+		return false
+	var box: Dictionary = columns[column][row]
+	return box.get("remaining", 0) > 0 and not box.has("key") \
+		and (row == 0 or box.get("special_type") != "hidden_box")
+
+
+## Seçilen kutuları slotlara taşır. Bağlı çift yan yana iki slota girer.
+func _enter(group: Dictionary) -> void:
 	moved.clear()
 	entered.clear()
+	entered_rows.clear()
+	var selected := group.keys()
+	selected.sort()
 	var start := slots.find(null)
 	if selected.size() == 2:
 		while start < slots.size() - 1 and (slots[start] != null or slots[start + 1] != null):
@@ -88,12 +143,78 @@ func select_column(column_index: int) -> bool:
 					slots[old] = null
 				start += 1
 	for column in selected:
+		var row: int = group[column]
 		entered[start] = column
-		var queue := columns[column]
-		slots[start] = queue.pop_front()
-		_open_stack(queue)
+		entered_rows[start] = row
+		slots[start] = columns[column].pop_at(row)
+		if row == 0:
+			_open_stack(columns[column])
 		start += 1
-	return true
+
+
+## Sütunlarda tepeye en yakın aynı renkli kutudan bir birim düşer. Biten kutu kalkar.
+func drop_waiting(color: String) -> bool:
+	var depth := 0
+	for queue in columns:
+		depth = maxi(depth, queue.size())
+	for row in depth:
+		for queue in columns:
+			if row >= queue.size():
+				continue
+			var contents: Array = queue[row].get("contents", [queue[row]])
+			for i in contents.size():
+				if contents[i].get("color") != color:
+					continue
+				contents[i].remaining -= 1
+				if contents[i].remaining == 0:
+					_remove_waiting(queue, row, i)
+				return true
+	return false
+
+
+## Rengin etkin, bekleyen ve gizli bütün kutularını kaldırır.
+func remove_color(color: String) -> void:
+	for queue in columns:
+		for row in range(queue.size() - 1, -1, -1):
+			var contents: Array = queue[row].get("contents", [queue[row]])
+			for i in range(contents.size() - 1, -1, -1):
+				if contents[i].get("color") == color:
+					_remove_waiting(queue, row, i)
+	for i in slots.size():
+		if slots[i] is Dictionary and slots[i].color == color:
+			var box: Dictionary = slots[i]
+			slots[i] = null
+			_unlink(box)
+
+
+func _remove_waiting(queue: Array, row: int, index: int) -> void:
+	var box: Dictionary
+	if queue[row].has("contents"):
+		box = queue[row].contents.pop_at(index)
+		if queue[row].contents.is_empty():
+			queue.remove_at(row)
+	else:
+		box = queue.pop_at(row)
+	if row == 0:
+		_open_stack(queue)
+	_unlink(box)
+
+
+## Eşi kalkan bağlı kutu sıradan bir kutu olur. Birimi bitmişse beklediği slot boşalır.
+func _unlink(box: Dictionary) -> void:
+	if not box.has("pair_id"):
+		return
+	for group in columns + [slots]:
+		for item in group:
+			if not item is Dictionary:
+				continue
+			for mate in item.get("contents", [item]):
+				if mate.get("pair_id") == box.pair_id:
+					mate.erase("pair_id")
+					mate.erase("special_type")
+	for i in slots.size():
+		if slots[i] is Dictionary and slots[i].remaining == 0:
+			slots[i] = null
 
 
 ## Ön sıradaki çekici sütundan alır. Slot kullanmaz. Çekiç yoksa boş sözlük döner.
