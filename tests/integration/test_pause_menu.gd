@@ -85,3 +85,12 @@ func test_booster_bar_is_empty_and_slot_is_offered_only_on_loss() -> void:
 	assert_true(game.play_column(1))
 	game._advance_carriers(1.0)
 	assert_true(rescue.is_visible_in_tree())
+
+
+func test_finished_level_does_not_open_the_pause_menu() -> void:
+	start()
+	game.session.outcome = game.LevelSessionModel.Outcome.Result.WIN
+	game.get_node("HUD/Pause").pressed.emit()
+	game.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_false(menu.visible)
+	assert_false(get_tree().paused)

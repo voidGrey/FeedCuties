@@ -12,8 +12,7 @@ func _editor() -> Control:
 	window.add_child(editor)
 	editor._finish({"version": 1, "name": "Harita", "palette": ["ff0000", "0000ff"], "cells": [[0, 0, 0, 1]], "slots": 2, "visible": 2,
 		"columns": [[{"color": 0, "remaining": 3}], [{"color": 1, "remaining": 1}]], "solutions": [[0, 1]]})
-	editor.tabs.current_tab = 1
-	editor.special_views.current_tab = 1
+	editor.tabs.current_tab = editor.Step.MAP
 	editor.map_objects.canvas.size = Vector2(412, 112)
 	return editor
 
@@ -44,9 +43,8 @@ func _key(code: Key, ctrl := false) -> InputEventKey:
 
 func test_tab_names_and_views() -> void:
 	var editor := _editor()
-	assert_eq(editor.tabs.get_tab_title(1), "Özel nesneler")
-	assert_eq(editor.special_views.get_tab_title(0), "Kutular")
-	assert_eq(editor.special_views.get_tab_title(1), "Harita nesneleri")
+	assert_eq(range(editor.tabs.get_tab_count()).map(func(i): return editor.tabs.get_tab_title(i)),
+		["1 · Mozaik", "2 · Üretim", "3 · Özel kutular", "4 · Harita nesneleri"])
 	assert_true(editor.map_objects.is_visible_in_tree())
 	assert_false(editor.special_boxes.is_visible_in_tree())
 	await get_tree().process_frame

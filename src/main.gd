@@ -21,6 +21,11 @@ var starting_level: Dictionary = LevelDataModel.PLAYABLE_EXAMPLE
 var display_regions: Dictionary = {}
 const CUBE := preload("res://art/cube.png")
 const Bee := preload("res://src/bee.gd")
+const Effects := preload("res://src/effects.gd")
+const Victory := preload("res://src/victory.gd")
+const WOOD_BITS := [Color("c98a50"), Color("a56a3a"), Color("7a4a2b")]
+## Arkada bekleyen kutular rengini korur, öndekinden küçük görünür.
+const WAITING_SCALE := 0.84
 const FLIGHT_SECONDS := 0.32
 const HIDDEN_BOX := preload("uid://cjsajsvpi0sdd")
 var _flights := {}
@@ -29,6 +34,11 @@ var _level: Dictionary
 var _delivered := 0
 @onready var _result := $HUD/Result
 @onready var _content := $HUD/Result/Card/Content
+@onready var _effects: Effects = $World/Effects
+@onready var _coach := $HUD/Coach
+var _victory := Victory.new()
+## Bu bölümden kazanılan gold.
+var _earned := 0
 var _carrier_motion: Dictionary = {}
 var _cooldowns := {}
 const CARRIER_STEP_SECONDS := 0.35
@@ -79,6 +89,13 @@ func _ready() -> void:
 		Transition.reveal())
 	_pause_menu.menu_requested.connect(_open_menu)
 	Motion.bind_presses($HUD)
+	$World.add_child(_victory)
+	$World.move_child(_victory, _effects.get_index())
+	_victory.finished.connect(_show_result)
+	_coach.step_changed.connect(_focus_coach)
+	_coach.finished.connect(_on_first_encounter_answered.bind("basics", false))
+	if _preview_index < 0:
+		Feedback.start_music()
 	_slot_rescue.text = "+1 slot  •  %d gold" % GAME_SETTINGS.slot_price
 	if not level_file.is_empty():
 		var custom := preload("res://src/core/level_json.gd").load_file(level_file)
@@ -88,14 +105,16 @@ func _ready() -> void:
 			starting_level = custom
 	load_level(starting_level)
 	_content.get_node("Retry").pressed.connect(_continue_or_retry)
+	_content.get_node("Menu").pressed.connect(_leave)
+	# Atölye önizlemesinde dönülecek menü yok.
+	_content.get_node("Menu").visible = _preview_index < 0
 
 
 func _continue_or_retry() -> void:
 	if campaign_number == 0 or session.outcome != LevelSessionModel.Outcome.Result.WIN:
 		load_level(_level)
 		return
-	if campaign_number == campaign.current and not campaign.complete(campaign_number, _level.get("difficulty", 0)):
-		_content.get_node("Details").text = "İlerleme kaydedilemedi. Tekrar dene."
+	if not _save_win():
 		return
 	var next := campaign.playable()
 	if next.is_empty():
@@ -111,6 +130,9 @@ func _open_menu() -> void:
 
 
 func _pause() -> void:
+	# Biten bölümde sonuç kartı gelir, duraklatılacak oyun kalmaz.
+	if session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
+		return
 	_pause_menu.open($HUD/Level.text)
 
 
@@ -126,9 +148,28 @@ func _handle_back() -> void:
 	elif _pause_menu.visible:
 		_pause_menu.close()
 	elif _result.visible:
-		_open_menu()
+		_leave()
+	elif session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
+		_victory.skip()
 	else:
 		_pause()
+
+
+func _leave() -> void:
+	if campaign_number == 0 or not has_won() or _save_win():
+		_open_menu()
+
+
+## Kazanılan bölümü bir kez kaydeder. Yazma başarısızsa oyuncu yeniden deneyebilir.
+func _save_win() -> bool:
+	if campaign_number != campaign.current:
+		return true
+	var before := campaign.gold
+	if not campaign.complete(campaign_number, _level.get("difficulty", 0)):
+		_content.get_node("Details").text = "İlerleme kaydedilemedi. Tekrar dene."
+		return false
+	_earned = campaign.gold - before
+	return true
 
 
 func load_level(level: Dictionary) -> void:
@@ -139,6 +180,11 @@ func load_level(level: Dictionary) -> void:
 	_update_speed_label()
 	_level = level
 	_delivered = 0
+	_earned = 0
+	_result.hide()
+	_victory.reset()
+	_effects.clear()
+	_coach.stop()
 	for layer in [$World/Cells, $World/Sources, $World/Slots, $World/Boxes, $World/Carriers]:
 		for child in layer.get_children():
 			child.free()
@@ -151,6 +197,8 @@ func load_level(level: Dictionary) -> void:
 	_strikes.clear()
 	_incoming.clear()
 	_layout(size)
+	if _teaches_basics():
+		_coach.start()
 	_take_strikes()
 	_refresh_world()
 
@@ -175,6 +223,11 @@ func _notification(what: int) -> void:
 
 func _relayout() -> void:
 	_layout(size)
+	_victory.place(_picture_rect())
+	if _coach.visible:
+		_focus_coach(_coach.step)
+	if _result.visible:
+		_place_result()
 	_reposition_carriers()
 	_refresh_world()
 	_sync_carriers()
@@ -262,6 +315,7 @@ func _advance_carriers(delta: float) -> void:
 		if flight.elapsed >= FLIGHT_SECONDS:
 			_flights.erase(slot)
 			changed = true
+			Feedback.play("land")
 			_show_result()
 	if not delays.is_empty():
 		_refresh_links($World/Slots)
@@ -300,6 +354,9 @@ func _advance_carriers(delta: float) -> void:
 			if not _strikes.is_empty() or _flights.has(motion.slot) or _cooldowns.has(motion.slot) or not session.depart(carrier_id):
 				continue
 			_cooldowns[motion.slot] = GAME_SETTINGS.spawn_ms / 1000.0
+			var count := $World/Slots.get_node_or_null("Slot_%d/Count" % motion.slot) as Label
+			if count:
+				_effects.bump(count, Vector2.ONE, 0.18)
 			motion.route = GridPathsModel.route_to_source_neighbor(session.grid, motion.end_cell, motion.source_cell)
 			motion.departed = true
 			changed = true
@@ -326,6 +383,8 @@ func _advance_carriers(delta: float) -> void:
 						var taken := $World/Sources.get_node_or_null("Source_%d_%d" % [source_cell.x, source_cell.y])
 						if taken:
 							taken.free()
+						_effects.pop(motion.position, minf(24.0, _board_cell_rect(0).size.x), _presentation_color(motion.color))
+						Feedback.play_collect()
 						_take_refills()
 						motion["route"] = GridPathsModel.route(session.grid, source_cell, session.pit, source_cell)
 						if motion["route"].size() < 2:
@@ -345,6 +404,9 @@ func _advance_carriers(delta: float) -> void:
 					if session.deliver_to_pit(carrier_id):
 						_delivered += 1
 						changed = true
+						var pit := $World/Cells/Pit as Sprite2D
+						_effects.bump(pit, _fit(pit.texture, display_regions.transition), 0.14)
+						Feedback.play("deliver")
 					_carrier_motion.erase(carrier_id)
 					break
 				continue
@@ -403,8 +465,6 @@ func _board_cell_rect(column_index: int, row_index: int = 0) -> Rect2:
 
 
 func _input(event: InputEvent) -> void:
-	if session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
-		return
 	var position := Vector2(-1.0, -1.0)
 	if event is InputEventScreenTouch and event.pressed:
 		position = event.position
@@ -412,20 +472,36 @@ func _input(event: InputEvent) -> void:
 		position = event.position
 	if position.x < 0.0:
 		return
+	if session.outcome != LevelSessionModel.Outcome.Result.CONTINUE:
+		_victory.skip()
+		return
 
 	for column_index in range(session.boxes.columns.size()):
 		var rect: Rect2 = display_regions["boxes"][column_index]
 		if not rect.has_point(position):
 			continue
-		play_column(column_index)
+		if not play_column(column_index):
+			_refuse(column_index)
 		return
+
+
+func _refuse(column: int) -> void:
+	var box := $World/Boxes.get_node_or_null("Box_%d_0" % column) as Node2D
+	if not box or _purchase.visible or _background or get_tree().paused:
+		return
+	_effects.wiggle(box)
+	Feedback.play("deny")
+	Feedback.vibrate(35)
 
 
 func play_column(column_index: int) -> bool:
 	if _purchase.visible or _background or get_tree().paused:
 		return false
+	var before := session.boxes.columns.map(func(queue: Array) -> Array: return queue.duplicate())
 	if not $World/Boxes.has_node("Box_%d_0" % column_index) or not session.select_column(column_index):
 		return false
+	Feedback.play("select")
+	Feedback.vibrate(18)
 	if _preview_index < 0 and not session.has_waiting_boxes():
 		_free = true
 		_manual = false
@@ -448,13 +524,30 @@ func play_column(column_index: int) -> bool:
 	for slot in session.boxes.entered:
 		var col: int = session.boxes.entered[slot]
 		var box := $World/Boxes.get_node("Box_%d_0" % col) as Sprite2D
-		_flights[slot] = {"column": col, "elapsed": 0.0, "start": box.position, "gap": display_regions.stack_gap}
+		_flights[slot] = {"column": col, "elapsed": 0.0, "start": box.position, "gap": display_regions.stack_gap,
+			"before": before[col]}
 		box.reparent($World/Slots)
 		box.name = "Slot_%d" % slot
+		box.rotation = 0.0
 	_take_strikes()
 	_refresh_boxes()
+	for col in session.boxes.entered.values():
+		_open_package(col, before[col])
+	_coach.box_selected()
 	_advance_carriers(0.0)
 	return true
+
+
+## Paketten çıkan kutu paketin altından öne kayar. Boşalan paket yerinde açılıp kaybolur.
+func _open_package(column: int, before: Array) -> void:
+	var front := $World/Boxes.get_node_or_null("Box_%d_0" % column)
+	if not front or before.size() < 2 or not _present_box(before[1], 1).get("hidden", false):
+		return
+	$World/Boxes.move_child(front, 0)
+	if _box_presentation(column, 1).get("hidden", false) or display_regions.box_stacks[column].size() < 2:
+		return
+	var rect: Rect2 = display_regions.box_stacks[column][1]
+	_effects.pop(rect.get_center(), minf(rect.size.x, rect.size.y) * WAITING_SCALE, Color.WHITE, HIDDEN_BOX)
 
 
 func can_play_column(column: int) -> bool:
@@ -487,6 +580,7 @@ func _advance_strikes(delta: float) -> void:
 			if event.has("sprite"):
 				event.sprite.free()
 			_strikes.erase(event)
+			_land_strike(event)
 			landed = true
 		elif event.elapsed >= 0:
 			_pose_strike(event)
@@ -496,7 +590,19 @@ func _advance_strikes(delta: float) -> void:
 		_refresh_boards()
 
 
+func _land_strike(event: Dictionary) -> void:
+	var broken: bool = event.left == 0 and not event.board.is_empty()
+	Feedback.play("break" if broken else "strike")
+	Feedback.vibrate(45 if broken else 25)
+	if broken:
+		_effects.shake($World)
+		for cell in event.board.cells:
+			_effects.burst(_board_cell_center(cell), WOOD_BITS, maxi(3, 24 / event.board.cells.size()))
+
+
 func _take_refills() -> void:
+	if not session.refills.is_empty():
+		Feedback.play("refill")
 	for event in session.refills:
 		var cell: Vector2i = event.cell
 		_incoming[cell] = _incoming.get(cell, 0) + 1
@@ -640,9 +746,74 @@ func _layout(view_size: Vector2) -> void:
 	}
 
 
-# Sonuç, çekiç ve generatör canlandırmaları bitince görünür.
+# Sonuç, çekiç ve generatör canlandırmaları bitince görünür. Galibiyette önce resim kutlanır.
 func _show_result() -> void:
-	_result.visible = _flights.is_empty() and _strikes.is_empty() and _incoming.is_empty() and not _outcome_message().is_empty()
+	if not _flights.is_empty() or not _strikes.is_empty() or not _incoming.is_empty() or _outcome_message().is_empty():
+		_result.hide()
+		return
+	if _result.visible or _victory.playing:
+		return
+	if _coach.visible:
+		_coach.stop()
+	if has_won() and not _victory.done:
+		_victory.play(_picture(), _picture_rect(), display_regions.transition.get_center(), _effects)
+		return
+	_present_result()
+
+
+func _present_result() -> void:
+	var won := has_won()
+	_content.get_node("Title").text = _outcome_message()
+	_content.get_node("Details").text = _result_details(won)
+	_content.get_node("Reward").visible = _earned > 0
+	_content.get_node("Reward/Amount").text = "+%d" % _earned
+	_result.color.a = 0.12 if won else 0.45
+	_result.show()
+	_place_result()
+	var card := _result.get_node("Card") as Control
+	_result.create_tween().tween_property(_result, "modulate:a", 1.0, 0.15).from(0.0)
+	card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.35) \
+		.from(Vector2.ONE * 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not won:
+		_effects.shake($World)
+		Feedback.duck_music(1.2)
+		Feedback.play("lose")
+		Feedback.vibrate(180)
+	elif _earned > 0:
+		var amount: Label = _content.get_node("Reward/Amount")
+		var tween := amount.create_tween()
+		tween.tween_interval(0.25)
+		tween.tween_callback(Feedback.play.bind("coin"))
+		tween.tween_method(func(gold: float): amount.text = "+%d" % roundi(gold), 0.0, float(_earned), 0.5)
+
+
+func _result_details(won: bool) -> String:
+	var title := "Bölüm %d" % campaign_number if campaign_number > 0 else level_name
+	if won:
+		return "%s tamamlandı" % title + ("\nBakiye  %d gold" % campaign.gold if _earned > 0 else "")
+	var total := _delivered + session.remaining()
+	return "%s\nResmin %%%d kadarı toplandı" % [title, floori(100.0 * _delivered / maxi(1, total))]
+
+
+## Kart tahtanın altında durur. Böylece resim veya kilitlenen tahta görünür kalır.
+func _place_result() -> void:
+	var card := _result.get_node("Card") as Control
+	card.reset_size()
+	var top: float = display_regions.board.end.y + 12.0
+	card.position = Vector2((size.x - card.size.x) / 2, clampf(top, 0.0, maxf(0.0, size.y - card.size.y - 12.0)))
+	card.pivot_offset = card.size / 2
+
+
+## Bölümün ilk hâlindeki hücre renkleri.
+func _picture() -> Array:
+	return _level.grid.map(func(row: Array) -> Array:
+		return row.map(func(cell: Variant) -> Color:
+			return _presentation_color(cell.color) if cell is Dictionary else Color.TRANSPARENT))
+
+
+func _picture_rect() -> Rect2:
+	var first := _board_cell_rect(0, 0)
+	return Rect2(first.position, first.size * Vector2(_level.grid[0].size(), _level.grid.size()))
 
 
 func _outcome_message() -> String:
@@ -664,7 +835,10 @@ func _outcome_message_width() -> float:
 func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 	if column_index < 0 or column_index >= session.boxes.columns.size() or box_index < 0 or box_index >= session.boxes.columns[column_index].size():
 		return {"color": "", "label": "", "remaining": 0}
-	var box: Dictionary = session.boxes.columns[column_index][box_index]
+	return _present_box(session.boxes.columns[column_index][box_index], box_index)
+
+
+func _present_box(box: Dictionary, box_index: int) -> Dictionary:
 	if box.get("special_type") == "hammer":
 		return {"color": "hammer", "label": "Çekiç", "remaining": "#%d" % box.target, "special_type": "hammer", "target": box.target}
 	if box.get("special_type") == "hidden_stack":
@@ -683,9 +857,40 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 	return data
 
 
+## Kampanyanın ilk bölümünde veya alıştırmada, daha önce görülmediyse.
+func _teaches_basics() -> bool:
+	return _preview_index < 0 and not EncounterRecords.has_seen(_encounter_records, "basics") \
+		and (campaign_number == 1 or _level == LevelDataModel.PLAYABLE_EXAMPLE)
+
+
+func _focus_coach(step: int) -> void:
+	var area := Rect2()
+	if step == 0:
+		area = display_regions.boxes[_suggested_column()]
+	elif step == 2:
+		area = display_regions.slots[0].merge(display_regions.slots[-1])
+	_coach.focus(area, display_regions.board.position.y + 10.0)
+
+
+## Kutusunun en büyük bölümünü hemen toplayabilecek sütun.
+func _suggested_column() -> int:
+	var open := session.available_counts()
+	var best := 0
+	var best_share := -1.0
+	for column in session.boxes.columns.size():
+		if not can_play_column(column):
+			continue
+		var box: Dictionary = session.boxes.columns[column][0]
+		var share := minf(1.0, float(open.get(box.color, 0)) / box.remaining)
+		if share > best_share:
+			best = column
+			best_share = share
+	return best
+
+
 func _check_first_encounter() -> void:
 	var encounter := $FirstEncounter
-	if encounter.visible:
+	if encounter.visible or _coach.visible:
 		return
 	var visible_boxes: Array = []
 	if not session.locked.is_empty() or not session.unlocked.is_empty():
@@ -757,8 +962,12 @@ func _sprite(layer: Node, key: String, texture: Texture2D, rect: Rect2, tint := 
 	sprite.texture = texture
 	sprite.self_modulate = tint
 	sprite.position = rect.get_center()
-	sprite.scale = Vector2.ONE * minf(rect.size.x, rect.size.y) / texture.get_width()
+	sprite.scale = _fit(texture, rect)
 	return sprite
+
+
+func _fit(texture: Texture2D, rect: Rect2) -> Vector2:
+	return Vector2.ONE * minf(rect.size.x, rect.size.y) / texture.get_width()
 
 
 func _refresh_world() -> void:
@@ -841,7 +1050,6 @@ func _refresh_boxes() -> void:
 		_pose_flight(slot)
 	_refresh_links($World/Boxes)
 	_refresh_links($World/Slots)
-	_show_result()
 	_slot_rescue.visible = session.outcome == LevelSessionModel.Outcome.Result.LOSS and _can_offer_slot()
 	_check_first_encounter()
 	_refresh_keys()
@@ -850,26 +1058,32 @@ func _refresh_boxes() -> void:
 		if campaign_number > 0:
 			var won := session.outcome == LevelSessionModel.Outcome.Result.WIN
 			_content.get_node("Retry").text = "Devam et" if won else "Tekrar dene"
-			if won and campaign_number == campaign.current:
-				campaign.complete(campaign_number, _level.get("difficulty", 0))
-		_content.get_node("Title").text = message
-		_content.get_node("Details").text = "%s\nTeslim edilen  •  %d" % [level_name, _delivered]
+			if won:
+				_save_win()
+	_show_result()
 
 
 func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting := false) -> void:
 	if data.color.is_empty():
-		if layer.has_node(key):
-			layer.get_node(key).free()
+		var gone := layer.get_node_or_null(key) as Sprite2D
+		if gone:
+			if layer == $World/Slots:
+				_effects.pop(gone.position, minf(rect.size.x, rect.size.y), gone.self_modulate)
+				Feedback.play("clear")
+			gone.free()
 		return
 	var hammer: bool = data.get("special_type") == "hammer"
 	var box := _sprite(layer, key, HAMMER if hammer else (HIDDEN_BOX if data.get("hidden", false) else CUBE), rect, Color.WHITE if data.get("hidden", false) else _presentation_color(data.color))
-	box.modulate.a = 0.85 if data.get("hidden", false) or hammer else (0.54 if waiting else 1.0)
+	box.modulate.a = 1.0
+	if waiting:
+		box.scale *= WAITING_SCALE
 	var count := box.get_node_or_null("Count") as Label
 	if not count:
 		count = Label.new()
 		count.name = "Count"
 		count.size = CUBE.get_size()
 		count.position = -count.size / 2.0 - Vector2(0, 12)
+		count.pivot_offset = count.size / 2.0
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		count.add_theme_font_size_override("font_size", 82)
@@ -877,6 +1091,8 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		count.add_theme_color_override("font_outline_color", Color("462a41"))
 		box.add_child(count)
 	count.text = str(data.remaining)
+	# Slottaki sayı arıların üstünde, uçan kutunun altında çizilir.
+	count.z_index = 1 if layer == $World/Slots else 0
 	# Çekiç, hedef tahtanın numarasını ve rengini taşır.
 	count.self_modulate = BoardView.tint(data.target) if hammer else Color.WHITE
 	count.visible = not data.get("hidden", false) or data.get("special_type") == "hidden_stack" and data.remaining != ""
@@ -904,7 +1120,6 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		box.add_child(lock)
 	if lock:
 		count.hide()
-		box.modulate.a = 1.0
 	special.visible = not lock and not hammer and data.get("pair_id") == null and not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
 	special.text = "Gizli Kutu" if data.get("hidden", false) else str(data.get("special_type", "")).replace("_", " ").capitalize()
 
@@ -930,6 +1145,7 @@ func _refresh_keys() -> void:
 			continue
 		_key_marker(int(box.key.id), Vector2i(box.key.x, box.key.y))
 	for event in session.unlocked:
+		Feedback.play("unlock")
 		var marker: Node2D = _key_marker(int(event.id), event.cell)
 		var stack: Array = display_regions.box_stacks[event.column]
 		var target: Vector2 = stack[mini(event.row, stack.size() - 1)].get_center()
@@ -939,7 +1155,9 @@ func _refresh_keys() -> void:
 		$World/Boxes.add_child(lock)
 		var tween := marker.create_tween()
 		tween.tween_property(marker, "position", target, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tween.tween_callback(lock.queue_free)
+		tween.tween_callback(func():
+			_effects.burst(target, [BoardView.tint(int(event.id)), Color("ffdf71")], 10)
+			lock.queue_free())
 		tween.tween_property(marker, "scale", Vector2.ZERO, 0.12)
 		tween.tween_callback(marker.queue_free)
 	session.unlocked.clear()
@@ -964,7 +1182,7 @@ func _sync_carriers() -> void:
 		var color := _presentation_color(motion.color)
 		unit.set_meta("stage", motion.stage)
 		if motion.loaded and not unit.has_node("Cargo"):
-			var cargo := _sprite(unit, "Cargo", CUBE, Rect2(-22, -3, 14, 14), color)
+			var cargo := _sprite(unit, "Cargo", CUBE, Rect2(-17, -2, 11, 11), color)
 			cargo.show_behind_parent = true
 			cargo.rotation = -0.18
 		unit.pose(motion.target - motion.position, motion.distance, color)
@@ -986,12 +1204,21 @@ func _pose_flight(slot: int) -> void:
 	box.scale = Vector2(1 + squash, 1 - squash) * width * (1 + arc * 0.15) / CUBE.get_width()
 	box.z_index = 2 if t < 1 else 0
 	var stack: Array = display_regions.box_stacks[column]
-	for row in mini(stack.size(), session.boxes.columns[column].size()):
-		var next := $World/Boxes.get_node("Box_%d_%d" % [column, row]) as Sprite2D
-		if row == stack.size() - 1:
-			next.modulate.a = progress * (1.0 if row == 0 else 0.54)
+	var queue: Array = session.boxes.columns[column]
+	var before: Array = flight.before
+	for row in mini(stack.size(), queue.size()):
+		# Yığın yerinde kalınca arkasındaki kutular da kaymaz.
+		if row > 0 and row < before.size() and is_same(queue[row], before[row]):
 			continue
-		var offset: Vector2 = flight.gap * (1.0 - progress)
-		next.position = stack[row].get_center() + offset
+		var next := $World/Boxes.get_node("Box_%d_%d" % [column, row]) as Sprite2D
+		if _box_presentation(column, row).get("hidden", false):
+			# Gizli paket kaymaz. Yeni yerinde belirir, orada zaten paket varsa kıpırdamaz.
+			if row >= before.size() or not _present_box(before[row], row).get("hidden", false):
+				next.modulate.a = progress
+			continue
 		if row == 0:
-			next.modulate.a = lerpf(0.54, 1.0, progress)
+			next.scale = _fit(next.texture, stack[0]) * lerpf(WAITING_SCALE, 1.0, progress)
+		elif row == stack.size() - 1:
+			next.modulate.a = progress
+			continue
+		next.position = stack[row].get_center() + flight.gap * (1.0 - progress)

@@ -55,17 +55,18 @@ static func assign_targets(
 		if assignment_count <= 0:
 			continue
 		var entry: Vector2i = exits[slot_index]
-		var candidates: Array
+		var candidates: Variant
 		if per_slot > 0:
 			if not frontiers.has(entry):
 				frontiers[entry] = GridPaths.Frontier.new(grid, entry)
 			candidates = frontiers[entry].candidates(box.color)
 		else:
-			candidates = GridPaths.reachable_sources(grid, entry, box.get("color"), pit)
-		for candidate in candidates:
+			candidates = GridPaths.reachable_sources(grid, entry, box.get("color"), pit).map(
+				func(item): return GridPaths.Frontier._key(0, item.position.x, item.position.y))
+		for key: int in candidates:
 			if assignment_count <= 0:
 				break
-			var source: Vector2i = candidate["position"]
+			var source := GridPaths.Frontier.cell_of(key)
 			# Paralel önizlemede yuva değişse bile kutular birbirinin kaynağını alamaz.
 			if box.has("replay_targets") and box.replay_targets.get(source, 0) <= 0:
 				continue

@@ -275,6 +275,13 @@ func test_same_moves_win_in_the_game_and_in_the_replay() -> void:
 			_play(game, order, delta, mode == "paralel")
 			assert_true(game.has_won(), "%s %.2f" % [mode, delta])
 			await get_tree().create_timer(0.3).timeout
+			# Kart, geri gelen resmin kutlaması bitince görünür. Dokunuş kutlamayı geçer.
+			assert_false(game.get_node("HUD/Result").visible)
+			assert_true(game._victory.playing)
+			var tap := InputEventScreenTouch.new()
+			tap.pressed = true
+			tap.position = Vector2(180, 200)
+			game._input(tap)
 			assert_true(game.get_node("HUD/Result").visible)
 			DirAccess.remove_absolute(path)
 			game.queue_free()
@@ -335,7 +342,7 @@ func test_manual_edit_survives_save_export_and_replay_and_blocks_unsolvable_draf
 	start.special_types = options.special_types.duplicate()
 	start.special_blocks = options.special_blocks.duplicate(true)
 	editor._display(start)
-	editor.image_settings = editor._image_options()
+	editor.image_settings = editor.image_settings_panel.options()
 	editor._generate(true)
 	while editor.busy:
 		await get_tree().process_frame
@@ -343,7 +350,7 @@ func test_manual_edit_survives_save_export_and_replay_and_blocks_unsolvable_draf
 	assert_eq(editor.board.doc.machines.size(), 1)
 	# Elle ikinci bir tahta ekle ve çekicini bağla.
 	var used: Array = editor.board.doc.boards[0].cells
-	var free: Array = [[4, 0], [5, 0], [4, 1]].filter(func(pair): return pair not in used)
+	var free: Array = [[4, 0], [5, 0], [4, 1], [5, 1], [3, 1], [6, 1]].filter(func(pair): return pair not in used)
 	editor.board.board_id = 9
 	editor.board.board_hp = 1
 	editor.board._paint_board(Vector2i(free[0][0], free[0][1]), true)

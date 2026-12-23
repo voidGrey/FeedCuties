@@ -8,6 +8,14 @@ class OfflinePublisher extends "res://tools/map_generator/publisher.gd":
 		calls.append([path, JSON.parse_string(body) if body else null])
 		return replies.pop_front()
 
+	func _init() -> void:
+		library.directory = "user://test-level-cache"
+
+	# Küçük resimler sıradaki yanıtları tüketmesin.
+	var files := {}
+	func _request_preview(path: String) -> Variant:
+		return files.get(path.get_file())
+
 
 func test_publish_updates_catalog_only_after_upload() -> void:
 	var panel := OfflinePublisher.new()
@@ -36,7 +44,7 @@ func test_publish_updates_catalog_only_after_upload() -> void:
 	panel.number.text = "1"
 	panel._selection()
 	assert_true(panel.publish.disabled)
-	panel._select_level(0)
+	panel._select_level(1)
 	assert_eq(panel.publish.text, "Güncelle")
 	panel._prepare(false)
 	assert_eq(panel.pending.expected, 1)
@@ -95,7 +103,7 @@ func test_reopening_for_another_map_clears_update_target() -> void:
 	var page := [{"n": 7, "title": "Panda", "revision": 2, "published": true}]
 	panel.replies = [page, page]
 	await panel.open(func(): return {"name": "Panda", "solutions": [[0]]}, "Panda")
-	panel._select_level(0)
+	panel._select_level(7)
 	assert_eq(panel.version.text, "v2 → v3")
 	assert_false(panel.version.editable)
 	assert_false(panel.number.editable)
@@ -105,14 +113,15 @@ func test_reopening_for_another_map_clears_update_target() -> void:
 	assert_eq(panel.level_name.text, "Filiz")
 	panel.level_name.text = "  Çiçek  "
 	assert_true(panel.number.editable)
-	assert_true(panel.catalog.get_selected_items().is_empty())
+	assert_eq(panel.selected, 0)
+	assert_null(panel.catalog.get_selected())
 	panel._prepare(false)
 	assert_eq(panel.pending.num, 8)
 	assert_eq(panel.pending.expected, 0)
 	assert_eq(panel.pending.label, "Çiçek")
 	assert_eq(JSON.parse_string(panel.pending.body).name, "Çiçek")
 	panel.confirm.hide()
-	panel._select_level(0)
+	panel._select_level(7)
 	panel._new_level()
 	assert_eq(panel.publish.text, "Yayınla")
 	assert_true(panel.withdraw.disabled)
@@ -152,7 +161,7 @@ func test_download_requires_selection_confirmation_and_valid_document() -> void:
 	await panel.open(func(): return {}, "x".repeat(182))
 	assert_eq(panel.level_name.text.length(), 120)
 	assert_true(panel.download.disabled)
-	panel._select_level(0)
+	panel._select_level(2)
 	assert_false(panel.download.disabled)
 	panel._prepare_download()
 	assert_true(panel.confirm.dialog_text.contains("v3"))
@@ -214,7 +223,7 @@ func test_cloud_difficulty_only_updates_selected_revision() -> void:
 	panel.replies = [[row], doc, doc, doc, {}, 4, []]
 	await panel.open(func(): return {}, "Yerel")
 	assert_true(panel.change_difficulty.disabled)
-	panel._select_level(0)
+	panel._select_level(2)
 	assert_false(panel.change_difficulty.disabled)
 	await panel._prepare_difficulty()
 	assert_eq(panel.difficulty.text, "Easy")
@@ -236,3 +245,96 @@ func test_cloud_difficulty_only_updates_selected_revision() -> void:
 	assert_eq(int(panel.calls[5][1].num), 2)
 	assert_eq(int(panel.calls[5][1].expected), 3)
 	assert_eq(panel.calls[5][1].label, "Panda")
+
+
+func _catalog(names: Array) -> Array:
+	var rows := []
+	for i in names.size():
+		rows.append({"n": i + 1, "title": names[i], "revision": i + 2, "published": true, "path": "%032x.json" % (i + 1)})
+	return rows
+
+
+func _open_panel(rows: Array) -> OfflinePublisher:
+	var panel := OfflinePublisher.new()
+	add_child_autofree(panel)
+	panel.token = "test"
+	panel.replies = [rows]
+	await panel.open(func(): return {}, "")
+	return panel
+
+
+func test_reorder_sends_only_changed_rows_and_blocks_other_actions() -> void:
+	var panel := await _open_panel(_catalog(["a", "b", "c", "d"]))
+	var list: Tree = panel.catalog
+	assert_false(panel.order_bar.visible)
+	panel._select_level(3)
+	list.choose(3)
+	list.move_selected(-1)
+	assert_eq(list.order(), [1, 3, 2, 4])
+	assert_eq(list.selected, 3)
+	assert_true(panel.order_bar.visible)
+	assert_true(panel.publish.disabled and panel.download.disabled and panel.withdraw.disabled)
+	list.move(3, 1)
+	assert_eq(list.order(), [1, 4, 3, 2])
+	assert_eq(list.moved_rows().map(func(row): return row.n), [4, 2])
+	panel._prepare_order()
+	panel.confirm.canceled.emit()
+	panel.confirm.hide()
+	await panel._send()
+	assert_eq(panel.calls.size(), 1)
+	panel._prepare_order()
+	panel.confirm.hide()
+	panel.replies = [2, _catalog(["a", "d", "c", "b"])]
+	await panel._send()
+	assert_eq(panel.calls[1][0], "/rest/v1/rpc/fc_reorder")
+	assert_eq(panel.calls[1][1], {"moved": [4.0, 2.0], "expected": [5.0, 3.0]})
+	assert_false(list.is_moved())
+	assert_eq(panel.message.kind, panel.StatusBar.Kind.SUCCESS)
+
+
+func test_failed_reorder_keeps_the_new_order_on_screen_and_can_be_undone() -> void:
+	var panel := await _open_panel(_catalog(["a", "b", "c"]))
+	panel.catalog.move(0, 2)
+	assert_eq(panel.catalog.order(), [2, 3, 1])
+	panel._prepare_order()
+	panel.confirm.hide()
+	panel.replies = [null]
+	await panel._send()
+	assert_eq(panel.catalog.order(), [2, 3, 1])
+	assert_false(panel.busy)
+	panel._restore_order()
+	assert_eq(panel.catalog.order(), [1, 2, 3])
+	assert_false(panel.order_bar.visible)
+
+
+func test_removed_level_in_the_middle_is_reported_until_moved_to_the_end() -> void:
+	var rows := _catalog(["a", "b", "c"])
+	rows[1].published = false
+	var panel := await _open_panel(rows)
+	assert_true(panel.gap_note.visible)
+	assert_string_contains(panel.gap_note.text, "2. bölümü")
+	panel.catalog.move(1, 2)
+	assert_false(panel.gap_note.visible)
+
+
+func test_previews_are_cached_and_bulk_check_finds_broken_levels() -> void:
+	var rows := _catalog(["filiz", "bozuk", "eksik"])
+	var good: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/filiz.json"))
+	var bad := good.duplicate(true)
+	bad.solutions = [[0]]
+	var panel := OfflinePublisher.new()
+	add_child_autofree(panel)
+	panel.token = "test"
+	panel.files = {rows[0].path: good, rows[1].path: bad}
+	panel.replies = [rows]
+	await panel.open(func(): return {}, "")
+	await get_tree().process_frame
+	assert_false(panel.library.read(rows[0].path).is_empty())
+	assert_not_null(panel.catalog._item(1).get_icon(0))
+	panel.files = {}
+	await panel._check_all()
+	var texts := [1, 2, 3].map(func(n): return panel.catalog._item(n).get_text(4))
+	assert_eq(texts, ["Çözülüyor", "Kayıtlı çözüm kazandırmıyor", "Dosya bozuk veya eksik"])
+	assert_eq(panel.message.kind, panel.StatusBar.Kind.ERROR)
+	panel.library.prune([])
+	assert_true(panel.library.read(rows[0].path).is_empty())

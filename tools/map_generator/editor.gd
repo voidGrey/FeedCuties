@@ -1,137 +1,73 @@
 extends PanelContainer
 
-const GAME_SETTINGS := preload("res://config/game_settings.tres")
-
+## Atölyenin akışı: panelleri kurar, belgeyi paylaştırır, üretim ve doğrulamayı yürütür.
+const Ui := preload("res://tools/map_generator/ui.gd")
 const Workspace := preload("res://tools/map_generator/workspace.gd")
-var work_path := ""
 const Generator := preload("res://tools/map_generator/generator.gd")
 const Codec := preload("res://src/core/level_json.gd")
-const MachineRules := preload("res://src/core/machine_rules.gd")
-const BoardRules := preload("res://src/core/board_rules.gd")
-const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
+const Document := preload("res://tools/map_generator/level_document.gd")
+const ImageSettings := preload("res://tools/map_generator/image_settings.gd")
+const BoxSettings := preload("res://tools/map_generator/box_settings.gd")
+const MosaicPanel := preload("res://tools/map_generator/mosaic_panel.gd")
+const PalettePanel := preload("res://tools/map_generator/palette_panel.gd")
 const SpecialBoxes := preload("res://tools/map_generator/special_box_editor.gd")
 const MapObjects := preload("res://tools/map_generator/map_object_editor.gd")
+const DifficultyPanel := preload("res://tools/map_generator/difficulty_panel.gd")
+const JobPanel := preload("res://tools/map_generator/job_panel.gd")
+const StatusBar := preload("res://tools/map_generator/status_bar.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
+const DraftKeeper := preload("res://tools/map_generator/draft_keeper.gd")
+const Publisher := preload("res://tools/map_generator/publisher.gd")
 const Game := preload("res://scenes/main.tscn")
 const Palette := preload("res://tools/map_generator/palette.gd")
-const TONE_KEYS := ["saturation", "contrast", "brightness", "warmth", "shadows", "highlights"]
-const TONES := [
-	["Canlı çizim", Generator.Sampling.DOMINANT, {"saturation": 105, "contrast": 105}],
-	["Pastel", Generator.Sampling.LANCZOS, {"saturation": 125, "contrast": 110}],
-	["Nötr", Generator.Sampling.LANCZOS, {}],
-	["Belirgin kontur", Generator.Sampling.OUTLINE, {"contrast": 108, "shadows": -12}],
-	["Yumuşak boya", Generator.Sampling.BOX, {"saturation": 118, "shadows": 18}],
-	["Piksel çizim", Generator.Sampling.POINT, {"contrast": 110, "saturation": 112}],
-	["Sıcak ışık", Generator.Sampling.DOMINANT, {"warmth": 32, "brightness": 6, "highlights": 10}],
-	["Buz mavisi", Generator.Sampling.OUTLINE, {"warmth": -36, "shadows": 12}],
-	["Mat baskı", Generator.Sampling.TRILINEAR, {"saturation": 90, "contrast": 115, "highlights": -18}],
-]
-const COLORS := {
-	"Dengeli": [10, 15], "Az renk": [6, 23], "İnce tonlar": [20, 6],
-	"Panda · 4 renk": [4, 6],
-}
-const BACKGROUNDS := {
-	"Düz zemin": [true, true, 58, 55, 45, 0],
-	"Hafif gölge": [true, true, 78, 42, 55, 1],
-	"Hassas kenar": [true, true, 20, 70, 25, 1],
-	"Orijinal kadraj": [false, false, 0, 55, 45, 0],
-}
-const PRESETS := {
-	"Easy": [5, 5, 4, 16, 10, 2, 0, 4],
-	"Normal": [4, 4, 3, 24, 30, 1, 20, 8],
-	"Hard": [3, 4, 2, 32, 50, 1, 45, 16],
-	"Extreme": [2, 3, 1, 40, 70, 1, 75, 32],
-}
-const DIFFICULTY := ["slots", "columns", "visible", "units", "cover", "minimum", "shuffle", "lookahead"]
-const FIELDS := {
-	"side": ["Uzun kenar", 40, "Kenar boşluğu dahil hücre sayısı. Kısa kenar görselin oranına göre hesaplanır."],
-	"colors": ["En fazla renk", 10, "Görselden çıkarılacak farklı kaynak rengi sayısının üst sınırı."],
-	"merge": ["Ton birleştirme %", 15, "Artırınca birbirine yakın tonlar tek renge dönüşür. 0 en ince farkları korur."],
-	"saturation": ["Doygunluk %", 100, "0 gri tonlar, 100 özgün renkler. Artırınca renkler canlanır."],
-	"contrast": ["Kontrast %", 100, "100 özgün kontrast. Artırınca koyu çizgiler ve açık alanlar belirginleşir."],
-	"brightness": ["Parlaklık", 0, "Tüm renkleri açar veya koyulaştırır."],
-	"warmth": ["Sıcaklık", 0, "Pozitif değerler kırmızıyı, negatif değerler maviyi güçlendirir."],
-	"shadows": ["Gölgeler", 0, "Koyu tonları açar veya derinleştirir."],
-	"highlights": ["Açık tonlar", 0, "Aydınlık bölgeleri açar veya kısar."],
-	"tolerance": ["Zemin toleransı", 58, "Zemin renginden izin verilen kanal farkı (0–255). Gölge kalıyorsa artırın."],
-	"border": ["Kenar benzerliği %", 55, "Kenarın en az bu kadarı aynı renkteyse arka plan temizlenir. Düşük değer daha agresiftir."],
-	"alpha": ["Opaklık eşiği %", 45, "Bu değerin altında kalan yarı saydam pikseller boş hücre olur."],
-	"padding": ["Kenar boşluğu", 0, "Şeklin her tarafında bırakılacak boş hücre sayısı."],
-	"slots": ["Aktif kutu yeri", 4, "Aynı anda çalışabilecek kutu sayısı."],
-	"parallel": ["Aynı anda yola çıkan", 3, "Her kutudan aynı anda kaynağa gidebilen birim sayısı. Dönenler sayılmaz."],
-	"columns": ["Kutu sütunu", 4, "Alt bölümde yan yana duran kutu kuyruklarının sayısı."],
-	"visible": ["Görünen sıra", 3, "Her sütunda öndeki kutu dahil kaç sıra gösterileceği."],
-	"min_units": ["Kutudaki minimum birim", 12, "Erişilebilir kaynak bu sayıdan azsa kutu küçülür."],
-	"units": ["Kutudaki azami birim", 24, "Kutu miktarı minimum ve azami değerler arasında rastgele seçilir."],
-	"cover": ["Üst üste dizme %", 30, "Üretilen kutunun bir öncekiyle aynı sütuna eklenme olasılığı."],
-	"shuffle": ["Renk karıştırma %", 20, "Uygun bir seçimde ilerideki farklı bir rengi öne alma olasılığı. Öncelik henüz açılmamış renklerde. 0 kapatır."],
-	"lookahead": ["Öne alma (hamle)", 8, "Bir kutunun çözüm sırasındaki yerinden en fazla kaç hamle önce sunulabileceği."],
-	"blocked_bias": ["Bekleyen kutu tercihi %", 80, "Öne alma sırasında önce hiç çalışamayan, sonra kısmen çalışabilen kutuları tercih etme olasılığı. 0 tüm uygun renklerden rastgele seçer."],
-	"minimum": ["İstenen çözüm sayısı", 1, "Kaydetmeden önce bulunması gereken farklı jokersiz sütun sıraları."],
-	"attempts": ["Arama denemesi", 24, "Yeterli çözüm bulunamazsa kaç denemeden sonra durulacağı."],
-	"seed": ["Üretim tohumu", 0, "Aynı pozitif sayı ve aynı ayarlarla aynı dizilimi üretin. 0 rastgele seçer."],
-}
-var board := Canvas.new()
-var fields := {}
+const DEEPEST_SEARCH := 64
+## Sekmelerin sırası, bir bölümü hazırlama sırasıdır.
+enum Step { MOSAIC, PRODUCTION, BOXES, MAP }
+
+var work_path := ""
 var title := LineEdit.new()
-var status := Label.new()
-var summary := Label.new()
-var palette := HFlowContainer.new()
-const LOCK := preload("res://tools/map_generator/lock.svg")
-const UNLOCK := preload("res://tools/map_generator/unlock.svg")
-var displayed_source: Image
-var keep_button: Button
-var previous := {}
-var previous_priority := []
-var priority_colors := []
-var color_menu := MenuButton.new()
-const MIX_PRESETS := {"Kapalı": [0, 8, 80], "Hafif": [20, 8, 80],
-	"Dengeli": [45, 12, 60], "Yoğun": [75, 16, 80]}
-var undo_button: Button
-var color_mode := OptionButton.new()
-var sampling := OptionButton.new()
-var background_mode := OptionButton.new()
-var boxes := TextEdit.new()
-var solutions := TextEdit.new()
-var source: Image
-var cutout := CheckBox.new()
-var trim := CheckBox.new()
-var defaults := {}
-var image_settings := {}
-var worker := Thread.new()
-var generator := Generator.new()
+var status := StatusBar.new()
 var panel := VBoxContainer.new()
-var busy := false
-var job_started := 0
-var job_options := {}
-var next_action := -1
-var activity: VBoxContainer
-var meter := ProgressBar.new()
-var activity_text := Label.new()
-var journal := RichTextLabel.new()
-var cancel_button: Button
-var stage := ""
-var last_report := -1
-var progress_overlay: ColorRect
-var zoom_label := Label.new()
-var tool_buttons := []
-var paint_undo: Button
-var preset := OptionButton.new()
-var replay := OptionButton.new()
 var tabs := TabContainer.new()
-## Özel nesneler sekmesinin iki görünümü: kutu sütunları ve harita.
-var special_views := TabContainer.new()
+var image_settings_panel := ImageSettings.new()
+var box_settings := BoxSettings.new()
+var mosaic := MosaicPanel.new()
+var palette_panel := PalettePanel.new()
 var special_boxes := SpecialBoxes.new()
 var map_objects := MapObjects.new()
+var publisher := Publisher.new()
+var jobs := JobPanel.new()
+var difficulty_panel := DifficultyPanel.new()
+var drafts := DraftKeeper.new()
+var save_state := Label.new()
+var leave_dialog := ConfirmationDialog.new()
+## Kaydedilmemiş iş sorusu yanıtlanınca yapılacak işlem.
+var _after_leaving := Callable()
+var boxes := TextEdit.new()
+var solutions := TextEdit.new()
+var replay := OptionButton.new()
+var parallel_replay := CheckBox.new()
+## Bölüm belgesini taşıyan ana tuval.
+var board: Canvas = mosaic.board
+## İki ayar panelinin alanları tek sözlükte.
+var fields := {}
+var source: Image
+var displayed_source: Image
+## Görünen mozaiği üreten görsel ayarları.
+var image_settings := {}
+var busy: bool:
+	get:
+		return jobs.busy
+var _pending_image := {}
+var _after_image := -1
+var _before_reduce := {}
+var _priority_before_reduce := []
 var _known_hammers := []
-## Özel nesneler sekmesinde görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz.
+## Özel kutular sekmesinde görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz.
 var keep_layout := false
 var verifying_layout := false
 ## Arama sınırına takılan doğrulama yinelenince sınır bu katsayıyla büyür.
 var search_depth := 1
-const DEEPEST_SEARCH := 64
-var parallel_replay := CheckBox.new()
-var paint_hint := Label.new()
 
 
 func _ready() -> void:
@@ -141,242 +77,331 @@ func _ready() -> void:
 	window.size = Vector2i(1360, 900)
 	window.move_to_center()
 	window.title = "FeedCuties  /  Bölüm atölyesi"
-	window.files_dropped.connect(func(paths): _open(paths[0]))
-	_style_controls()
-	var style := _surface("10141d", 12, 0)
-	add_theme_stylebox_override("panel", style)
+	window.files_dropped.connect(func(paths): _leave(_open.bind(paths[0])))
+	theme = Ui.style()
+	add_theme_stylebox_override("panel", Ui.surface(Ui.BACKGROUND, 12, 0))
 	add_child(panel)
-	panel.add_theme_constant_override("separation", 14)
-	var header := _row(panel)
-	_label(header, "FeedCuties   /   Bölüm atölyesi", 19)
+	panel.add_theme_constant_override("separation", 12)
+	_build_header()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tabs.add_theme_stylebox_override("panel", Ui.surface(Ui.BACKGROUND, 0))
+	panel.add_child(tabs)
+	_build_mosaic()
+	_build_production()
+	_build_specials()
+	for i in tabs.get_tab_count():
+		tabs.set_tab_title(i, "%d · %s" % [i + 1, ["Mozaik", "Üretim", "Özel kutular", "Harita nesneleri"][i]])
+		tabs.set_tab_tooltip(i, "Ctrl+%d" % (i + 1))
+	tabs.tab_changed.connect(func(_index): _show_specials())
+	for settings in [image_settings_panel, box_settings]:
+		fields.merge(settings.fields)
+		settings.changed.connect(_invalidate)
+	panel.add_child(status)
+	status.info("PNG, WebP veya JPG açın. Düz arka planlar otomatik ayrılır.")
+	jobs.finished.connect(_on_job_finished)
+	add_child(jobs)
+	add_child(publisher)
+	publisher.downloaded.connect(func(doc): _leave(_open_document.bind(doc)))
+	_setup_drafts()
+
+
+func _build_header() -> void:
+	var header := Ui.row(panel, 8)
+	Ui.label(header, "Bölüm adı", 14)
 	title.placeholder_text = "Bölüm adı"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_button(header, "Görsel aç", _dialog.bind(false, false))
-	_button(header, "Dosya aç", _dialog.bind(true, false))
-	_button(header, "Kaydet", _save_work.bind(false))
-	_button(header, "Farklı kaydet", _save_work.bind(true))
-	_button(header, "JSON aktar", _save_dialog)
-	var publisher := preload("res://tools/map_generator/publisher.gd").new()
-	add_child(publisher)
-	publisher.downloaded.connect(_open_document)
-	_button(header, "Supabase", func(): publisher.open(_publication, title.text))
-	_button(header, "▶  Oyna", _play, true)
-	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tabs.add_theme_stylebox_override("panel", _surface("10141d", 0))
-	panel.add_child(tabs)
-	var body := _split(tabs, false, 362)
-	body.name = "Mozaik ve üretim"
-	special_views.name = "Özel nesneler"
-	special_views.add_theme_stylebox_override("panel", _surface("10141d", 0))
-	tabs.add_child(special_views)
-	special_boxes.name = "Kutular"
-	special_views.add_child(special_boxes)
-	map_objects.name = "Harita nesneleri"
-	map_objects.problem_of = _map_problem
-	map_objects.canvas.history = board.history
-	map_objects.canvas.future = board.future
-	special_views.add_child(map_objects)
-	for views in [tabs, special_views]:
-		views.tab_changed.connect(func(_index): _show_specials())
-	map_objects.changed.connect(_on_map_changed)
-	map_objects.settings_changed.connect(_invalidate)
-	map_objects.verify_requested.connect(_verify_layout)
-	map_objects.rebuild_requested.connect(func(): _generate(true))
-	map_objects.tutorial_requested.connect(func(kind): $FirstEncounter.present(kind, true))
-	special_boxes.changed.connect(_on_layout_changed)
-	special_boxes.settings_changed.connect(_invalidate)
-	special_boxes.production_requested.connect(func(): tabs.current_tab = 0)
-	special_boxes.verify_requested.connect(_verify_layout)
-	special_boxes.tutorial_requested.connect(func(kind): $FirstEncounter.present(kind, true))
-	var sidebar := _card(body, 314)
-	_label(sidebar, "Zorluk", 18)
-	for key in Codec.DIFFICULTIES:
-		preset.add_item(key)
-	preset.tooltip_text = "Kutu dağılımını ve çözüm hedefini değiştirir. Görselin çözünürlüğünü korur."
-	sidebar.add_child(preset)
-	preset.item_selected.connect(_preset)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sidebar.add_child(scroll)
-	var groups := _column(scroll, 0)
-	groups.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var left := _fold(groups, "Görsel ve renkler")
-	for key in FIELDS:
-		if key == "side":
-			_choices(left, color_mode, COLORS, _choose_colors)
-			var tone_row := _row(left)
-			_button(tone_row, "Otomatik öner", _apply_tone.bind(0))
-			var tones := MenuButton.new()
-			tones.text = "Ön ayarlar ▾"
-			for i in TONES.size():
-				tones.get_popup().add_item(TONES[i][0], i + 1)
-			tones.get_popup().id_pressed.connect(_apply_tone)
-			tone_row.add_child(tones)
-			sampling.tooltip_text = "Lanczos ve trilinear yumuşatır. Point bir piksel seçer. Kutu ortalaması alanı, baskın renk en sık tonu, kontur ise koyu çizgileri öne çıkarır."
-			for method in ["Lanczos", "Point", "Baskın renk", "Kutu ortalaması", "Trilinear", "Kontur"]:
-				sampling.add_item("Örnekleme · " + method)
-			sampling.item_selected.connect(func(_index): _invalidate())
-			left.add_child(sampling)
-		if key == "tolerance":
-			left = _fold(groups, "Arka plan", true)
-			_choices(left, background_mode, BACKGROUNDS, _choose_background)
-			cutout.text = "Arka planı otomatik ayır"
-			cutout.tooltip_text = "Kenardan bağlı düz zemini siler. Saydam görsellerde işlem atlanır."
-			cutout.button_pressed = true
-			left.add_child(cutout)
-			trim.text = "Dış boşlukları kırp"
-			trim.tooltip_text = "Saydam kenarları kaldırır ve şekli ızgaraya sığdırır."
-			trim.button_pressed = true
-			left.add_child(trim)
-		if key == "slots":
-			left = _fold(groups, "Kutular ve birimler")
-			_label(left, "Çıkış aralığı · %d ms (oyun ayarı)" % GAME_SETTINGS.spawn_ms, 14)
-		if key == "minimum":
-			left = _fold(groups, "Çözüm araması", true)
-		if key == "shuffle":
-			left = _fold(groups, "Renk sırası")
-			var quick := MenuButton.new()
-			quick.text = "Hazır ayar uygula ▾"
-			for caption in MIX_PRESETS:
-				quick.get_popup().add_item(caption)
-			quick.get_popup().index_pressed.connect(_apply_mix)
-			left.add_child(quick)
-			left.add_child(color_menu)
-			color_menu.get_popup().hide_on_checkable_item_selection = false
-			color_menu.get_popup().index_pressed.connect(_select_priority)
-			color_menu.about_to_popup.connect(_fill_colors)
-			_color_caption()
-		var line := _row(left)
-		line.add_theme_constant_override("separation", 5)
-		var label := _label(line, FIELDS[key][0], 14)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.mouse_filter = Control.MOUSE_FILTER_PASS
-		label.tooltip_text = FIELDS[key][2]
-		var spin := SpinBox.new()
-		spin.min_value = 0 if key in ["padding", "cover", "shuffle", "blocked_bias", "merge", "seed", "tolerance", "border", "alpha"] else 1
-		spin.allow_greater = key not in ["cover", "shuffle", "blocked_bias", "merge", "tolerance", "border", "alpha"]
-		spin.max_value = 255 if key == "tolerance" else 100
-		if key in TONE_KEYS:
-			spin.min_value = FIELDS[key][1] - 100
-			spin.max_value = FIELDS[key][1] + 100
-			spin.allow_greater = false
-		spin.custom_minimum_size.x = 92
-		spin.tooltip_text = label.tooltip_text
-		spin.get_line_edit().tooltip_text = label.tooltip_text
-		spin.value = FIELDS[key][1]
-		fields[key] = spin
-		line.add_child(spin)
-		var reset := _button(line, "↺", func(): spin.value = _default(key))
-		reset.custom_minimum_size = Vector2(30, 28)
-		defaults[key] = reset
-	_preset(1)
-	for field in fields.values():
-		field.value_changed.connect(func(_v): _invalidate())
-	cutout.toggled.connect(func(_on): _invalidate())
-	trim.toggled.connect(func(_on): _invalidate())
-	_button(sidebar, "Görsel ayarlarını uygula", _pixelize)
-	_button(sidebar, "Kutuları üret ve doğrula", _generate.bind(true), true)
-	var workspace := _split(body, false, 648)
-	var middle := _split(workspace, true, 490)
-	var center := _card(middle, 370)
-	var top := _row(center)
-	top.add_child(summary)
-	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(zoom_label)
-	zoom_label.text = "100%"
-	_button(top, "Sığdır", board.fit)
-	var tools := HFlowContainer.new()
-	center.add_child(tools)
-	var names := ["Fırça", "Silgi", "Doldur", "Değiştir", "Damlalık"]
-	var tips := ["Sürükleyerek boya. Sağ tık siler.", "Sürükleyerek hücreleri boşalt.", "Aynı renkteki bitişik alanı doldur.", "Tıklanan rengi tüm mozaikte fırça rengiyle değiştir.", "Hücrenin rengini fırçaya al."]
-	var group := ButtonGroup.new()
-	for i in names.size():
-		var button := _button(tools, names[i], func(): board.tool = i)
-		button.toggle_mode = true
-		button.button_group = group
-		button.button_pressed = i == 0
-		button.tooltip_text = tips[i]
-		tool_buttons.append(button)
-	paint_undo = _button(tools, "Geri al", board.undo)
-	paint_undo.tooltip_text = "Son boyamayı geri al (Ctrl+Z)"
-	paint_undo.disabled = true
-	board.tooltip_text = "Ctrl + tekerlek ile yakınlaştır. Orta tuşu basılı tutup sürükle."
-	board.zoom_changed.connect(func(percent): zoom_label.text = "%d%%" % percent)
+	save_state.add_theme_font_size_override("font_size", 13)
+	save_state.mouse_filter = Control.MOUSE_FILTER_PASS
+	header.add_child(save_state)
+	Ui.tool_button(header, "Aç", "open", _ask_open).tooltip_text = "Görsel, çalışma (.fcmap) veya oyun bölümü (.json) açar. Ctrl+O"
+	Ui.tool_button(header, "Kaydet", "save", _save_work.bind(false)).tooltip_text = "Ctrl+S"
+	var more := MenuButton.new()
+	more.text = "Diğer ▾"
+	more.flat = false
+	more.custom_minimum_size.y = 32
+	more.get_popup().add_item("Farklı kaydet…   Ctrl+Shift+S")
+	more.get_popup().add_item("Oyun dosyası aktar (JSON)…")
+	more.get_popup().index_pressed.connect(func(index): [_save_work.bind(true), _export][index].call())
+	header.add_child(more)
+	Ui.tool_button(header, "Bölümler", "levels", func(): publisher.open(_publication, title.text)).tooltip_text = "Veritabanındaki bölümleri yayınlar, sıralar ve düzenler."
+	Ui.tool_button(header, "Oyna", "play", _play, true).tooltip_text = "Doğrulanmış bölümü oyunda açar. F5"
+
+
+func _build_mosaic() -> void:
+	var body := Ui.split(tabs, false, 330)
+	var sidebar := Ui.card(body, 300)
+	Ui.label(sidebar, "Görsel ayarları", 18)
+	Ui.scroll(sidebar).add_child(image_settings_panel)
+	image_settings_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	image_settings_panel.suggest_requested.connect(_suggest_tone)
+	image_settings_panel.tone_applied.connect(func(caption):
+		status.info("%s seçildi. Mozaiği yenilemek için görsel ayarlarını uygulayın." % caption))
+	Ui.button(sidebar, "Görsel ayarlarını uygula", _pixelize, true)
+	var workspace := Ui.split(body, false, 690)
+	Ui.card(workspace, 370).add_child(mosaic)
+	mosaic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board.picked.connect(_select_brush)
-	board.painted.connect(_after_paint)
-	summary.text = "Mozaik"
-	summary.clip_text = true
-	board.custom_minimum_size.y = 160
-	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	center.add_child(board)
-	board.painted.connect(_invalidate)
-	var tray := _card(middle, 370)
-	var actions := _row(tray)
-	_label(actions, "Palet", 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	undo_button = _button(actions, "Geri al", _undo_palette)
-	undo_button.disabled = true
-	keep_button = _button(actions, "Yalnız kilitli renkler", _keep, true)
-	keep_button.disabled = true
-	keep_button.tooltip_text = "Diğer hücreleri en yakın kilitli renge taşır."
-	paint_hint.text = "Kilitle   ·   × Rengi kaldır   ·   Numara ile fırça seç"
-	paint_hint.clip_text = true
-	paint_hint.add_theme_font_size_override("font_size", 13)
-	tray.add_child(paint_hint)
-	var swatches := ScrollContainer.new()
-	swatches.custom_minimum_size.y = 125
-	swatches.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	swatches.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tray.add_child(swatches)
-	palette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	palette.add_theme_constant_override("h_separation", 8)
-	palette.add_theme_constant_override("v_separation", 8)
-	swatches.add_child(palette)
-	var output := _split(workspace, true, 375)
-	output.size_flags_horizontal = Control.SIZE_FILL
-	var queue := _card(output, 245)
-	_label(queue, "Kutu sırası", 18)
-	_label(queue, "Her satır bir sütun. İlk kutu solda.\nRenk × birim sayısı    ·    1x5  2x3", 13)
-	_text_area(queue, boxes)
+	board.painted.connect(func():
+		_after_paint()
+		_invalidate())
+	var colors := Ui.card(workspace, 214)
+	colors.add_child(palette_panel)
+	palette_panel.brush_selected.connect(_select_brush)
+	palette_panel.colors_changed.connect(board.queue_redraw)
+	palette_panel.reduce_requested.connect(_reduce)
+	palette_panel.undo_requested.connect(_undo_palette)
+
+
+func _build_production() -> void:
+	var body := Ui.split(tabs, false, 330)
+	var sidebar := Ui.card(body, 300)
+	Ui.scroll(sidebar).add_child(box_settings)
+	box_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Ui.button(sidebar, "Kutuları üret ve doğrula", _generate.bind(true), true).tooltip_text = "Ctrl+Enter"
+	var output := Ui.split(body, false, 500)
+	var queue := Ui.card(output, 245)
+	Ui.label(queue, "Kutu sırası", 18)
+	Ui.label(queue, "Her satır bir sütun. İlk kutu solda.\nRenk × birim sayısı    ·    1x5  2x3", 13)
+	Ui.text_area(queue, boxes)
 	boxes.text_changed.connect(_invalidate)
-	_button(queue, "Sırayı doğrula", _generate.bind(false))
-	var right := _card(output, 245)
-	_label(right, "Çözüm sıraları", 18)
-	_label(right, "Soldan sağa sütun numaraları", 13)
-	_text_area(right, solutions)
+	Ui.button(queue, "Sırayı doğrula", _generate.bind(false))
+	var right := Ui.card(output, 245)
+	right.add_child(difficulty_panel)
+	Ui.label(right, "Çözüm sıraları", 18)
+	Ui.label(right, "Soldan sağa sütun numaraları", 13)
+	Ui.text_area(right, solutions)
 	solutions.editable = false
 	parallel_replay.text = "Paralel deneme"
 	parallel_replay.tooltip_text = "Boş slotları hemen doldurur. Her kutu doğrulanan çözümdeki kaynaklarını toplar."
 	right.add_child(parallel_replay)
-	var playback := _row(right)
+	var playback := Ui.row(right)
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	playback.add_child(replay)
-	_button(playback, "Çözümü izle", _play.bind(true))
-	panel.add_child(status)
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status.add_theme_color_override("font_color", Color("83e9cc"))
-	status.text = "PNG, WebP veya JPG açın. Düz arka planlar otomatik ayrılır."
-	_setup_progress()
+	Ui.button(playback, "Çözümü izle", _play.bind(true))
 
 
-func _fold(parent: Control, caption: String, closed := false) -> VBoxContainer:
-	var group := FoldableContainer.new()
-	group.title = caption
-	group.folded = closed
-	group.add_theme_font_size_override("font_size", 16)
-	parent.add_child(group)
-	var content := _column(group, 0)
-	content.add_theme_constant_override("separation", 5)
-	return content
+func _build_specials() -> void:
+	tabs.add_child(special_boxes)
+	tabs.add_child(map_objects)
+	map_objects.problem_of = Document.map_problem
+	map_objects.canvas.history = board.history
+	map_objects.canvas.future = board.future
+	map_objects.changed.connect(_on_map_changed)
+	map_objects.rebuild_requested.connect(func(): _generate(true))
+	special_boxes.changed.connect(_on_layout_changed)
+	special_boxes.production_requested.connect(func(): tabs.current_tab = Step.PRODUCTION)
+	for view in [special_boxes, map_objects]:
+		view.settings_changed.connect(_invalidate)
+		view.verify_requested.connect(_verify_layout)
+		view.tutorial_requested.connect(func(kind): $FirstEncounter.present(kind, true))
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if busy or not event is InputEventKey or not event.pressed:
+		return
+	if (not event.echo and _shortcut(event)) or _tab_key(event):
+		get_viewport().set_input_as_handled()
+
+
+func _shortcut(event: InputEventKey) -> bool:
+	if event.keycode == KEY_F5:
+		_play()
+		return true
+	if not event.ctrl_pressed:
+		return false
+	match event.keycode:
+		KEY_S:
+			_save_work(event.shift_pressed)
+		KEY_O:
+			_ask_open()
+		KEY_ENTER, KEY_KP_ENTER:
+			# Özel nesnelerde görünen düzen korunur, diğer sekmelerde kutular üretilir.
+			if tabs.current_tab >= Step.BOXES:
+				_verify_layout()
+			else:
+				_generate(true)
+		KEY_1, KEY_2, KEY_3, KEY_4:
+			tabs.current_tab = event.keycode - KEY_1
+		_:
+			return false
+	return true
+
+
+func _tab_key(event: InputEventKey) -> bool:
+	match tabs.current_tab:
+		Step.MOSAIC:
+			return mosaic.handle_key(event)
+		Step.BOXES:
+			return special_boxes.handle_key(event)
+		Step.MAP:
+			return map_objects.handle_key(event)
+	return false
+
+
+# --- Mozaik ve palet
+
+func _select_brush(index: int) -> void:
+	mosaic.select_brush(index)
+	palette_panel.show_brush(index)
+
+
+func _suggest_tone() -> void:
+	if not source:
+		status.warn("Öneri için görsel veya kaynak içeren çalışma dosyası açın.")
+		return
+	image_settings_panel.apply_tone(Palette.suggest_tone(source) - 1)
 
 
 func _after_paint() -> void:
-	paint_undo.disabled = board.history.is_empty()
+	mosaic.refresh()
 	# Silinen tahtanın çekiçleri hedefsiz kalmasın.
 	var ids: Array = board.doc.get("boards", []).map(func(item): return item.id)
 	board.doc.hammers = board.doc.get("hammers", []).filter(func(item): return item.target in ids)
 	_sync_hammers(special_boxes.clear_history)
+
+
+func _reduce(keep: Array) -> void:
+	if keep.is_empty() or busy:
+		return
+	var doc: Dictionary = board.doc.duplicate(true)
+	if not boxes.text.strip_edges().is_empty():
+		var columns := Document.read_boxes(boxes.text)
+		if columns.is_empty():
+			status.error("Önce kutu yazımını düzeltin.")
+			return
+		if not Document.boxes_fit_palette(columns, doc.palette.size()):
+			status.error("Kutu rengini kontrol edin.")
+			return
+		doc.columns = columns
+	_before_reduce = doc.duplicate(true)
+	_priority_before_reduce = box_settings.priority_colors
+	var priorities := []
+	for color in _priority_before_reduce:
+		if color in keep:
+			priorities.append(keep.find(color))
+	var colors := keep.map(func(i): return doc.palette[i])
+	Palette.remap_colors(doc, colors, keep)
+	_display(doc, true)
+	box_settings.priority_colors = priorities
+	status.warn("Palet %d renge indirildi. Kutuları doğrulayın veya yeniden üretin." % colors.size())
+
+
+func _undo_palette() -> void:
+	if not _before_reduce.is_empty():
+		var priorities := _priority_before_reduce
+		_display(_before_reduce)
+		box_settings.priority_colors = priorities
+		_invalidate()
+
+
+func _pixelize(after := -1) -> void:
+	if busy:
+		return
+	if not source:
+		status.warn("Pikselleştirmek için önce bir görsel açın.")
+		return
+	var options := image_settings_panel.options()
+	var available := int(OS.get_memory_info().get("available", 0))
+	if options.side > Image.MAX_WIDTH or options.padding >= options.side / 2.0 or (available > 0 and options.side * options.side * 128 > available):
+		status.error("Izgara belleğe sığmıyor veya kenar boşluğu çok geniş.")
+		return
+	_pending_image = options
+	_after_image = after
+	_begin("Görsel işleniyor", Generator.pixelize.bind(source, options.side, 24 if options.panda else options.colors, options.tolerance if options.cutout else -1, options, jobs.generator))
+
+
+func _image_ready(doc: Dictionary) -> void:
+	var options := _pending_image
+	_pending_image = {}
+	if doc.is_empty():
+		status.error("Kaynak kalmadı. Toleransı azaltın veya arka plan ayırmayı kapatın.")
+		return
+	doc.version = 1
+	image_settings = options
+	doc.columns = []
+	doc.solutions = []
+	if options.panda:
+		Palette.panda(doc)
+	var priorities := []
+	if source == displayed_source:
+		_carry_over(doc, options)
+		var chosen := box_settings.priority_colors
+		if chosen.size() == board.doc.palette.size():
+			priorities = range(doc.palette.size())
+		else:
+			for color in chosen:
+				var next: int = doc.palette.find(board.doc.palette[color])
+				if next >= 0 and next not in priorities:
+					priorities.append(next)
+	displayed_source = source
+	board.fit()
+	_display(doc)
+	box_settings.priority_colors = priorities
+	if _after_image >= 0:
+		_generate(_after_image == 1)
+		return
+	status.success("Mozaik hazır. Renkleri düzenleyin, ardından Üretim sekmesinde kutuları üretin.")
+
+
+## Aynı görsel yeniden işlenince elle konanlar, kilitli renkler ve özel ayarlar korunur.
+func _carry_over(doc: Dictionary, options: Dictionary) -> void:
+	var old := board.doc
+	var fixed := func(item): return item.get("fixed", false)
+	doc.special_types = old.get("special_types", [])
+	doc.special_blocks = old.get("special_blocks", {})
+	doc.manual_specials = Document.manual_placements(old)
+	doc.boards = old.get("boards", []).filter(fixed)
+	doc.hammers = old.get("hammers", []).filter(fixed)
+	Palette.restore_locks(doc, old, 4 if options.panda else options.colors)
+	doc.machines = []
+	for item in old.get("machines", []).filter(fixed):
+		var machine: Dictionary = item.duplicate(true)
+		machine.color = Palette.nearest(doc.palette, old.palette[item.color])
+		if machine.y < doc.cells.size() and machine.x < doc.cells[0].size():
+			doc.cells[machine.y][machine.x] = -1
+		doc.machines.append(machine)
+
+
+# --- Belge
+
+func _display(doc: Dictionary, can_undo := false) -> void:
+	if not can_undo:
+		_before_reduce = {}
+	if not doc.has("locks"):
+		doc.locks = []
+	Document.ensure_kinds(doc)
+	board.doc = doc
+	board.brush = 0
+	board.forget()
+	board.queue_redraw()
+	mosaic.refresh()
+	palette_panel.present(doc, can_undo)
+	box_settings.palette = doc.palette
+	keep_layout = false
+	special_boxes.clear_history()
+	_known_hammers = doc.get("hammers", []).duplicate(true)
+	boxes.text = Document.box_text(doc.columns)
+	_show_specials()
+	_forget_solutions()
+
+
+func _forget_solutions() -> void:
+	solutions.text = ""
+	replay.clear()
+	search_depth = 1
+	special_boxes.report(SpecialBoxes.Verdict.STALE)
+	difficulty_panel.clear()
+
+
+func _invalidate() -> void:
+	if board.doc.is_empty():
+		return
+	board.doc.solutions = []
+	board.doc.erase("measured")
+	_forget_solutions()
+	mosaic.refresh()
+	status.warn("Değişiklikleri doğrulayın veya kutuları yeniden üretin.")
 
 
 func _on_map_changed() -> void:
@@ -386,704 +411,19 @@ func _on_map_changed() -> void:
 	map_objects.refresh()
 
 
-# Çekiçler iki görünümde de değişir. Diğer görünümün eski geçmişi onları geri getirmesin.
+func _on_layout_changed() -> void:
+	keep_layout = true
+	_sync_hammers(board.forget)
+	_invalidate()
+	status.warn("Düzen değişti. Görünen sırayı yeniden doğrulayın.")
+
+
+# Çekiçler iki sekmede de değişir. Diğer sekmenin eski geçmişi onları geri getirmesin.
 func _sync_hammers(forget: Callable) -> void:
 	var hammers: Array = board.doc.get("hammers", [])
 	if hammers != _known_hammers:
 		_known_hammers = hammers.duplicate(true)
 		forget.call()
-
-
-func _select_brush(index: int) -> void:
-	board.brush = index
-	board.tool = Canvas.Tool.BRUSH
-	tool_buttons[0].button_pressed = true
-	paint_hint.text = "Fırça %d   ·   #%s   ·   Sağ tık siler" % [index + 1, board.doc.palette[index]]
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if busy or not event is InputEventKey or not event.pressed:
-		return
-	if event.ctrl_pressed and event.keycode == KEY_S and not event.echo:
-		_save_work(event.shift_pressed)
-		get_viewport().set_input_as_handled()
-		return
-	if special_views.is_visible_in_tree():
-		if special_views.get_current_tab_control().handle_key(event):
-			get_viewport().set_input_as_handled()
-		return
-	if event.ctrl_pressed and event.keycode == KEY_Z:
-		board.undo()
-		get_viewport().set_input_as_handled()
-
-
-func _setup_progress() -> void:
-	var overlay := ColorRect.new()
-	overlay.color = Color("090f1acc")
-	add_child(overlay)
-	var center := CenterContainer.new()
-	overlay.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	activity = _card(center, 490)
-	_label(activity, "İşlem günlüğü", 18)
-	activity.add_child(activity_text)
-	activity.add_child(meter)
-	meter.add_theme_stylebox_override("fill", _surface("147c72", 0))
-	meter.add_theme_stylebox_override("background", _surface("101721", 0))
-	journal.custom_minimum_size.y = 128
-	journal.scroll_following = true
-	journal.add_theme_color_override("default_color", Color("acbfd7"))
-	activity.add_child(journal)
-	cancel_button = _button(activity, "İptal et", func():
-		generator.cancel()
-		cancel_button.disabled = true
-		cancel_button.text = "Durduruluyor…")
-	overlay.hide()
-	progress_overlay = overlay
-
-
-func _surface(tint: String, padding: int, radius := 6) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(tint)
-	style.set_corner_radius_all(radius)
-	style.set_content_margin_all(padding)
-	return style
-
-
-func _style_controls() -> void:
-	theme = Theme.new()
-	theme.default_font_size = 15
-	for type in ["Button", "OptionButton"]:
-		for state in ["normal", "hover", "pressed", "disabled"]:
-			var tint: String = {"normal":"303b50", "hover":"435675", "pressed":"146f69", "disabled":"252e3e"}[state]
-			theme.set_stylebox(state, type, _surface(tint, 6))
-	for type in ["LineEdit", "TextEdit"]:
-		theme.set_stylebox("normal", type, _surface("101721", 6))
-		theme.set_stylebox("read_only", type, _surface("121a27", 6))
-		theme.set_color("font_readonly_color", type, Color("bbcfdf"))
-
-
-func _split(parent: Control, vertical: bool, offset: int) -> SplitContainer:
-	var split := SplitContainer.new()
-	split.vertical = vertical
-	split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 12)
-	split.dragger_visibility = SplitContainer.DRAGGER_VISIBLE
-	split.add_theme_stylebox_override("split_bar_background", _surface("364357", 0, 4))
-	parent.add_child(split)
-	split.split_offset = offset
-	return split
-
-
-func _card(parent: Control, minimum: int) -> VBoxContainer:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _surface("1c2534", 13, 10))
-	parent.add_child(card)
-	return _column(card, minimum)
-
-
-func _choices(parent: Control, menu: OptionButton, values: Dictionary, callback: Callable) -> void:
-	for name_text in values:
-		menu.add_item(name_text)
-	menu.item_selected.connect(callback)
-	parent.add_child(menu)
-
-
-func _apply_tone(index: int) -> void:
-	if busy:
-		return
-	if index == 0:
-		if not source:
-			status.text = "Öneri için görsel veya kaynak içeren çalışma dosyası açın."
-			return
-		index = Palette.suggest_tone(source)
-	var tone: Array = TONES[index - 1]
-	sampling.select(tone[1])
-	for key in TONE_KEYS:
-		fields[key].value = tone[2].get(key, FIELDS[key][1])
-	_invalidate()
-	status.text = "%s seçildi. Mozaiği yenilemek için görsel ayarlarını uygulayın." % tone[0]
-
-
-func _choose_colors(index: int) -> void:
-	var values: Array = COLORS[COLORS.keys()[index]]
-	fields.colors.value = values[0]
-	fields["merge"].value = values[1]
-	for key in ["colors", "merge"]:
-		fields[key].editable = index != 3
-		defaults[key].disabled = index == 3
-	_invalidate()
-
-
-func _choose_background(index: int) -> void:
-	var values: Array = BACKGROUNDS[BACKGROUNDS.keys()[index]]
-	cutout.button_pressed = values[0]
-	trim.button_pressed = values[1]
-	fields.tolerance.value = values[2]
-	fields.border.value = values[3]
-	fields.alpha.value = values[4]
-	fields.padding.value = values[5]
-
-
-func _row(parent: Node) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	parent.add_child(row)
-	return row
-
-
-func _column(parent: Node, width: int) -> VBoxContainer:
-	var col := VBoxContainer.new()
-	col.custom_minimum_size.x = width
-	col.add_theme_constant_override("separation", 9)
-	parent.add_child(col)
-	return col
-
-
-func _label(parent: Node, caption: String, font_size := 16) -> Label:
-	var label := Label.new()
-	label.text = caption
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", Color("cedded"))
-	parent.add_child(label)
-	return label
-
-
-func _button(parent: Node, caption: String, action: Callable, primary := false) -> Button:
-	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size.y = 36
-	button.pressed.connect(action)
-	if primary:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("147c72")
-		style.set_corner_radius_all(7)
-		style.set_content_margin_all(8)
-		button.add_theme_stylebox_override("normal", style)
-	parent.add_child(button)
-	return button
-
-
-func _text_area(parent: Node, area: TextEdit) -> void:
-	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	area.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	area.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(area)
-
-
-func _default(key: String) -> int:
-	if key == "min_units":
-		return ceili(_default("units") * 0.5)
-	var index := DIFFICULTY.find(key)
-	return FIELDS[key][1] if index < 0 else PRESETS[preset.text][index]
-
-
-func _apply_mix(index: int) -> void:
-	var values: Array = MIX_PRESETS.values()[index]
-	fields.shuffle.value = values[0]
-	fields.lookahead.value = values[1]
-	fields.blocked_bias.value = values[2]
-
-
-func _color_caption() -> void:
-	var caption := "Otomatik"
-	if not priority_colors.is_empty():
-		caption = "%d renk seçili" % priority_colors.size()
-		if priority_colors.size() == board.doc.palette.size():
-			caption = "Tüm renkler"
-		elif priority_colors.size() == 1:
-			caption = "Renk %d" % (priority_colors[0] + 1)
-	color_menu.text = "Öncelik · " + caption + " ▾"
-
-
-func _fill_colors() -> void:
-	var popup := color_menu.get_popup()
-	popup.clear()
-	popup.add_item("Otomatik")
-	popup.add_item("Tüm renkler")
-	var colors: Array = board.doc.get("palette", [])
-	popup.set_item_disabled(1, colors.is_empty())
-	for i in colors.size():
-		var swatch := Image.create(18, 18, false, Image.FORMAT_RGB8)
-		swatch.fill(Color(colors[i]))
-		popup.add_icon_check_item(ImageTexture.create_from_image(swatch), "%d   #%s" % [i + 1, colors[i]])
-		popup.set_item_checked(i + 2, i in priority_colors)
-
-
-func _select_priority(index: int) -> void:
-	if index < 2:
-		priority_colors = [] if index == 0 else range(board.doc.palette.size())
-	else:
-		var color := index - 2
-		if color in priority_colors:
-			priority_colors.erase(color)
-		else:
-			priority_colors.append(color)
-		color_menu.get_popup().set_item_checked(index, color in priority_colors)
-	_color_caption()
-	_invalidate()
-
-
-func _preset(index: int) -> void:
-	preset.select(index)
-	for key in fields:
-		if key in DIFFICULTY or key == "min_units":
-			fields[key].value = _default(key)
-		defaults[key].tooltip_text = "Varsayılana dön  ·  %d" % _default(key)
-
-
-func _save_work(as_copy: bool) -> void:
-	if busy or board.doc.is_empty():
-		status.text = "Önce bir görsel veya çalışma açın."
-		return
-	if work_path.is_empty() or as_copy:
-		_dialog(true, true, true)
-	else:
-		_write_work(work_path)
-
-
-func _write_work(path: String) -> void:
-	if path.get_extension().to_lower() != "fcmap":
-		path += ".fcmap"
-	var settings := _image_options()
-	for key in fields:
-		settings[key] = int(fields[key].value)
-	settings.priority_colors = priority_colors
-	var data := {"title": title.text, "settings": settings, "applied": image_settings,
-		"doc": {"cells": board.doc.cells, "palette": board.doc.palette, "locks": board.doc.locks,
-			"special_blocks": board.doc.get("special_blocks", {}),
-			"special_types": board.doc.get("special_types", []),
-			"boards": board.doc.get("boards", []), "hammers": board.doc.get("hammers", []),
-			"machines": board.doc.get("machines", []),
-			"manual_specials": _manual_special_placements()},
-		"boxes": boxes.text, "difficulty": preset.selected, "colors": color_mode.selected,
-		"background": background_mode.selected, "parallel_replay": parallel_replay.button_pressed}
-	if Workspace.save(path, data, displayed_source):
-		work_path = path
-		status.text = "Çalışma kaydedildi  ·  " + path
-	else:
-		status.text = "Çalışma kaydedilemedi. Dosya izinlerini kontrol edin."
-
-
-func _read_work(path: String) -> void:
-	var data := Workspace.read(path)
-	if data.is_empty():
-		status.text = "Çalışma dosyası okunamadı."
-		return
-	data.settings.merge({"shuffle": 0, "lookahead": 8, "blocked_bias": 80})
-	if Codec._integer(data.settings.get("units"), 1, 2147483647):
-		data.settings.merge({"min_units": ceili(data.settings.units * 0.5)})
-	var selected: Variant = data.settings.get("priority_colors", [])
-	var legacy: Variant = data.settings.get("priority_color", 0)
-	var count: int = data.doc.palette.size()
-	if not selected is Array or not Codec._integer(legacy, 0, count):
-		status.text = "Geçersiz renk önceliği."
-		return
-	var priorities := []
-	if not data.settings.has("priority_colors") and legacy > 0:
-		priorities.append(int(legacy) - 1)
-	for color in selected:
-		if not Codec._integer(color, 0, count - 1) or int(color) in priorities:
-			status.text = "Geçersiz renk önceliği."
-			return
-		priorities.append(int(color))
-	for options in [data.settings, data.applied]:
-		options.merge({"sampling": Generator.Sampling.LANCZOS})
-		for key in TONE_KEYS:
-			if not options.has(key):
-				options[key] = FIELDS[key][1]
-			if not Codec._integer(options[key], int(fields[key].min_value), int(fields[key].max_value)):
-				status.text = "Geçersiz ayar  ·  " + key
-				return
-		if not Codec._integer(options.sampling, 0, sampling.item_count - 1):
-			status.text = "Geçersiz örnekleme yöntemi."
-			return
-	for key in FIELDS:
-		if not Codec._integer(data.settings.get(key), int(fields[key].min_value), 2147483647):
-			status.text = "Geçersiz ayar  ·  " + key
-			return
-	if not Codec._integer(data.get("difficulty"), 0, PRESETS.size() - 1) or not Codec._integer(data.get("colors"), 0, COLORS.size() - 1) or not Codec._integer(data.get("background"), 0, BACKGROUNDS.size() - 1):
-		status.text = "Geçersiz hazır ayar."
-		return
-	_preset(int(data.difficulty))
-	color_mode.select(int(data.colors))
-	_choose_colors(color_mode.selected)
-	background_mode.select(int(data.background))
-	sampling.select(int(data.settings.sampling))
-	cutout.button_pressed = data.settings.get("cutout", true) == true
-	trim.button_pressed = data.settings.get("trim", true) == true
-	parallel_replay.button_pressed = data.get("parallel_replay", false) == true
-	for key in fields:
-		fields[key].value = data.settings[key]
-	source = data.image
-	displayed_source = source
-	image_settings = data.applied
-	for key in image_settings:
-		if image_settings[key] is float:
-			image_settings[key] = int(image_settings[key])
-	work_path = path
-	title.text = data.title
-	board.fit()
-	priority_colors = priorities
-	_display(data.doc)
-	boxes.text = data.boxes
-	if special_views.is_visible_in_tree():
-		_show_specials()
-	status.text = "Kutu sırası boş. Önce Kutuları üret ve doğrula seç." if boxes.text.strip_edges().is_empty() else "Çalışma açıldı. Sırayı doğrula seç."
-
-
-func _dialog(json: bool, save: bool, work := false) -> void:
-	if busy:
-		return
-	var dialog := FileDialog.new()
-	dialog.access = FileDialog.ACCESS_FILESYSTEM
-	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE if save else FileDialog.FILE_MODE_OPEN_FILE
-	dialog.filters = PackedStringArray(["*.json ; Bölüm"]) if json else PackedStringArray(["*.png,*.webp,*.jpg,*.jpeg ; Görsel"])
-	if work:
-		dialog.filters = PackedStringArray(["*.fcmap ; Düzenlenebilir çalışma"])
-	elif json and not save:
-		dialog.filters = PackedStringArray(["*.fcmap,*.json ; Çalışma veya oyun bölümü"])
-	add_child(dialog)
-	if json:
-		dialog.current_dir = ProjectSettings.globalize_path("res://levels")
-	if save:
-		dialog.current_file = title.text.validate_filename().left(96) + (".fcmap" if work else ".json")
-	dialog.file_selected.connect(_write_work if work else (_save if save else _open))
-	dialog.visibility_changed.connect(func():
-		if not dialog.visible:
-			dialog.queue_free())
-	dialog.popup_centered_ratio(0.75)
-
-
-func _open(path: String) -> void:
-	if busy:
-		return
-	if path.get_extension().to_lower() == "fcmap":
-		_read_work(path)
-		return
-	if path.get_extension().to_lower() == "json":
-		var doc := Codec.decode(JSON.parse_string(FileAccess.get_file_as_string(path)))
-		if doc.is_empty():
-			status.text = "Geçersiz JSON. Izgara, palet ve kutu toplamlarını kontrol edin."
-			return
-		_open_document(doc)
-		return
-	var image := Image.load_from_file(path)
-	if image == null or image.is_empty():
-		status.text = "Görsel okunamadı."
-		return
-	work_path = ""
-	source = image
-	title.text = path.get_file().get_basename()
-	_pixelize()
-
-
-func _image_options() -> Dictionary:
-	var options := {"panda": color_mode.selected == 3, "trim": trim.button_pressed, "cutout": cutout.button_pressed}
-	options.sampling = sampling.selected
-	for key in ["side", "colors", "merge", "border", "tolerance", "padding", "alpha"] + TONE_KEYS:
-		options[key] = int(fields[key].value)
-	return options
-
-
-func _pixelize(after := -1) -> void:
-	if busy:
-		return
-	if not source:
-		status.text = "Pikselleştirmek için önce bir görsel açın."
-		return
-	var options := _image_options()
-	var available := int(OS.get_memory_info().get("available", 0))
-	if options.side > Image.MAX_WIDTH or options.padding >= options.side / 2.0 or (available > 0 and options.side * options.side * 128 > available):
-		status.text = "Izgara belleğe sığmıyor veya kenar boşluğu çok geniş."
-		return
-	job_options = options
-	next_action = after
-	_begin("Görsel işleniyor", Generator.pixelize.bind(source, options.side, 24 if options.panda else options.colors, options.tolerance if options.cutout else -1, options, generator))
-
-
-func _open_document(doc: Dictionary) -> void:
-	if busy:
-		status.text = "İşlem devam ediyor. Bitince bölümü tekrar aç."
-		return
-	work_path = ""
-	image_settings = {}
-	source = null
-	displayed_source = null
-	board.fit()
-	title.text = doc.name
-	preset.select(int(doc.get("difficulty", 0)))
-	fields.shuffle.value = 0
-	fields.lookahead.value = 8
-	fields.blocked_bias.value = 80
-	priority_colors = []
-	sampling.select(Generator.Sampling.LANCZOS)
-	for key in TONE_KEYS:
-		fields[key].value = FIELDS[key][1]
-	if doc.get("settings") is Dictionary:
-		if Codec._integer(doc.settings.get("sampling"), 0, sampling.item_count - 1):
-			sampling.select(int(doc.settings.sampling))
-		cutout.button_pressed = doc.settings.get("cutout", true) == true
-		trim.button_pressed = doc.settings.get("trim", true) == true
-		for key in FIELDS:
-			if doc.settings.get(key) is float:
-				fields[key].value = doc.settings[key]
-		if not doc.settings.has("min_units"):
-			fields.min_units.value = ceili(fields.units.value * 0.5)
-	fields.side.value = maxi(doc.cells.size(), doc.cells[0].size())
-	fields.slots.value = doc.slots
-	fields.parallel.value = doc.parallel
-	fields.visible.value = doc.visible
-	fields.columns.value = doc.columns.size()
-	if not doc.get("solutions") is Array:
-		doc.solutions = []
-	_import_specials(doc)
-	_display(doc)
-	_generate(false)
-
-
-# Oyun dosyasındaki kesin yerleşim, atölyede sabit olarak açılır.
-func _import_specials(doc: Dictionary) -> void:
-	var kinds: Array = doc.get("special_types", [])
-	var settings: Dictionary = doc.get("special_blocks", {})
-	for column in doc.columns:
-		for box in column:
-			if not box.has("special_type"):
-				continue
-			var kind: String = box.special_type
-			if kind not in kinds:
-				kinds.append(kind)
-			if not settings.has(kind):
-				settings[kind] = {"percent": 0, "limit": 999}
-			if kind == "linked_box":
-				settings[kind].max_gap = 999
-			box.special_fixed = true
-	for item in doc.get("boards", []) + doc.get("hammers", []) + doc.get("machines", []):
-		item.fixed = true
-	if not doc.get("machines", []).is_empty() and "machine" not in kinds:
-		kinds.append("machine")
-	if not doc.get("boards", []).is_empty() and "board" not in kinds:
-		kinds.append("board")
-	doc.special_types = kinds
-	doc.special_blocks = settings
-
-
-func _image_ready(doc: Dictionary) -> void:
-	var options := job_options
-	job_options = {}
-	if doc.is_empty():
-		status.text = "Kaynak kalmadı. Toleransı azaltın veya arka plan ayırmayı kapatın."
-		return
-	doc.version = 1
-	image_settings = options
-	doc.columns = []
-	doc.solutions = []
-	if options.panda:
-		Palette.panda(doc)
-	var new_priority := []
-	if source == displayed_source:
-		doc.special_types = board.doc.get("special_types", [])
-		doc.special_blocks = board.doc.get("special_blocks", {})
-		doc.manual_specials = _manual_special_placements()
-		doc.boards = board.doc.get("boards", []).filter(func(item): return item.get("fixed", false))
-		doc.hammers = board.doc.get("hammers", []).filter(func(item): return item.get("fixed", false))
-		Palette.restore_locks(doc, board.doc, 4 if options.panda else options.colors)
-		doc.machines = []
-		for item in board.doc.get("machines", []):
-			if not item.get("fixed", false):
-				continue
-			var machine: Dictionary = item.duplicate(true)
-			machine.color = Palette.nearest(doc.palette, board.doc.palette[item.color])
-			if machine.y < doc.cells.size() and machine.x < doc.cells[0].size():
-				doc.cells[machine.y][machine.x] = -1
-			doc.machines.append(machine)
-		if priority_colors.size() == board.doc.palette.size():
-			new_priority = range(doc.palette.size())
-		else:
-			for priority in priority_colors:
-				var next: int = doc.palette.find(board.doc.palette[priority])
-				if next >= 0 and next not in new_priority:
-					new_priority.append(next)
-	priority_colors = new_priority
-	displayed_source = source
-	board.fit()
-	_display(doc)
-	if next_action >= 0:
-		_generate(next_action == 1)
-		return
-	status.text = "Mozaik hazır. Renkleri düzenleyebilir veya kutuları üretebilirsiniz."
-
-
-func _display(doc: Dictionary, preserve_undo := false) -> void:
-	if not preserve_undo:
-		previous = {}
-	undo_button.disabled = previous.is_empty()
-	paint_hint.text = "Kilitle   ·   × Rengi kaldır   ·   Numara ile fırça seç"
-	if not doc.has("locks"):
-		doc.locks = []
-	board.doc = doc
-	keep_layout = false
-	special_boxes.clear_history()
-	_ensure_special_types()
-	_known_hammers = doc.get("hammers", []).duplicate(true)
-	_color_caption()
-	_update_locks()
-	board.forget()
-	paint_undo.disabled = true
-	board.brush = 0
-	board.queue_redraw()
-	for child in palette.get_children():
-		palette.remove_child(child)
-		child.queue_free()
-	for i in doc.palette.size():
-		var cell := _card(palette, 88)
-		cell.get_parent().add_theme_stylebox_override("panel", _surface("111927", 6))
-		cell.add_theme_constant_override("separation", 3)
-		var picker := ColorPickerButton.new()
-		picker.custom_minimum_size = Vector2(88, 38)
-		picker.tooltip_text = "Rengi düzenle. HEX kodunu renk seçicide girebilirsiniz."
-		picker.edit_alpha = false
-		picker.color = Color(doc.palette[i])
-		picker.get_picker().color_mode = ColorPicker.MODE_RGB
-		var hex := LineEdit.new()
-		hex.text = doc.palette[i]
-		hex.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hex.tooltip_text = "Altı haneli HEX kodunu yazıp Enter tuşuna basın."
-		hex.add_theme_font_size_override("font_size", 13)
-		hex.text_submitted.connect(func(_text): hex.release_focus())
-		hex.focus_exited.connect(func():
-			var code := hex.text.strip_edges().trim_prefix("#")
-			if code.length() == 6 and code.is_valid_html_color():
-				doc.palette[i] = code.to_lower()
-				picker.color = Color(code)
-				board.queue_redraw()
-			hex.text = doc.palette[i])
-		picker.color_changed.connect(func(c):
-			doc.palette[i] = c.to_html(false)
-			hex.text = doc.palette[i]
-			board.queue_redraw())
-		cell.add_child(picker)
-		cell.add_child(hex)
-		var line := _row(cell)
-		line.add_theme_constant_override("separation", 2)
-		var check := Button.new()
-		check.toggle_mode = true
-		check.button_pressed = i in doc.locks
-		check.icon = LOCK if check.button_pressed else UNLOCK
-		check.tooltip_text = "Kilidi aç" if check.button_pressed else "Kilitle • Görsel ayarları uygulanırken bu renk ve hücreleri değişmez."
-		line.add_child(check)
-		var brush := _button(line, str(i + 1), _select_brush.bind(i))
-		brush.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		brush.custom_minimum_size.y = 26
-		var remove := _button(line, "×", _remove_color.bind(i))
-		remove.custom_minimum_size = Vector2(25, 26)
-		remove.disabled = doc.palette.size() == 1 or check.button_pressed
-		check.toggled.connect(func(on):
-			if on:
-				doc.locks.append(i)
-			else:
-				doc.locks.erase(i)
-			check.icon = LOCK if on else UNLOCK
-			check.tooltip_text = "Kilidi aç" if on else "Kilitle • Görsel ayarları uygulanırken bu renk ve hücreleri değişmez."
-			remove.disabled = on or doc.palette.size() == 1
-			_update_locks())
-		remove.tooltip_text = "Kaldır ve hücreleri en yakın renge boya"
-		remove.add_theme_color_override("font_color", Color("ff9b9b"))
-	var lines := PackedStringArray()
-	for column in doc.columns:
-		var parts := PackedStringArray()
-		for box in column:
-			parts.append("%dx%d" % [box.color + 1, box.remaining])
-		lines.append(" ".join(parts))
-	boxes.text = "\n".join(lines)
-	if special_views.is_visible_in_tree():
-		_show_specials()
-	solutions.text = ""
-	replay.clear()
-	search_depth = 1
-	special_boxes.report(SpecialBoxes.Verdict.STALE)
-	_summary()
-
-
-func _remove_color(index: int) -> void:
-	var keep := range(board.doc.palette.size())
-	keep.erase(index)
-	_reduce(keep)
-
-
-func _update_locks() -> void:
-	var count: int = board.doc.locks.size()
-	keep_button.disabled = count == 0 or count == board.doc.palette.size()
-	keep_button.text = "Yalnız kilitli renkler (%d)" % count
-
-
-func _keep() -> void:
-	var keep: Array = board.doc.locks.duplicate()
-	keep.sort()
-	_reduce(keep)
-
-
-func _reduce(keep: Array) -> void:
-	if keep.is_empty() or busy:
-		return
-	var doc: Dictionary = board.doc.duplicate(true)
-	if not boxes.text.strip_edges().is_empty():
-		var columns := _read_columns()
-		if columns.is_empty():
-			status.text = "Önce kutu yazımını düzeltin."
-			return
-		for column in columns:
-			for box in column:
-				if box.color < 0 or box.color >= doc.palette.size():
-					status.text = "Kutu rengini kontrol edin."
-					return
-		doc.columns = columns
-	previous = doc.duplicate(true)
-	previous_priority = priority_colors
-	priority_colors = []
-	for color in previous_priority:
-		if color in keep:
-			priority_colors.append(keep.find(color))
-	var colors := keep.map(func(i): return doc.palette[i])
-	Palette.remap_colors(doc, colors, keep)
-	_display(doc, true)
-	status.text = "Palet %d renge indirildi. Kutuları doğrulayın veya yeniden üretin." % colors.size()
-
-
-func _undo_palette() -> void:
-	if not previous.is_empty():
-		priority_colors = previous_priority
-		_display(previous)
-		_invalidate()
-
-
-func _summary() -> void:
-	var count := 0
-	for row in board.doc.cells:
-		count += row.size() - row.count(-1)
-	summary.text = "Mozaik    ·    %d × %d    ·    %d kaynak    ·    %d renk" % [
-		board.doc.cells[0].size(), board.doc.cells.size(), count, board.doc.palette.size()]
-
-
-func _invalidate() -> void:
-	if board.doc.is_empty():
-		return
-	board.doc.solutions = []
-	solutions.text = ""
-	replay.clear()
-	search_depth = 1
-	special_boxes.report(SpecialBoxes.Verdict.STALE)
-	_summary()
-	status.text = "Değişiklikleri doğrulayın veya kutuları yeniden üretin."
-
-
-func _on_layout_changed() -> void:
-	keep_layout = true
-	_sync_hammers(board.forget)
-	paint_undo.disabled = board.history.is_empty()
-	_invalidate()
-	status.text = "Düzen değişti. Görünen sırayı yeniden doğrulayın."
 
 
 ## Sekme kutu metnini izler. Metin değiştiyse yalnızca sabit yerleşimler yeni kutulara taşınır.
@@ -1094,15 +434,16 @@ func _show_specials() -> void:
 		return
 	var doc := board.doc
 	if doc.is_empty() or boxes.text.strip_edges().is_empty():
-		special_boxes.open(doc if _same_boxes([]) else {})
+		special_boxes.open(doc if Document.same_boxes(doc, []) else {})
 		return
-	var columns := _read_columns()
-	if not _same_boxes(columns):
+	var columns := Document.read_boxes(boxes.text)
+	if not Document.same_boxes(doc, columns):
 		special_boxes.clear_history()
-		if columns.any(func(column): return column.any(func(box): return box.color < 0 or box.color >= doc.palette.size() or box.remaining < 1)) or columns.is_empty():
-			special_boxes.open({}, "Kutu metni okunamadı. Üretim adımında kutu sırasını düzeltin.")
+		if columns.is_empty() or not Document.boxes_fit_palette(columns, doc.palette.size()) \
+				or columns.any(func(column): return column.any(func(box): return box.remaining < 1)):
+			special_boxes.open({}, "Kutu metni okunamadı. Üretim sekmesinde kutu sırasını düzeltin.")
 			return
-		var placed := _place_fixed(columns)
+		var placed := Document.place_fixed(doc, columns)
 		if placed.is_empty():
 			special_boxes.open({}, "Elle konan yerleşimler kutu metnine uymuyor. Metni düzeltin veya kutuları yeniden üretin.")
 			return
@@ -1112,85 +453,80 @@ func _show_specials() -> void:
 	special_boxes.open(doc)
 
 
-func _place_fixed(columns: Array) -> Array:
-	var settings := {"special_blocks": board.doc.get("special_blocks", {}).duplicate(true), "manual_placements": _manual_special_placements()}
-	for kind in settings.special_blocks:
-		settings.special_blocks[kind].percent = 0
-	return SpecialBlockRules.apply(columns, settings, board.doc.get("special_types", []), 1, board.doc.cells, board.doc.get("hammers", []))
+func _open_document(doc: Dictionary) -> void:
+	if busy:
+		status.warn("İşlem devam ediyor. Bitince bölümü tekrar aç.")
+		return
+	work_path = ""
+	image_settings = {}
+	source = null
+	displayed_source = null
+	board.fit()
+	title.text = doc.name
+	image_settings_panel.reset_tones()
+	if doc.get("settings") is Dictionary:
+		var saved := {}
+		for key in doc.settings:
+			if doc.settings[key] is float or doc.settings[key] is bool:
+				saved[key] = doc.settings[key]
+		if image_settings_panel.tone_problem(saved).is_empty():
+			image_settings_panel.write(saved)
+	fields.side.value = maxi(doc.cells.size(), doc.cells[0].size())
+	box_settings.load_document(doc)
+	if not doc.get("solutions") is Array:
+		doc.solutions = []
+	Document.import_specials(doc)
+	_display(doc)
+	drafts.mark_saved()
+	_generate(false)
 
 
-# Kutu metni ile belgedeki sütunların rengi ve arı sayısı aynı mı?
-func _same_boxes(columns: Array) -> bool:
-	var own: Array = board.doc.get("columns", [])
-	if own.size() != columns.size():
-		return false
-	for ci in own.size():
-		if own[ci].size() != columns[ci].size():
-			return false
-		for bi in own[ci].size():
-			if own[ci][bi].color != columns[ci][bi].color or own[ci][bi].remaining != columns[ci][bi].remaining:
-				return false
-	return true
-
-
-func _read_columns() -> Array:
-	var columns := []
-	for line in boxes.text.split("\n"):
-		var column := []
-		for token in line.split(" ", false):
-			var pair := token.split("x")
-			if pair.size() != 2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
-				return []
-			column.append({"color": int(pair[0]) - 1, "remaining": int(pair[1])})
-		columns.append(column)
-	return columns
-
+# --- Üretim ve doğrulama
 
 func _generate(rebuild: bool, keep := keep_layout) -> void:
 	if busy or board.doc.is_empty():
-		status.text = "Önce bir görsel açın."
+		status.warn("Önce bir görsel açın.")
 		return
-	var options := {}
-	for key in fields:
-		options[key] = int(fields[key].value)
-	options.merge(_image_options())
+	var options := box_settings.values()
+	options.merge(image_settings_panel.options())
 	options.special_types = board.doc.get("special_types", []).duplicate()
 	options.special_blocks = board.doc.get("special_blocks", {}).duplicate(true)
-	options.manual_placements = _manual_special_placements()
+	options.manual_placements = Document.manual_placements(board.doc)
+	options.priority_colors = box_settings.priority_colors.duplicate()
+	options.goal = box_settings.goal()
 	if options.slots > Image.MAX_WIDTH or options.columns > Image.MAX_WIDTH:
-		status.text = "Slot veya sütun sayısı Godot'un görüntü genişliğini aşıyor."
+		status.error("Slot veya sütun sayısı Godot'un görüntü genişliğini aşıyor.")
 		return
-	if source and _image_options() != image_settings:
+	if source and image_settings_panel.options() != image_settings:
 		_pixelize(int(rebuild))
 		return
 	var doc := board.doc.duplicate(true)
 	doc.name = title.text
-	options.priority_colors = priority_colors.duplicate()
 	doc.slots = options.slots
 	doc.parallel = options.parallel
-	if rebuild and options.min_units > options.units:
-		status.text = "Minimum birim sayısı azami birim sayısını aşamaz."
-		return
 	doc.visible = options.visible
+	if rebuild and options.min_units > options.units:
+		status.error("Minimum birim sayısı azami birim sayısını aşamaz.")
+		return
 	if doc.cells.all(func(row): return row.count(-1) == row.size()):
-		status.text = "En az bir kaynak gerekli."
+		status.error("En az bir kaynak gerekli.")
 		return
 	if not rebuild:
-		var typed := _read_columns()
-		options.keep_layout = keep and _same_boxes(typed)
+		var typed := Document.read_boxes(boxes.text)
+		options.keep_layout = keep and Document.same_boxes(board.doc, typed)
 		if not options.keep_layout:
 			doc.columns = typed
-		var issue := _map_problem(doc)
+		var issue := Document.map_problem(doc)
 		if not issue.is_empty():
-			status.text = issue
+			status.error(issue)
 			return
 		if Codec.decode(doc).is_empty():
-			status.text = "Kutu biçimini ve her rengin toplam birim sayısını kontrol edin. Generatör kapasitesi de arı ister."
+			status.error("Kutu biçimini ve her rengin toplam birim sayısını kontrol edin. Generatör kapasitesi de arı ister.")
 			return
 		options.columns = doc.columns.size()
 	verifying_layout = options.get("keep_layout", false)
-	generator.search_depth = search_depth
-	_begin("Kutular hazırlanıyor" if rebuild else "Kutu sırası doğrulanıyor", generator.generate.bind(doc, options, rebuild))
+	jobs.generator.search_depth = search_depth
+	_begin("Kutular hazırlanıyor" if rebuild else "Kutu sırası doğrulanıyor", jobs.generator.generate.bind(doc, options, rebuild))
 
 
 func _verify_layout() -> void:
@@ -1200,80 +536,41 @@ func _verify_layout() -> void:
 		special_boxes.report(SpecialBoxes.Verdict.FAILED, status.text)
 
 
-func _begin(label: String, work: Callable) -> void:
-	busy = true
-	job_started = Time.get_ticks_msec()
+func _begin(caption: String, work: Callable) -> void:
 	panel.process_mode = Node.PROCESS_MODE_DISABLED
-	progress_overlay.show()
-	cancel_button.disabled = false
-	cancel_button.text = "İptal et"
-	stage = ""
-	journal.clear()
-	generator.progress.connect(_progress, CONNECT_DEFERRED)
-	_progress(label, 0, 0)
-	if worker.start(work) != OK:
-		_end_job()
-		job_options = {}
-		status.text = "Arka plan işlemi başlatılamadı."
+	if not jobs.start(caption, work):
+		panel.process_mode = Node.PROCESS_MODE_INHERIT
+		_pending_image = {}
+		status.error("Arka plan işlemi başlatılamadı.")
 
 
-func _end_job() -> void:
-	busy = false
-	progress_overlay.hide()
+func _on_job_finished(result: Variant, stopped: bool) -> void:
 	panel.process_mode = Node.PROCESS_MODE_INHERIT
-	generator = Generator.new()
-
-
-func _process(_delta: float) -> void:
-	if not busy:
-		return
-	activity_text.text = "%s    ·    %.1f sn" % [stage, (Time.get_ticks_msec() - job_started) / 1000.0]
-	if worker.is_started() and not worker.is_alive():
-		var result: Variant = worker.wait_to_finish()
-		var stopped := generator.cancelled()
-		_end_job()
-		if stopped or not result is Dictionary:
-			job_options = {}
-			status.text = "İşlem iptal edildi." if stopped else "İşlem başarısız oldu."
-		elif not job_options.is_empty():
-			_image_ready(result)
+	if stopped or not result is Dictionary:
+		_pending_image = {}
+		if stopped:
+			status.warn("İşlem iptal edildi.")
 		else:
-			_finish(result)
-
-
-func _exit_tree() -> void:
-	if worker.is_started():
-		generator.cancel()
-		worker.wait_to_finish()
-
-
-func _progress(label: String, done: int, total: int) -> void:
-	if not busy:
-		return
-	var report := int(10.0 * done / total) if total > 0 else 0
-	if stage.get_slice("   •", 0) != label or report > last_report:
-		var details := "  ·  %d / %d" % [done, total] if total > 0 else ""
-		journal.append_text("%.1f sn    %s%s\n" % [(Time.get_ticks_msec() - job_started) / 1000.0, label, details])
-		last_report = report
-	stage = label
-	meter.indeterminate = total <= 0
-	if total > 0:
-		stage += "   •   %d / %d" % [done, total]
-		meter.value = 100.0 * done / total
+			status.error("İşlem başarısız oldu.")
+	elif not _pending_image.is_empty():
+		_image_ready(result)
+	else:
+		_finish(result)
 
 
 func _finish(doc: Dictionary) -> void:
 	var kept := verifying_layout
 	verifying_layout = false
 	if doc.has("generation_error"):
-		status.text = str(doc.generation_error)
+		var reason := str(doc.generation_error)
 		if doc.get("search_limited", false) and search_depth < DEEPEST_SEARCH:
 			search_depth *= 4
-			status.text += " Yeniden denersen %d kat derin aranır." % search_depth
-		special_boxes.report(SpecialBoxes.Verdict.FAILED, status.text)
+			reason += " Yeniden denersen %d kat derin aranır." % search_depth
+		status.error(reason)
+		special_boxes.report(SpecialBoxes.Verdict.FAILED, reason)
 		return
 	if doc.is_empty():
-		status.text = "Sınır içinde yeterli çözüm bulunamadı. Sütun veya deneme sayısını artırın."
+		status.error("Sınır içinde yeterli çözüm bulunamadı. Sütun veya deneme sayısını artırın.")
 		special_boxes.report(SpecialBoxes.Verdict.FAILED, status.text)
 		return
 	doc.erase("manual_specials")
@@ -1283,38 +580,32 @@ func _finish(doc: Dictionary) -> void:
 	if kept:
 		keep_layout = true
 		special_boxes.restore_history(steps)
-	doc.difficulty = preset.selected
+	doc.difficulty = box_settings.preset.selected
 	var lines := PackedStringArray()
 	for order in doc.solutions:
 		replay.add_item("Sıra %d" % (lines.size() + 1))
 		lines.append("  ".join(order.map(func(col): return str(col + 1))))
 	solutions.text = "\n\n".join(lines)
-	status.text = "%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir." % lines.size()
+	status.success("%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir." % lines.size())
+	difficulty_panel.present(doc, box_settings.preset.text)
 	if not lines.is_empty():
 		special_boxes.report(SpecialBoxes.Verdict.SOLVED, "Doğrulandı · %d çözüm sırası bulundu." % lines.size())
 
 
-func _map_problem(doc: Dictionary) -> String:
-	var boards: Array = doc.get("boards", [])
-	var issue := BoardRules.problem(doc.cells, boards, doc.get("hammers", []), doc.columns)
-	if issue.is_empty():
-		issue = MachineRules.problem(doc.cells, doc.palette.size(), doc.get("machines", []), boards, doc.columns)
-	return issue
-
-
+## Dışa aktarımdan önce çözümü oynatarak denetler. `preview` seçili sıranın kaydını alır.
 func _verified(preview = null) -> bool:
 	if busy or solutions.text.is_empty() or title.text.strip_edges().is_empty():
-		status.text = "Bölüm adını girin ve önce kutuları doğrulayın."
+		status.warn("Bölüm adını girin ve önce kutuları doğrulayın.")
 		return false
 	board.doc.name = title.text.strip_edges()
-	var export := _game_export_doc()
-	var issue := _map_problem(export)
+	var export := Document.game_export(board.doc)
+	var issue := Document.map_problem(export)
 	if not issue.is_empty():
-		status.text = issue
+		status.error(issue)
 		return false
 	var doc := Codec.decode(export)
 	if doc.is_empty() or doc.get("solutions", []).is_empty():
-		status.text = "Bölüm verisini, anahtar hücrelerini, benzersiz çift ID’lerini ve çözümü kontrol edin."
+		status.error("Bölüm verisini, anahtar hücrelerini, benzersiz çift ID’lerini ve çözümü kontrol edin.")
 		return false
 	for index in doc.solutions.size():
 		var order = doc.solutions[index]
@@ -1322,66 +613,163 @@ func _verified(preview = null) -> bool:
 		if record:
 			preview.merge(Codec.to_level(doc))
 		if not order is Array or not Generator.wins(doc, order, null, preview if record else {}):
-			status.text = "Çözüm güncel değil. Kutuları yeniden doğrulayın."
+			status.error("Çözüm güncel değil. Kutuları yeniden doğrulayın.")
 			return false
 	return true
 
 
-func _ensure_special_types() -> void:
-	var kinds: Array = board.doc.get("special_types", [])
-	for kind in ["hidden_box", "linked_box", "hidden_stack", "lock_box", "board", "machine"]:
-		if kind not in kinds:
-			kinds.append(kind)
-	board.doc.special_types = kinds
-
-
-func _manual_special_placements() -> Array:
-	var placements: Array = board.doc.get("manual_specials", []).duplicate(true)
-	for ci in board.doc.get("columns", []).size():
-		for bi in board.doc.columns[ci].size():
-			var box: Dictionary = board.doc.columns[ci][bi]
-			if box.get("special_fixed", false) and box.has("special_type"):
-				placements.append({"column": ci, "box": bi, "color": box.color,
-					"remaining": box.remaining, "type": box.special_type})
-				if box.has("key"):
-					placements.back().key = box.key.duplicate()
-				if box.has("stack_size"):
-					placements.back().stack_size = box.stack_size
-					placements.back().show_count = box.show_count
-				if box.has("pair_id"):
-					placements.back().pair_id = box.pair_id
-	return placements
-
-
 func _publication() -> Dictionary:
-	return Codec.decode(_game_export_doc()) if _verified() else {}
+	return Codec.decode(Document.game_export(board.doc)) if _verified() else {}
 
 
-func _game_export_doc() -> Dictionary:
-	var result: Dictionary = board.doc.duplicate(true)
-	result.erase("special_types")
-	result.erase("special_blocks")
-	result.erase("manual_specials")
-	if result.get("settings") is Dictionary:
-		result.settings.erase("special_types")
-		result.settings.erase("special_blocks")
-		result.settings.erase("manual_placements")
-	for key in ["boards", "hammers", "machines"]:
-		for item in result.get(key, []):
-			item.erase("fixed")
-		if result.get(key, []).is_empty():
-			result.erase(key)
-	for column in result.get("columns", []):
-		for box in column:
-			box.erase("special_fixed")
-			if box.get("special_type", "") == "":
-				box.erase("special_type")
-	return result
+# --- Dosyalar
+
+func _file_dialog(mode: FileDialog.FileMode, filters: Array, action: Callable, file_name := "") -> void:
+	if busy:
+		return
+	var dialog := FileDialog.new()
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.file_mode = mode
+	dialog.filters = PackedStringArray(filters)
+	add_child(dialog)
+	dialog.current_dir = work_path.get_base_dir() if work_path else ProjectSettings.globalize_path("res://levels")
+	if file_name:
+		dialog.current_file = file_name
+	dialog.file_selected.connect(action)
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			dialog.queue_free())
+	dialog.popup_centered_ratio(0.75)
 
 
-func _save_dialog() -> void:
+func _ask_open() -> void:
+	_file_dialog(FileDialog.FILE_MODE_OPEN_FILE, ["*.fcmap,*.json,*.png,*.webp,*.jpg,*.jpeg ; Görsel, çalışma veya bölüm",
+		"*.png,*.webp,*.jpg,*.jpeg ; Görsel", "*.fcmap ; Düzenlenebilir çalışma", "*.json ; Oyun bölümü"], func(path): _leave(_open.bind(path)))
+
+
+func _file_name(extension: String) -> String:
+	return title.text.validate_filename().left(96) + extension
+
+
+func _open(path: String) -> void:
+	if busy:
+		return
+	match path.get_extension().to_lower():
+		"fcmap":
+			_read_work(path)
+		"json":
+			var doc := Codec.decode(JSON.parse_string(FileAccess.get_file_as_string(path)))
+			if doc.is_empty():
+				status.error("Geçersiz JSON. Izgara, palet ve kutu toplamlarını kontrol edin.")
+				return
+			_open_document(doc)
+		_:
+			var image := Image.load_from_file(path)
+			if image == null or image.is_empty():
+				status.error("Görsel okunamadı.")
+				return
+			work_path = ""
+			drafts.mark_new()
+			source = image
+			title.text = path.get_file().get_basename()
+			tabs.current_tab = Step.MOSAIC
+			_pixelize()
+
+
+func _save_work(as_copy: bool) -> void:
+	if busy or board.doc.is_empty():
+		status.warn("Önce bir görsel veya çalışma açın.")
+		return
+	_after_leaving = Callable()
+	_choose_and_write(as_copy)
+
+
+func _choose_and_write(as_copy := false) -> void:
+	if work_path.is_empty() or as_copy:
+		_file_dialog(FileDialog.FILE_MODE_SAVE_FILE, ["*.fcmap ; Düzenlenebilir çalışma"], _write_work, _file_name(".fcmap"))
+	else:
+		_write_work(work_path)
+
+
+## Çalışma dosyasına yazılan her şey, kaynak görsel dışında.
+func _work_data() -> Dictionary:
+	var settings := image_settings_panel.options()
+	settings.merge(box_settings.values())
+	settings.priority_colors = box_settings.priority_colors
+	var doc := {"cells": board.doc.cells, "palette": board.doc.palette, "locks": board.doc.locks,
+		"special_blocks": board.doc.get("special_blocks", {}), "special_types": board.doc.get("special_types", []),
+		"manual_specials": Document.manual_placements(board.doc)}
+	for key in Document.MAP_LISTS:
+		doc[key] = board.doc.get(key, [])
+	return {"title": title.text, "settings": settings, "applied": image_settings, "doc": doc,
+		"boxes": boxes.text, "difficulty": box_settings.preset.selected,
+		"colors": image_settings_panel.color_mode.selected,
+		"background": image_settings_panel.background_mode.selected,
+		"parallel_replay": parallel_replay.button_pressed}
+
+
+func _write_work(path: String) -> void:
+	if path.get_extension().to_lower() != "fcmap":
+		path += ".fcmap"
+	if Workspace.save(path, _work_data(), displayed_source):
+		work_path = path
+		drafts.mark_saved()
+		status.success("Çalışma kaydedildi  ·  " + path)
+		var next := _after_leaving
+		_after_leaving = Callable()
+		if next.is_valid():
+			next.call()
+	else:
+		status.error("Çalışma kaydedilemedi. Dosya izinlerini kontrol edin.")
+
+
+func _read_work(path: String) -> bool:
+	var data := Workspace.read(path)
+	if data.is_empty():
+		status.error("Çalışma dosyası okunamadı.")
+		return false
+	var priorities: Variant = box_settings.read_priority(data.settings, data.doc.palette.size())
+	if priorities == null:
+		status.error("Geçersiz renk önceliği.")
+		return false
+	for issue in [box_settings.problem(data.settings), image_settings_panel.problem(data.settings),
+			image_settings_panel.tone_problem(data.applied)]:
+		if not issue.is_empty():
+			status.error(issue)
+			return false
+	for entry in [["difficulty", BoxSettings.PRESETS], ["colors", ImageSettings.COLORS], ["background", ImageSettings.BACKGROUNDS]]:
+		if not Codec._integer(data.get(entry[0]), 0, entry[1].size() - 1):
+			status.error("Geçersiz hazır ayar.")
+			return false
+	box_settings.apply_preset(int(data.difficulty))
+	box_settings.write(data.settings)
+	image_settings_panel.select_modes(int(data.colors), int(data.background))
+	image_settings_panel.write(data.settings)
+	parallel_replay.button_pressed = data.get("parallel_replay", false) == true
+	source = data.image
+	displayed_source = source
+	image_settings = data.applied
+	for key in image_settings:
+		if image_settings[key] is float:
+			image_settings[key] = int(image_settings[key])
+	work_path = path
+	title.text = data.title
+	board.fit()
+	_display(data.doc)
+	box_settings.priority_colors = priorities
+	boxes.text = data.boxes
+	_show_specials()
+	drafts.mark_saved()
+	if boxes.text.strip_edges().is_empty():
+		status.info("Kutu sırası boş. Üretim sekmesinde Kutuları üret ve doğrula seç.")
+	else:
+		status.info("Çalışma açıldı. Üretim sekmesinde Sırayı doğrula seç.")
+	return true
+
+
+func _export() -> void:
 	if _verified():
-		_dialog(true, true)
+		_file_dialog(FileDialog.FILE_MODE_SAVE_FILE, ["*.json ; Bölüm"], _save, _file_name(".json"))
 
 
 func _save(path: String) -> void:
@@ -1391,12 +779,94 @@ func _save(path: String) -> void:
 		path += ".json"
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not file:
-		status.text = "Dosya açılamadı."
+		status.error("Dosya açılamadı.")
 		return
-	file.store_string(JSON.stringify(_game_export_doc(), "\t"))
+	file.store_string(JSON.stringify(Document.game_export(board.doc), "\t"))
 	file.flush()
-	status.text = "Kaydedildi  ·  " + path if file.get_error() == OK else "Kaydetme başarısız."
+	if file.get_error() == OK:
+		status.success("Oyun dosyası kaydedildi  ·  " + path)
+	else:
+		status.error("Kaydetme başarısız.")
 
+
+# --- Kaydedilmemiş iş
+
+func _setup_drafts() -> void:
+	drafts.data_of = func(): return {} if board.doc.is_empty() else _work_data().merged({"work_path": work_path})
+	drafts.image_of = func(): return displayed_source
+	drafts.state_changed.connect(_show_save_state)
+	add_child(drafts)
+	leave_dialog.title = "Kaydedilmemiş değişiklikler"
+	leave_dialog.dialog_text = "Bu çalışmada kaydedilmemiş değişiklikler var."
+	leave_dialog.ok_button_text = "Kaydet"
+	leave_dialog.cancel_button_text = "Vazgeç"
+	leave_dialog.add_button("Kaydetmeden devam et", true, "discard")
+	leave_dialog.confirmed.connect(_choose_and_write)
+	leave_dialog.canceled.connect(func(): _after_leaving = Callable())
+	leave_dialog.custom_action.connect(func(_name):
+		leave_dialog.hide()
+		drafts.discard()
+		var next := _after_leaving
+		_after_leaving = Callable()
+		next.call())
+	add_child(leave_dialog)
+	# Testlerde veya başka bir sahnenin içindeyken kapanışa ve taslağa karışmaz.
+	if get_tree().current_scene == self:
+		get_tree().auto_accept_quit = false
+		drafts.start()
+		if drafts.has_draft():
+			_offer_draft()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and get_tree().current_scene == self:
+		_leave(get_tree().quit)
+
+
+## Kaydedilmemiş iş yoksa işlemi hemen yapar, varsa önce sorar.
+func _leave(action: Callable) -> void:
+	if not drafts.is_unsaved():
+		action.call()
+		return
+	_after_leaving = action
+	leave_dialog.popup_centered()
+
+
+func _show_save_state() -> void:
+	save_state.text = "●  Kaydedilmedi" if drafts.unsaved else ("Kaydedildi" if work_path else "")
+	save_state.add_theme_color_override("font_color", Color("ffcf5c" if drafts.unsaved else "8fa3ba"))
+	save_state.tooltip_text = "Otomatik taslak · %s" % drafts.drafted_at if drafts.drafted_at else ""
+	get_window().title = ("● " if drafts.unsaved else "") + "FeedCuties  /  Bölüm atölyesi"
+
+
+func _offer_draft() -> void:
+	var offer := ConfirmationDialog.new()
+	offer.title = "Taslak bulundu"
+	var time := Time.get_datetime_string_from_unix_time(int(FileAccess.get_modified_time(drafts.path)) + int(Time.get_time_zone_from_system().bias) * 60, true)
+	offer.dialog_text = "Atölye son kez kaydedilmeden kapanmış.\n%s tarihli otomatik taslak geri yüklensin mi?" % time.left(16)
+	offer.ok_button_text = "Geri yükle"
+	offer.cancel_button_text = "Taslağı sil"
+	offer.confirmed.connect(_restore_draft)
+	offer.get_cancel_button().pressed.connect(drafts.discard)
+	offer.visibility_changed.connect(func():
+		if not offer.visible:
+			offer.queue_free())
+	add_child(offer)
+	offer.popup_centered()
+
+
+func _restore_draft() -> void:
+	var saved: Variant = Workspace.read(drafts.path).get("work_path", "")
+	# Okuma taslağı siler, kayıt tamamlanana kadar kopyası yeniden yazılır.
+	if not _read_work(drafts.path):
+		return
+	work_path = saved if saved is String else ""
+	drafts.mark_new()
+	drafts.check()
+	status.info("Taslak geri yüklendi. Kalıcı olması için kaydedin.")
+
+
+# --- Deneme
 
 func _play(automatic := false) -> void:
 	var preview := {}
@@ -1418,7 +888,7 @@ func _play(automatic := false) -> void:
 		game.set_process_input(false)
 		var order: Array = board.doc.solutions[replay.selected]
 		if not await _play_order(game, order, parallel_replay.button_pressed) and is_instance_valid(game):
-			status.text = "Kayıtlı seçim uygulanamadı. Kutuları yeniden doğrulayın."
+			status.error("Kayıtlı seçim uygulanamadı. Kutuları yeniden doğrulayın.")
 
 
 func _play_order(game, order: Array, parallel: bool) -> bool:

@@ -6,15 +6,21 @@ FeedCuties, Android için geliştirilen dikey ekranlı bir mobil bulmaca oyunu p
 
 Ana menü, cihazda kayıtlı sıradaki bölümü açar. İlk bölüm indirilemezse “Renkli kavşak” alıştırması oynanabilir. Alıştırma ilerlemeyi değiştirmez. Kutulara dokunarak veya fareyle tıklayarak kutuyu slota alabilir, taşıyıcıların kaynakları çukura götürmesini izleyebilirsiniz. Bölümde iki slot, üç kutu sütunu ve iki derinlikte kırmızı kutular bulunur. Tahta dikdörtgen ve birden fazla satırlı olabilir. Kaynağa ulaşınca kaynak kaybolur; teslimat tamamlanınca slot açılır. Sütun seçimi, hücre hücre hareket, slot yönetimi, yol bulma, hedef ayırma ve bölüm sonucu kuralları GUT testleriyle doğrulanıyor. Bölümler [atölyeden](tools/map_generator/README.md) yayımlanır.
 
-Kutular her sütunda ayrı kartlar halinde dikey sıralanır. Soluk alt kartlar kendi renk ve adetlerini gösterir; yalnızca tepedeki kart dokunmayla seçilebilir. Slotlarda renk işareti ve kısa adet sayacı, dar telefonlarda da taşmadan gösterilir.
+Kutular her sütunda ayrı kartlar halinde dikey sıralanır. Arkadaki küçük kartlar kendi renk ve adetlerini gösterir; yalnızca tepedeki kart dokunmayla seçilebilir. Slotlarda renk işareti ve kısa adet sayacı, dar telefonlarda da taşmadan gösterilir.
 
 Alıştırmanın çözümü için 1 → 1 → 2 → 3 sırasını seçin; her teslimattan sonra sonraki kutuyu seçin. 2 → 3 sırası mavi kaynaklara giden yolu açmadan önce kırmızı kaynakları geride bırakır ve kilitlenir. Numaralar soldan sağa kutu sütunlarını gösterir.
+
+Kazanınca tamamlanan resim geri gelir, ardından kazanılan gold ile **Devam et** ve **Menüye dön** seçenekleri açılır. Kutlama ekrana dokunarak geçilir. İlk bölüm temel kuralları üç kısa adımda anlatır.
+
+## Ses ve müzik
+
+Bütün sesler ve müzik [make_audio.py](tools/audio/make_audio.py) ile kodla üretilir, hazır kayıt içermez. Betiği değiştirince `python tools/audio/make_audio.py` ile dosyaları yenileyin. Python, numpy ve ffmpeg gerekir. Ses, müzik ve titreşim ayarlardan kapatılabilir.
 
 ## İndirme ve çevrimdışı oyun
 
 Menü açılınca oyun mevcut 100’lük aralığın kalan bölüm numaralarını Supabase üzerinden kontrol eder. Örneğin 90. bölümde 101–200, 190. bölümde 201–300 aralığını da arka planda indirir. Daha önce kaydedilmiş aynı sürümleri tekrar indirmez. İndirme kesilirse tamamlanan dosyalar korunur. Yarım kalan JSON dosyası sonraki denemede baştan alınır.
 
-Kazanılan bölümden sonra sıradaki numara, gold ve hızlandırma süresi cihazdaki `user://published/progress` dosyasına birlikte yazılır. Eski kayıtlar bölüm numarasını korur. **Devam et** sıradaki bölümü açar. Bölüm henüz yoksa menüye dönülür. **Yeni bölüm ara** veya **Yeniden dene** ile katalog tekrar kontrol edilir. Yayın sırası 1’den başlamalı ve kesintisiz olmalıdır.
+Kazanılan bölümden sonra sıradaki numara, gold ve hızlandırma süresi cihazdaki `user://published/progress` dosyasına birlikte yazılır. Yeni oyuncu 100 gold ile başlar. Eski kayıtlar bölüm numarasını korur. **Devam et** sıradaki bölümü açar. Bölüm henüz yoksa menüye dönülür. **Yeni bölüm ara** veya **Yeniden dene** ile katalog tekrar kontrol edilir. Yayın sırası 1’den başlamalı ve kesintisiz olmalıdır.
 
 Mağazadan veya süresi bitmiş hız düğmesinden 50 gold karşılığında 600 saniye alınabilir. Son kutu seçildiğinde 3× ücretsiz olur. Kilitlenme penceresi 100 gold karşılığında o bölüm için bir slot ekler. Toplam 7 slota ulaşınca bu seçenek çıkmaz. Alt şerit gelecek jokerler için boştur. [Ekonomi migration’ı](supabase/migrations/202612220002_fc_economy.sql) uygulandığında oyun menü açılışında en fazla 24 saatte bir güncel paketi ve ödülleri okur. Bağlantı yoksa son geçerli ayarları veya gömülü değerleri kullanır. Oyuncu bakiyesi sunucuya gönderilmez.
 
@@ -60,4 +66,4 @@ pwsh -NoProfile -File tools/test.ps1 -Import -Godot 'C:\Godot\Godot.exe'
 - [Godot proje ayarları](project.godot)
 - [Test çalıştırıcısı](tools/test.ps1)
 
-Kutular bölümlerdeki sütun ve slot dizilerine göre yerleşir. Sütunlarda üst kutu ve soluk arka katmanlar görünür; seçim her zaman yalnız üst kutuyu alır. Taşıyıcı başlangıçları kendi slotuna bağlıdır, böylece farklı boyuttaki ekranlarda hareket yeniden yerleşirken doğru slotu izler.
+Kutular bölümlerdeki sütun ve slot dizilerine göre yerleşir. Sütunlarda üst kutu ve küçük arka kutular görünür; seçim her zaman yalnız üst kutuyu alır. Taşıyıcı başlangıçları kendi slotuna bağlıdır, böylece farklı boyuttaki ekranlarda hareket yeniden yerleşirken doğru slotu izler.

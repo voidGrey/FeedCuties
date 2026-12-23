@@ -10,11 +10,15 @@ signal tutorial_requested(kind: String)
 
 enum Tool { SELECT, HIDE, LINK, STACK, LOCK, HAMMER, ERASE }
 enum Verdict { STALE, SOLVED, FAILED }
+const Ui := preload("res://tools/map_generator/ui.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
 const KeyPicker := preload("res://tools/map_generator/key_picker.gd")
 const Rules := preload("res://src/core/special_block_rules.gd")
 const Grid := preload("res://tools/map_generator/special_box_grid.gd")
 const NONE := Grid.NONE
+## Tool sırasıyla düğme adı ve simgesi.
+const TOOLS := [["Seç", "select"], ["Gizli", "hidden"], ["Bağlı", "link"], ["Yığın", "stack"],
+	["Kilit", "lock"], ["Çekiç", "hammer"], ["Silgi", "eraser"]]
 ## Olasılığı ve sınırı burada ayarlanan türler. Çekiçler tahtalarla birlikte üretilir.
 const KINDS := {"hidden_box": "Gizli kutu", "linked_box": "Bağlı çift", "hidden_stack": "Gizli yığın", "lock_box": "Kilitli kutu"}
 const NAMES := {"hidden_box": "Gizli kutular", "linked_box": "Bağlı çiftler", "hidden_stack": "Gizli yığınlar", "lock_box": "Kilitli kutular", "hammer": "Çekiçler"}
@@ -81,8 +85,8 @@ func _ready() -> void:
 
 
 func _build_left() -> void:
-	var left := _side(236)
-	_label(left, "Araçlar", 18)
+	var left := Ui.side(self, 236)
+	Ui.label(left, "Araçlar", 18)
 	var group := ButtonGroup.new()
 	var tips := ["Kutuyu seçer, belgeyi değiştirmez.", "Seçili kutuyu veya tıklayacağın kutuyu gizler.",
 		"İlk ucu, ardından komşu sütundaki eşini seç.", "Bu kutudan başlayan gizli yığın kurar. Boyut sınırları Gizli yığın ayarındadır.",
@@ -93,10 +97,10 @@ func _build_left() -> void:
 	tools.columns = 2
 	left.add_child(tools)
 	for i in Tool.size():
-		var button := _button(tools, ["Seç", "Gizli", "Bağlı", "Yığın", "Kilit", "Çekiç", "Silgi"][i], choose_tool.bind(i))
+		var button := Ui.tool_button(tools, TOOLS[i][0], TOOLS[i][1], choose_tool.bind(i))
 		button.toggle_mode = true
 		button.button_group = group
-		button.tooltip_text = tips[i]
+		button.tooltip_text = "%s\nKısayol: %d" % [tips[i], i + 1]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tool_buttons.append(button)
 	tool_buttons[0].button_pressed = true
@@ -113,21 +117,21 @@ func _build_left() -> void:
 	left.add_child(brush)
 	var steps := HBoxContainer.new()
 	left.add_child(steps)
-	undo_button = _button(steps, "Geri al", undo)
-	redo_button = _button(steps, "Yinele", redo)
+	undo_button = Ui.tool_button(steps, "Geri al", "undo", undo)
+	redo_button = Ui.tool_button(steps, "Yinele", "redo", redo)
 	undo_button.tooltip_text = "Ctrl+Z"
 	redo_button.tooltip_text = "Ctrl+Y"
 	for button in [undo_button, redo_button]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for kind in KINDS:
-		var block := _fold(left, KINDS[kind], true)
+		var block := Ui.fold(left, KINDS[kind], true)
 		var entries := [["percent", "Olasılık", 100, 0], ["limit", "Toplam sınır", 999, 0]]
 		for key in EXTRAS.get(kind, {}):
 			entries.append([key, EXTRAS[kind][key][0], 999, EXTRAS[kind][key][1]])
 		for entry in entries:
 			var row := HBoxContainer.new()
 			block.add_child(row)
-			_label(row, entry[1], 14).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			Ui.label(row, entry[1], 14).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var field := SpinBox.new()
 			field.min_value = entry[3]
 			field.max_value = entry[2]
@@ -139,10 +143,10 @@ func _build_left() -> void:
 			stack_count.text = "Kalan sayıyı göster"
 			stack_count.toggled.connect(_store_count)
 			block.add_child(stack_count)
-		_button(block, "Otomatikleri yenile", refresh_auto.bind(kind)).tooltip_text = "Yalnızca bu türün otomatik yerleşimlerini yeniden dağıtır. Elle konanlar yerinde kalır."
-		_button(block, "Otomatikleri sabitle", pin_kind.bind(kind)).tooltip_text = "Üretim ve kayıt sabitlenen yerleşimleri korur."
-		_button(block, "Tümünü temizle…", ask_clear.bind(kind))
-		_button(block, "İlk karşılaşmayı göster", tutorial_requested.emit.bind(kind))
+		Ui.button(block, "Otomatikleri yenile", refresh_auto.bind(kind)).tooltip_text = "Yalnızca bu türün otomatik yerleşimlerini yeniden dağıtır. Elle konanlar yerinde kalır."
+		Ui.button(block, "Otomatikleri sabitle", pin_kind.bind(kind)).tooltip_text = "Üretim ve kayıt sabitlenen yerleşimleri korur."
+		Ui.button(block, "Tümünü temizle…", ask_clear.bind(kind))
+		Ui.button(block, "İlk karşılaşmayı göster", tutorial_requested.emit.bind(kind))
 
 
 func _build_center() -> void:
@@ -151,13 +155,13 @@ func _build_center() -> void:
 	add_child(center)
 	var bar := HFlowContainer.new()
 	center.add_child(bar)
-	_button(bar, "−", func(): grid.zoom(grid.unit / 1.2))
+	Ui.button(bar, "−", func(): grid.zoom(grid.unit / 1.2))
 	zoom_label.text = "%100"
 	zoom_label.custom_minimum_size.x = 48
 	zoom_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bar.add_child(zoom_label)
-	_button(bar, "+", func(): grid.zoom(grid.unit * 1.2))
-	_button(bar, "Genişliğe sığdır", grid.fit)
+	Ui.button(bar, "+", func(): grid.zoom(grid.unit * 1.2))
+	Ui.button(bar, "Genişliğe sığdır", grid.fit)
 	for caption in ["Çizgi · seçili çift", "Çizgi · tümü", "Çizgi · kapalı"]:
 		line_mode.add_item(caption)
 	line_mode.item_selected.connect(func(index):
@@ -173,15 +177,14 @@ func _build_center() -> void:
 	strip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	strip.custom_minimum_size.y = 64
 	strip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	strip.add_theme_stylebox_override("normal", _surface("1c2534", 8))
+	strip.add_theme_stylebox_override("normal", Ui.surface("1c2534", 8))
 	center.add_child(strip)
 	var proof := HBoxContainer.new()
 	proof.add_theme_constant_override("separation", 10)
 	center.add_child(proof)
-	verify_button = _button(proof, "Yeniden çözüm ara ve doğrula", verify_requested.emit)
-	verify_button.tooltip_text = "Görünen düzeni değiştirmeden çözüm arar. Otomatik yerleşimler yeniden dağıtılmaz."
+	verify_button = Ui.button(proof, "Yeniden çözüm ara ve doğrula", verify_requested.emit, true)
+	verify_button.tooltip_text = "Görünen düzeni değiştirmeden çözüm arar. Otomatik yerleşimler yeniden dağıtılmaz. Ctrl+Enter"
 	verify_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	verify_button.add_theme_stylebox_override("normal", _surface("147c72", 8))
 	verdict.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	verdict.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	verdict.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -202,18 +205,18 @@ func _build_center() -> void:
 	empty_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	empty.add_child(empty_text)
-	_button(empty, "Üretim adımına git", production_requested.emit).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	Ui.button(empty, "Üretim adımına git", production_requested.emit).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 
 func _build_right() -> void:
-	var right := _side(264)
-	_label(right, "Seçili kutu", 18)
+	var right := Ui.side(self, 264)
+	Ui.label(right, "Seçili kutu", 18)
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(details)
 	var actions := HBoxContainer.new()
 	right.add_child(actions)
-	pin_button = _button(actions, "Sabitle", pin_selected)
-	mate_button = _button(actions, "Eşine git", func(): _open_mate(grid.selected))
+	pin_button = Ui.button(actions, "Sabitle", pin_selected)
+	mate_button = Ui.button(actions, "Eşine git", func(): _open_mate(grid.selected))
 	right.add_child(stack_panel)
 	stack_size.prefix = "Yığındaki kutu"
 	stack_size.min_value = 1
@@ -224,7 +227,7 @@ func _build_right() -> void:
 	stack_show.toggled.connect(func(_on): _store_stack())
 	stack_panel.add_child(stack_show)
 	right.add_child(key_panel)
-	_label(key_panel, "Anahtarın yeri için haritaya tıkla", 13)
+	Ui.label(key_panel, "Anahtarın yeri için haritaya tıkla", 13)
 	key_map.picked.connect(func(cell): set_key({"x": cell.x, "y": cell.y}))
 	key_panel.add_child(key_map)
 	for entry in [["x", "Anahtar sütunu"], ["y", "Anahtar satırı"], ["id", "Çift ID"]]:
@@ -262,6 +265,7 @@ func open(next: Dictionary, reason := "") -> void:
 	scroll.visible = ready
 	empty_text.text = reason if not reason.is_empty() else "Henüz kutu yok. Önce üretim adımında kutuları üret."
 	_refresh()
+	_guide()
 
 
 func is_empty() -> bool:
@@ -436,7 +440,7 @@ func _lock(at: Vector2i) -> bool:
 ## Çekiç, `at` kutusu ön sıraya gelince çalışır. Sütun sonu son kutudan sonrasıdır.
 func _hammer(at: Vector2i) -> bool:
 	if hammer_target.item_count == 0 or hammer_target.selected < 0:
-		return _refuse("Vurulacak tahta yok. Önce Harita nesneleri görünümünde bir tahta boyayın.")
+		return _refuse("Vurulacak tahta yok. Önce Harita nesneleri sekmesinde bir tahta boyayın.")
 	var item := {"column": at.x, "row": at.y, "target": int(hammer_target.get_selected_metadata()), "fixed": true}
 	var issue := BoardRules.problem(doc.cells, doc.get("boards", []), hammers() + [item], columns())
 	if not issue.is_empty():
@@ -580,6 +584,10 @@ func handle_key(event: InputEventKey) -> bool:
 		return true
 	if event.ctrl_pressed and (event.keycode == KEY_Y or event.keycode == KEY_Z):
 		redo()
+		return true
+	var index := Ui.digit(event)
+	if index >= 0 and index < TOOLS.size() and not is_empty():
+		choose_tool(index)
 		return true
 	return false
 
@@ -827,7 +835,7 @@ func _guide() -> void:
 		return
 	strip.text = ["Kutuya tıkla. Çift tıklama bağlı kutunun eşine gider.", "Gizlenecek kutuya tıkla.",
 		"Çiftin ilk ucuna tıkla.", "Yığının başlayacağı kutuya tıkla. Ön sıra seçilemez.", "Kilitlenecek kutuya tıkla.",
-		"Çekicin önüne konacağı kutuya veya sütun sonuna tıkla." if hammer_target.item_count > 0 else "Vurulacak tahta yok. Önce Harita nesneleri görünümünde bir tahta boyayın.",
+		"Çekicin önüne konacağı kutuya veya sütun sonuna tıkla." if hammer_target.item_count > 0 else "Vurulacak tahta yok. Önce Harita nesneleri sekmesinde bir tahta boyayın.",
 		"Niteliği silinecek kutuya tıkla."][tool]
 
 
@@ -918,20 +926,20 @@ func _list() -> void:
 				found.get_or_add(kind, []).append(at)
 	var lines := PackedStringArray()
 	for kind in NAMES:
-		if kind in KINDS or total(kind) > 0:
+		if total(kind) > 0:
 			lines.append("%s · %d elle, %d otomatik" % [NAMES[kind], total(kind, true), total(kind) - total(kind, true)])
-	counts.text = "\n".join(lines)
+	counts.text = "Henüz özel kutu yok." if lines.is_empty() else "\n".join(lines)
 	var wanted: String = filter.get_selected_metadata() if filter.selected >= 0 else ""
 	for kind in found:
 		if not wanted.is_empty() and kind != wanted:
 			continue
-		var group := _fold(groups, "%s (%d)" % [NAMES.get(kind, kind), found[kind].size()], _folded.get(kind, false))
+		var group := Ui.fold(groups, "%s (%d)" % [NAMES.get(kind, kind), found[kind].size()], _folded.get(kind, false))
 		group.get_parent().folding_changed.connect(func(on): _folded[kind] = on)
 		for at in found[kind]:
 			_entry(group, at)
 	if hammers().is_empty() or wanted not in ["", "hammer"]:
 		return
-	var tools := _fold(groups, "%s (%d)" % [NAMES.hammer, hammers().size()], _folded.get("hammer", false))
+	var tools := Ui.fold(groups, "%s (%d)" % [NAMES.hammer, hammers().size()], _folded.get("hammer", false))
 	tools.get_parent().folding_changed.connect(func(on): _folded["hammer"] = on)
 	for item in hammers():
 		_hammer_entry(tools, item)
@@ -942,7 +950,7 @@ func _hammer_entry(parent: Control, item: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	parent.add_child(row)
-	var button := _button(row, "S%d K%d → tahta %d" % [at.x + 1, at.y + 1, item.target], func():
+	var button := Ui.button(row, "S%d K%d → tahta %d" % [at.x + 1, at.y + 1, item.target], func():
 		if grid.has_box(at):
 			go_to(at)
 		else:
@@ -951,8 +959,8 @@ func _hammer_entry(parent: Control, item: Dictionary) -> void:
 	button.custom_minimum_size.y = 28
 	button.mouse_entered.connect(_mark.bind([at]))
 	button.mouse_exited.connect(_mark.bind([]))
-	_label(row, "elle" if item.get("fixed", false) else "oto", 13)
-	var close := _button(row, "×", remove_hammer.bind(item))
+	Ui.label(row, "elle" if item.get("fixed", false) else "oto", 13)
+	var close := Ui.button(row, "×", remove_hammer.bind(item))
 	close.custom_minimum_size = Vector2(28, 28)
 	close.tooltip_text = "Çekici kaldır"
 
@@ -965,15 +973,15 @@ func _entry(parent: Control, at: Vector2i) -> void:
 	row.set_meta("ends", ends)
 	parent.add_child(row)
 	if ends.size() > 1:
-		_label(row, "%d" % grid.numbers[box.pair_id], 14)
+		Ui.label(row, "%d" % grid.numbers[box.pair_id], 14)
 	for end in ends:
-		var button := _button(row, "S%d K%d" % [end.x + 1, end.y + 1], go_to.bind(end))
+		var button := Ui.button(row, "S%d K%d" % [end.x + 1, end.y + 1], go_to.bind(end))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size.y = 28
 		button.mouse_entered.connect(_mark.bind(ends))
 		button.mouse_exited.connect(_mark.bind([]))
-	_label(row, "elle" if box.get("special_fixed", false) else "oto", 13)
-	var close := _button(row, "×", remove.bind(at))
+	Ui.label(row, "elle" if box.get("special_fixed", false) else "oto", 13)
+	var close := Ui.button(row, "×", remove.bind(at))
 	close.custom_minimum_size = Vector2(28, 28)
 	close.tooltip_text = "Yalnızca niteliği kaldır"
 
@@ -981,56 +989,3 @@ func _entry(parent: Control, at: Vector2i) -> void:
 func _mark(ends: Array) -> void:
 	grid.marked = ends
 	grid.queue_redraw()
-
-
-# --- Küçük arayüz parçaları
-
-func _side(width: int) -> VBoxContainer:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _surface("1c2534", 10))
-	add_child(card)
-	var area := ScrollContainer.new()
-	area.custom_minimum_size.x = width
-	area.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	card.add_child(area)
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 7)
-	area.add_child(content)
-	return content
-
-
-func _surface(tint: String, padding: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(tint)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(padding)
-	return style
-
-
-func _fold(parent: Control, caption: String, closed := false) -> VBoxContainer:
-	var group := FoldableContainer.new()
-	group.title = caption
-	group.folded = closed
-	parent.add_child(group)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 5)
-	group.add_child(content)
-	return content
-
-
-func _label(parent: Node, caption: String, font_size := 15) -> Label:
-	var label := Label.new()
-	label.text = caption
-	label.add_theme_font_size_override("font_size", font_size)
-	parent.add_child(label)
-	return label
-
-
-func _button(parent: Node, caption: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size.y = 32
-	button.pressed.connect(action)
-	parent.add_child(button)
-	return button

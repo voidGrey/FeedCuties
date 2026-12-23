@@ -12,7 +12,7 @@
 | [Albüm](scenes/album.tscn) · [Kod](src/album.gd) · [mosaic_image.gd](src/core/mosaic_image.gd) · [Test](tests/integration/test_album.gd) | Tamamlanan bölümlerin hücrelerinden resim üretir ve sergiler. [Gölgelendirici](art/mosaic_picture.gdshader) oyundaki mozaik kenarlarını çizer |
 | [supabase.gd](src/supabase.gd) | Oyun ve atölyenin ortak proje adresi ve yayımlanabilir istemci anahtarı |
 | [Satın alma](scenes/purchase.tscn) · [Kod](src/purchase.gd) · [Ayarlar](supabase/migrations/202612220002_fc_economy.sql) | Menü ve oyun ortak onay penceresini hız paketi ve ek slot için kullanır. LevelDownloads yerel bakiyeyi, ödülü ve günlük ayar önbelleğini yönetir. |
-| [game_settings.tres](config/game_settings.tres) · [game_settings.gd](src/game_settings.gd) | Oyun ve atölyenin ortak birim çıkış aralığı, ek slot fiyatı ve toplam slot sınırı |
+| [game_settings.tres](config/game_settings.tres) · [game_settings.gd](src/game_settings.gd) | Oyun ve atölyenin ortak birim çıkış aralığı, ek slot fiyatı, toplam slot sınırı ve yeni oyuncunun başlangıç bakiyesi |
 | [scenes/main.tscn](scenes/main.tscn) · [src/main.gd](src/main.gd) | Renkli kavşak ile açılır. [Arı](src/bee.gd) kanatlarını gidilen mesafeye göre çırpar. World altında hücre, kaynak, kutu ve taşıyıcı düğümlerini yönetir. Seçimleri ve varışları LevelSession’a iletir. HUD sonuç penceresini gösterir |
 | [tests/integration/test_main.gd](tests/integration/test_main.gd) | Kutu seçimi, taşıyıcının gidiş ve dönüşü, teslimat, kilitlenme, slot ve sütun görünümü, başlangıç sahnesi, mobil ekran yönü, kutu etiketleri ve iki dikey boyutta yerleşim |
 | [docs/GDD.md](docs/GDD.md) | Oynanış, bölüm üretimi ve ekonomi kuralları |
@@ -28,6 +28,11 @@
 | [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
 | [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile kaynakları sıralar, route_to_source_neighbor ve route ile dört yönlü gidiş ve teslimat rotalarını üretir |
 | [tests/unit/test_grid_paths.gd](tests/unit/test_grid_paths.gd) | Dört yönlü yürüyüş, teslimat, renk, eşit mesafe ve girdi bütünlüğü |
+| [feedback.gd](src/feedback.gd) · [Test](tests/integration/test_feedback.gd) | Feedback autoload’u. Ses, müzik ve titreşimin tek çıkışı. Çok sık yinelenen sesi atlar, bütün düğmelere basma sesi verir |
+| [make_audio.py](tools/audio/make_audio.py) · [art/audio/](art/audio/) | Bütün sesleri ve müziği sıfırdan üreten betik ve çıktıları |
+| [effects.gd](src/effects.gd) | Oyun sahnesinin kısa tepkileri. Patlama, kırık, konfeti, sarsıntı |
+| [victory.gd](src/victory.gd) · [picture.gdshader](art/picture.gdshader) | Kazanınca resmi çukurdan başlayarak geri getirir ve kutlar. Bitince sonuç kartı açılır |
+| [Temel anlatım](scenes/coach.tscn) · [Kod](src/coach.gd) | İlk bölümde oyunu durdurmayan üç adımlık yönlendirme. Görüldü kaydı özel kutularınkiyle aynı dosyadadır |
 | [src/key_badge.gd](src/key_badge.gd) | Oyun ve ilk açıklamada aynı numaralı kilit ve anahtar işaretlerini çizer. LevelSession erişim açıldığında çifti kaldırır. |
 | [board_rules.gd](src/core/board_rules.gd) · [Test](tests/unit/test_boards.gd) | Tahta ve çekiç verisini gerekçesiyle denetler, çekiçleri oyun sütunlarına yerleştirir |
 | [board_view.gd](src/board_view.gd) | Tahtayı, kalan canı ve çatlakları oyunda ve ilk açıklamada çizer |
@@ -55,9 +60,12 @@
 | [İlk karşılaşma](scenes/first_encounter.tscn) · [Cihaz kaydı](src/core/encounter_records.gd) | Görünür türlerin sırayla anlatımı, duraklatma ve cihazdaki onaylar |
 | [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
 | [generator.gd](tools/map_generator/generator.gd) | Görsel oranını koruyan mozaik üretimi, palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama. `solve` çözümsüzlüğü arama sınırından ayırır |
-| [special_box_editor.gd](tools/map_generator/special_box_editor.gd) · [special_box_grid.gd](tools/map_generator/special_box_grid.gd) · [Test](tests/integration/test_special_box_editor.gd) | Özel nesneler sekmesinin Kutular görünümü. İlki bütün kutu türlerinin ve çekiçlerin araçlarını, ayarları, geçmişi, listeyi ve doğrulama sonucunu, ikincisi sütunların çizimini ve gezinmeyi yönetir. Kurallar special_block_rules.gd içindedir |
+| [box_sizes.gd](tools/map_generator/box_sizes.gd) · [trap_layout.gd](tools/map_generator/trap_layout.gd) | Renkleri 15–50 birimlik kutulara böler, çözüm sırasını bozmadan tuzak payına göre sütunlara dağıtır |
+| [difficulty.gd](tools/map_generator/difficulty.gd) · [Panel](tools/map_generator/difficulty_panel.gd) · [Test](tests/integration/test_difficulty.gd) | Rastgele ve dikkatli yapay oyuncularla kazanma oranı, tahmini süre ve zorluk hedefleri |
+| [job_estimate.gd](tools/map_generator/job_estimate.gd) | Uzun işlerin kalan yüzdesi ve süresi. Pencereyi [job_panel.gd](tools/map_generator/job_panel.gd) çizer |
+| [special_box_editor.gd](tools/map_generator/special_box_editor.gd) · [special_box_grid.gd](tools/map_generator/special_box_grid.gd) · [Test](tests/integration/test_special_box_editor.gd) | Özel kutular sekmesi. İlki bütün kutu türlerinin ve çekiçlerin araçlarını, ayarları, geçmişi, listeyi ve doğrulama sonucunu, ikincisi sütunların çizimini ve gezinmeyi yönetir. Kurallar special_block_rules.gd içindedir |
 | [key_picker.gd](tools/map_generator/key_picker.gd) | Seçili kilidin anahtarını küçük mozaik üzerinde yerleştirir |
-| [map_object_editor.gd](tools/map_generator/map_object_editor.gd) · [Test](tests/integration/test_map_object_editor.gd) | Özel nesneler sekmesinin Harita nesneleri görünümü. Tahta ve generatörlerin araçları, ayarları ve listesi. Boyama ve geçmiş canvas.gd içindedir |
+| [map_object_editor.gd](tools/map_generator/map_object_editor.gd) · [Test](tests/integration/test_map_object_editor.gd) | Harita nesneleri sekmesi. Tahta ve generatörlerin araçları, ayarları ve listesi. Boyama ve geçmiş canvas.gd içindedir |
 | [map_objects.gd](tools/map_generator/map_objects.gd) | Otomatik generatörleri kutulardan önce, tahta ve çekiçleri çözüm sırasına göre yerleştirir |
 | [mosaic.gdshader](art/mosaic.gdshader) | Oyun sahnesindeki paletli kaynak hücrelerinin yüzey ışığı ve gölgesi |
 | [level_json.gd](src/core/level_json.gd) | JSON doğrulama ve oyun bölümüne dönüştürme |
@@ -66,5 +74,13 @@
 | [palette.gd](tools/map_generator/palette.gd) | Korunan renklere göre hücre ve kutu indekslerini günceller. Panda paletini uygular. |
 | [canvas.gd](tools/map_generator/canvas.gd) | Mozaik üzerinde yakınlaştırma, kaydırma, boyama, nesne araçları, geri alma ve yineleme |
 | [workspace.gd](tools/map_generator/workspace.gd) | Kaynak görsel ve doğrulanmamış ayarlarla birlikte .fcmap çalışma dosyası okuma ve kaydetme |
-| [publisher.gd](tools/map_generator/publisher.gd) · [SQL](supabase/migrations/202612220001_fc_levels.sql) · [Test](tests/integration/test_publisher.gd) | Supabase yayıncı oturumu, katalogdan doğrulanmış JSON indirme, yayınlama ve sürüm denetimi |
+| [editor.gd](tools/map_generator/editor.gd) · [Test](tests/integration/test_workshop.gd) | Atölyenin akışı. Panelleri kurar, belgeyi paylaştırır, üretimi, doğrulamayı, dosyaları, kısayolları ve kapanış sorusunu yönetir |
+| [image_settings.gd](tools/map_generator/image_settings.gd) · [box_settings.gd](tools/map_generator/box_settings.gd) · [settings_list.gd](tools/map_generator/settings_list.gd) | Görsel ayarları, zorluk ve kutu üretim ayarları, ikisinin ortak ayar satırları |
+| [mosaic_panel.gd](tools/map_generator/mosaic_panel.gd) · [palette_panel.gd](tools/map_generator/palette_panel.gd) | Boyama araçlarıyla tuval ve palet düzenleme |
+| [level_document.gd](tools/map_generator/level_document.gd) | Kutu metni, elle konan yerleşimler ve oyun dosyası dönüşümleri. Arayüze bağlı değildir |
+| [job_panel.gd](tools/map_generator/job_panel.gd) | Arka plan işi, ilerleme günlüğü ve iptal |
+| [draft_keeper.gd](tools/map_generator/draft_keeper.gd) | Kaydedilmemiş değişikliği izler, otomatik taslağı yazar ve siler |
+| [ui.gd](tools/map_generator/ui.gd) · [status_bar.gd](tools/map_generator/status_bar.gd) · [icons](tools/map_generator/icons/) | Ortak tema ve denetimler, türüne göre renkli durum çubuğu, araç simgeleri |
+| [publisher.gd](tools/map_generator/publisher.gd) · [SQL](supabase/migrations/202612220001_fc_levels.sql) · [Sıralama SQL’i](supabase/migrations/202612230001_fc_reorder.sql) · [Test](tests/integration/test_publisher.gd) | Bölümler penceresi. Supabase yayıncı oturumu, yayınlama, indirme, sıra kaydı ve toplu doğrulama |
+| [level_list.gd](tools/map_generator/level_list.gd) · [level_library.gd](tools/map_generator/level_library.gd) | Sürüklenerek sıralanan bölüm listesi. İndirilen dosyaların önbelleği, küçük resmi ve denetimi |
 | [publisher_session.gd](tools/map_generator/publisher_session.gd) | Windows hesabına bağlı şifreli yayıncı oturumu |
