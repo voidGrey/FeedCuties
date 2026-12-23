@@ -1,0 +1,40 @@
+name: Testler
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gut:
+    name: GUT
+    # Yayıncı oturumu testi Windows DPAPI kullanır; Linux'ta şifreleme sınanmaz.
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      GODOT_VERSION: 4.7.2-stable
+      GODOT_SHA512: 83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Godot'u indir ve doğrula
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "Godot_v${env:GODOT_VERSION}_win64.exe"
+          $zip = "$env:RUNNER_TEMP/$name.zip"
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/$env:GODOT_VERSION/$name.zip" -OutFile $zip -MaximumRetryCount 3 -RetryIntervalSec 5
+          if ((Get-FileHash $zip -Algorithm SHA512).Hash -ne $env:GODOT_SHA512) { throw 'Godot arşivinin SHA512 özeti uyuşmuyor.' }
+          Expand-Archive $zip "$env:RUNNER_TEMP/godot"
+          "GODOT=$env:RUNNER_TEMP/godot/$name" >> $env:GITHUB_ENV
+
+      - name: Testleri çalıştır
+        shell: pwsh
+        run: ./tools/test.ps1 -Import -Detailed -Godot $env:GODOT

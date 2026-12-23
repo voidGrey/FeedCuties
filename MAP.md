@@ -19,6 +19,7 @@
 | [docs/COMPLETED.md](docs/COMPLETED.md) | Tamamlanan kartların metinleri, kabul ve PR kayıtları |
 | [decisions.md](decisions.md) | Teknik kararlar ve gerekçeleri |
 | [tools/test.ps1](tools/test.ps1) | Headless import, tek dosya veya tam GUT koşusu |
+| [.github/workflows/tests.yml](.github/workflows/tests.yml) | Her PR’da sabitlenmiş Godot 4.7.2 ile Windows üzerinde tam GUT koşusu |
 | [src/core/level_outcome.gd](src/core/level_outcome.gd) | LevelOutcome.determine ile anlık oyun durumundan WIN, CONTINUE veya LOSS kararı |
 | [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
 | [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile kaynakları sıralar, route_to_source_neighbor ve route ile dört yönlü gidiş ve teslimat rotalarını üretir |
