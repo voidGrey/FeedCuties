@@ -46,7 +46,7 @@ static func picture(doc: Dictionary, side: int) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
-## Kayıtlı bütün çözümleri oyun kurallarıyla oynatır. Boş metin sorunsuz demektir.
+## Kayıtlı çözümleri oyun kurallarıyla oynatır. Kazandıran ilk sıra yeterlidir, boş metin sorunsuz demektir.
 static func problem(doc: Dictionary) -> String:
 	if doc.is_empty():
 		return "Dosya bozuk veya eksik"
@@ -54,6 +54,6 @@ static func problem(doc: Dictionary) -> String:
 	if not orders is Array or orders.is_empty():
 		return "Kayıtlı çözüm yok"
 	for order in orders:
-		if not order is Array or not Generator.wins(doc, order):
-			return "Kayıtlı çözüm kazandırmıyor"
-	return ""
+		if order is Array and Generator.wins(doc, order):
+			return ""
+	return "Kayıtlı çözüm kazandırmıyor"

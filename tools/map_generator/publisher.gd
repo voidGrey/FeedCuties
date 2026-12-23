@@ -66,6 +66,9 @@ func _ready() -> void:
 		client.max_redirects = 0
 		add_child(client)
 	add_child(confirm)
+	confirm.title = "Onayla"
+	confirm.ok_button_text = "Onayla"
+	confirm.cancel_button_text = "Vazgeç"
 	add_child(difficulty_dialog)
 	difficulty_dialog.ok_button_text = "Güncelle"
 	difficulty_dialog.cancel_button_text = "Vazgeç"
@@ -91,13 +94,15 @@ func _ready() -> void:
 	_build_list()
 	_build_details()
 	layout.add_child(message)
-	message.custom_minimum_size.x = 540
 	_show_login()
 
 
 func _build_login(layout: Control) -> void:
 	layout.add_child(login)
 	login.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	login.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	login.alignment = BoxContainer.ALIGNMENT_CENTER
+	login.custom_minimum_size.x = 380
 	login.add_theme_constant_override("separation", 9)
 	Ui.label(login, "Yayıncı girişi", 18)
 	email.placeholder_text = "Yetkili e-posta adresi"
@@ -128,11 +133,12 @@ func _build_list() -> void:
 	bar.add_child(space)
 	Ui.button(bar, "Çıkış yap", _logout)
 	catalog.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	catalog.custom_minimum_size.y = 260
+	catalog.custom_minimum_size.y = 160
 	catalog.picked.connect(_select_level)
 	catalog.order_changed.connect(_on_order_changed)
 	left.add_child(catalog)
 	gap_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	gap_note.custom_minimum_size.x = 540
 	gap_note.add_theme_font_size_override("font_size", 13)
 	left.add_child(gap_note)
 	var moves := Ui.row(left, 6)
@@ -149,12 +155,12 @@ func _build_list() -> void:
 
 func _build_details() -> void:
 	var right := Ui.card(controls, 270)
-	picture.custom_minimum_size = Vector2(170, 170)
+	picture.custom_minimum_size = Vector2(120, 120)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	right.add_child(picture)
 	target.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	target.custom_minimum_size.y = 44
+	target.custom_minimum_size = Vector2(250, 44)
 	right.add_child(target)
 	_field(right, "Bölüm no.", number)
 	_field(right, "Bölüm adı", level_name)
@@ -181,7 +187,7 @@ func _field(parent: Control, caption: String, input: LineEdit) -> void:
 func open(get_document: Callable, suggested_name: String) -> void:
 	source = get_document
 	initial_name = suggested_name.strip_edges().left(120).strip_edges()
-	popup_centered(Vector2i(980, 640))
+	popup_centered(Vector2i(980, 620))
 	if busy:
 		return
 	if token:

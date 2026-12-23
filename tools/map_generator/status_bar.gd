@@ -21,6 +21,8 @@ func _init() -> void:
 	line.add_child(_icon)
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Satır genişliği belli olmadan hesaplanan yükseklik pencereyi uzatmasın.
+	_label.custom_minimum_size.x = 480
 	line.add_child(_label)
 
 

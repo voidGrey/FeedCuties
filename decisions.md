@@ -123,12 +123,22 @@ Sekme bölüm belgesinin kutularını doğrudan değiştirir ve engel nedenlerin
 Görünen düzen doğrulanırken otomatikler yeniden dağıtılmaz. Aksi halde kullanıcının gördüğü düzenle çözülen düzen farklı olurdu. Geri alma, kutuların, çekiçlerin ve tür ayarlarının anlık görüntüsünü birlikte saklar.
 Doğrulama belirlenimcidir, aynı sınırla yinelemek aynı sonucu verir. Bu yüzden sınıra takılan arama yinelendiğinde sınır büyür.
 
-### Özel nesneler sekmesi
+### Özel kutular ve harita nesneleri
 
-Sütunlardaki kutular ile haritadaki nesneler ayrı görünümlerdedir, çünkü biri kutu seçer, diğeri hücre boyar.
-Harita görünümü mozaiğin tuval sınıfını ve geri alma geçmişini paylaşır. Ayrı geçmişler, birindeki geri almanın diğerindeki işi silmesine yol açardı. Çekiçler iki görünümde de değiştiği için, değişince diğer görünümün geçmişi temizlenir.
+Sütunlardaki kutular ile haritadaki nesneler ayrı sekmelerdedir, çünkü biri kutu seçer, diğeri hücre boyar.
+Harita görünümü mozaiğin tuval sınıfını ve geri alma geçmişini paylaşır. Ayrı geçmişler, birindeki geri almanın diğerindeki işi silmesine yol açardı. Çekiçler iki sekmede de değiştiği için, değişince diğer sekmenin geçmişi temizlenir.
 
 ### 038 · Ek slot jokeri
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.
 Fiyat ve toplam slot sınırı `config/game_settings.tres` içindedir. Slot kilitlenmeyi açamayacaksa satılmaz, böylece oyuncu boşa gold harcamaz.
+
+### Atölye düzeni ve taslak
+
+Tek sekme satırı bir bölümü hazırlama sırasını izler. editor.gd yalnızca akışı yönetir, paneller ona sinyalle bağlıdır ve birbirini tanımaz.
+Taslak ayrı dosyaya yazılır, çünkü otomatik kayıt kullanıcının dosyasındaki son iyi hâli ezmemelidir. Kaydedilmemiş iş, çalışma verisinin özetiyle bulunur. Böylece değişikliği geri almak işareti de kaldırır.
+
+### Bölüm sırası
+
+Bölüm numarası oyuncunun ilerlemesidir, bu yüzden ayrı bir sıra alanı eklenmedi. `fc_reorder` kayıtları mevcut numaralar arasında tek işlemde taşır ve sürümleri denetler.
+Sürüm kayda değil numaraya aittir. Numaranın bölümü değişince sürümü artar, eski oyun sürümleri de yeni dosyayı indirir.
