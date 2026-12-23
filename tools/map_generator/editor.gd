@@ -15,6 +15,7 @@ const MapObjects := preload("res://tools/map_generator/map_object_editor.gd")
 const JobPanel := preload("res://tools/map_generator/job_panel.gd")
 const StatusBar := preload("res://tools/map_generator/status_bar.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
+const DraftKeeper := preload("res://tools/map_generator/draft_keeper.gd")
 const Publisher := preload("res://tools/map_generator/publisher.gd")
 const Game := preload("res://scenes/main.tscn")
 const Palette := preload("res://tools/map_generator/palette.gd")
@@ -35,6 +36,11 @@ var special_boxes := SpecialBoxes.new()
 var map_objects := MapObjects.new()
 var publisher := Publisher.new()
 var jobs := JobPanel.new()
+var drafts := DraftKeeper.new()
+var save_state := Label.new()
+var leave_dialog := ConfirmationDialog.new()
+## Kaydedilmemiş iş sorusu yanıtlanınca yapılacak işlem.
+var _after_leaving := Callable()
 var boxes := TextEdit.new()
 var solutions := TextEdit.new()
 var replay := OptionButton.new()
@@ -69,7 +75,7 @@ func _ready() -> void:
 	window.size = Vector2i(1360, 900)
 	window.move_to_center()
 	window.title = "FeedCuties  /  Bölüm atölyesi"
-	window.files_dropped.connect(func(paths): _open(paths[0]))
+	window.files_dropped.connect(func(paths): _leave(_open.bind(paths[0])))
 	theme = Ui.style()
 	add_theme_stylebox_override("panel", Ui.surface(Ui.BACKGROUND, 12, 0))
 	add_child(panel)
@@ -93,7 +99,8 @@ func _ready() -> void:
 	jobs.finished.connect(_on_job_finished)
 	add_child(jobs)
 	add_child(publisher)
-	publisher.downloaded.connect(_open_document)
+	publisher.downloaded.connect(func(doc): _leave(_open_document.bind(doc)))
+	_setup_drafts()
 
 
 func _build_header() -> void:
@@ -102,6 +109,9 @@ func _build_header() -> void:
 	title.placeholder_text = "Bölüm adı"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	save_state.add_theme_font_size_override("font_size", 13)
+	save_state.mouse_filter = Control.MOUSE_FILTER_PASS
+	header.add_child(save_state)
 	Ui.tool_button(header, "Aç", "open", _ask_open).tooltip_text = "Görsel, çalışma (.fcmap) veya oyun bölümü (.json) açar. Ctrl+O"
 	Ui.tool_button(header, "Kaydet", "save", _save_work.bind(false)).tooltip_text = "Ctrl+S"
 	var more := MenuButton.new()
@@ -462,6 +472,7 @@ func _open_document(doc: Dictionary) -> void:
 		doc.solutions = []
 	Document.import_specials(doc)
 	_display(doc)
+	drafts.mark_saved()
 	_generate(false)
 
 
@@ -626,7 +637,7 @@ func _file_dialog(mode: FileDialog.FileMode, filters: Array, action: Callable, f
 
 func _ask_open() -> void:
 	_file_dialog(FileDialog.FILE_MODE_OPEN_FILE, ["*.fcmap,*.json,*.png,*.webp,*.jpg,*.jpeg ; Görsel, çalışma veya bölüm",
-		"*.png,*.webp,*.jpg,*.jpeg ; Görsel", "*.fcmap ; Düzenlenebilir çalışma", "*.json ; Oyun bölümü"], _open)
+		"*.png,*.webp,*.jpg,*.jpeg ; Görsel", "*.fcmap ; Düzenlenebilir çalışma", "*.json ; Oyun bölümü"], func(path): _leave(_open.bind(path)))
 
 
 func _file_name(extension: String) -> String:
@@ -651,6 +662,7 @@ func _open(path: String) -> void:
 				status.error("Görsel okunamadı.")
 				return
 			work_path = ""
+			drafts.mark_new()
 			source = image
 			title.text = path.get_file().get_basename()
 			tabs.current_tab = Step.MOSAIC
@@ -661,6 +673,11 @@ func _save_work(as_copy: bool) -> void:
 	if busy or board.doc.is_empty():
 		status.warn("Önce bir görsel veya çalışma açın.")
 		return
+	_after_leaving = Callable()
+	_choose_and_write(as_copy)
+
+
+func _choose_and_write(as_copy := false) -> void:
 	if work_path.is_empty() or as_copy:
 		_file_dialog(FileDialog.FILE_MODE_SAVE_FILE, ["*.fcmap ; Düzenlenebilir çalışma"], _write_work, _file_name(".fcmap"))
 	else:
@@ -689,29 +706,34 @@ func _write_work(path: String) -> void:
 		path += ".fcmap"
 	if Workspace.save(path, _work_data(), displayed_source):
 		work_path = path
+		drafts.mark_saved()
 		status.success("Çalışma kaydedildi  ·  " + path)
+		var next := _after_leaving
+		_after_leaving = Callable()
+		if next.is_valid():
+			next.call()
 	else:
 		status.error("Çalışma kaydedilemedi. Dosya izinlerini kontrol edin.")
 
 
-func _read_work(path: String) -> void:
+func _read_work(path: String) -> bool:
 	var data := Workspace.read(path)
 	if data.is_empty():
 		status.error("Çalışma dosyası okunamadı.")
-		return
+		return false
 	var priorities: Variant = box_settings.read_priority(data.settings, data.doc.palette.size())
 	if priorities == null:
 		status.error("Geçersiz renk önceliği.")
-		return
+		return false
 	for issue in [box_settings.problem(data.settings), image_settings_panel.problem(data.settings),
 			image_settings_panel.tone_problem(data.applied)]:
 		if not issue.is_empty():
 			status.error(issue)
-			return
+			return false
 	for entry in [["difficulty", BoxSettings.PRESETS], ["colors", ImageSettings.COLORS], ["background", ImageSettings.BACKGROUNDS]]:
 		if not Codec._integer(data.get(entry[0]), 0, entry[1].size() - 1):
 			status.error("Geçersiz hazır ayar.")
-			return
+			return false
 	box_settings.apply_preset(int(data.difficulty))
 	box_settings.write(data.settings)
 	image_settings_panel.select_modes(int(data.colors), int(data.background))
@@ -730,10 +752,12 @@ func _read_work(path: String) -> void:
 	box_settings.priority_colors = priorities
 	boxes.text = data.boxes
 	_show_specials()
+	drafts.mark_saved()
 	if boxes.text.strip_edges().is_empty():
 		status.info("Kutu sırası boş. Üretim sekmesinde Kutuları üret ve doğrula seç.")
 	else:
 		status.info("Çalışma açıldı. Üretim sekmesinde Sırayı doğrula seç.")
+	return true
 
 
 func _export() -> void:
@@ -756,6 +780,83 @@ func _save(path: String) -> void:
 		status.success("Oyun dosyası kaydedildi  ·  " + path)
 	else:
 		status.error("Kaydetme başarısız.")
+
+
+# --- Kaydedilmemiş iş
+
+func _setup_drafts() -> void:
+	drafts.data_of = func(): return {} if board.doc.is_empty() else _work_data().merged({"work_path": work_path})
+	drafts.image_of = func(): return displayed_source
+	drafts.state_changed.connect(_show_save_state)
+	add_child(drafts)
+	leave_dialog.title = "Kaydedilmemiş değişiklikler"
+	leave_dialog.dialog_text = "Bu çalışmada kaydedilmemiş değişiklikler var."
+	leave_dialog.ok_button_text = "Kaydet"
+	leave_dialog.cancel_button_text = "Vazgeç"
+	leave_dialog.add_button("Kaydetmeden devam et", true, "discard")
+	leave_dialog.confirmed.connect(_choose_and_write)
+	leave_dialog.canceled.connect(func(): _after_leaving = Callable())
+	leave_dialog.custom_action.connect(func(_name):
+		leave_dialog.hide()
+		drafts.discard()
+		var next := _after_leaving
+		_after_leaving = Callable()
+		next.call())
+	add_child(leave_dialog)
+	# Testlerde veya başka bir sahnenin içindeyken kapanışa ve taslağa karışmaz.
+	if get_tree().current_scene == self:
+		get_tree().auto_accept_quit = false
+		drafts.start()
+		if drafts.has_draft():
+			_offer_draft()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready() and get_tree().current_scene == self:
+		_leave(get_tree().quit)
+
+
+## Kaydedilmemiş iş yoksa işlemi hemen yapar, varsa önce sorar.
+func _leave(action: Callable) -> void:
+	if not drafts.is_unsaved():
+		action.call()
+		return
+	_after_leaving = action
+	leave_dialog.popup_centered()
+
+
+func _show_save_state() -> void:
+	save_state.text = "●  Kaydedilmedi" if drafts.unsaved else ("Kaydedildi" if work_path else "")
+	save_state.add_theme_color_override("font_color", Color("ffcf5c" if drafts.unsaved else "8fa3ba"))
+	save_state.tooltip_text = "Otomatik taslak · %s" % drafts.drafted_at if drafts.drafted_at else ""
+	get_window().title = ("● " if drafts.unsaved else "") + "FeedCuties  /  Bölüm atölyesi"
+
+
+func _offer_draft() -> void:
+	var offer := ConfirmationDialog.new()
+	offer.title = "Taslak bulundu"
+	var time := Time.get_datetime_string_from_unix_time(int(FileAccess.get_modified_time(drafts.path)) + int(Time.get_time_zone_from_system().bias) * 60, true)
+	offer.dialog_text = "Atölye son kez kaydedilmeden kapanmış.\n%s tarihli otomatik taslak geri yüklensin mi?" % time.left(16)
+	offer.ok_button_text = "Geri yükle"
+	offer.cancel_button_text = "Taslağı sil"
+	offer.confirmed.connect(_restore_draft)
+	offer.get_cancel_button().pressed.connect(drafts.discard)
+	offer.visibility_changed.connect(func():
+		if not offer.visible:
+			offer.queue_free())
+	add_child(offer)
+	offer.popup_centered()
+
+
+func _restore_draft() -> void:
+	var saved: Variant = Workspace.read(drafts.path).get("work_path", "")
+	# Okuma taslağı siler, kayıt tamamlanana kadar kopyası yeniden yazılır.
+	if not _read_work(drafts.path):
+		return
+	work_path = saved if saved is String else ""
+	drafts.mark_new()
+	drafts.check()
+	status.info("Taslak geri yüklendi. Kalıcı olması için kaydedin.")
 
 
 # --- Deneme

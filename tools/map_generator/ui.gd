@@ -18,6 +18,15 @@ static func style() -> Theme:
 		theme.set_stylebox("normal", type, surface("101721", 6))
 		theme.set_stylebox("read_only", type, surface("121a27", 6))
 		theme.set_color("font_readonly_color", type, Color("bbcfdf"))
+	theme.set_stylebox("panel", "AcceptDialog", surface(BACKGROUND, 12, 0))
+	for state in ["embedded_border", "embedded_unfocused_border"]:
+		var frame := surface("364357", 0, 8)
+		frame.set_expand_margin_all(2)
+		frame.expand_margin_top = 32
+		theme.set_stylebox(state, "Window", frame)
+	for state in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+		theme.set_stylebox(state, "Tree", surface("2b4a63", 0, 4))
+	theme.set_stylebox("panel", "Tree", surface("101721", 4))
 	return theme
 
 
@@ -133,6 +142,7 @@ static func text_area(parent: Node, area: TextEdit) -> void:
 static func tool_button(parent: Node, caption: String, icon_name: String, action: Callable, primary := false) -> Button:
 	var control := button(parent, caption, action, primary)
 	control.icon = icon(icon_name)
+	control.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return control
 
 

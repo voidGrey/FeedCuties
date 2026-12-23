@@ -2,18 +2,44 @@
 
 Doğrulanan bölümün JSON dosyasında `difficulty` seçilen hazır ayarın sıra numarasıdır. Easy, Normal, Hard ve Extreme sırasıyla 0–3 değerlerini alır. Eski dosyalarda alan yoksa oyun Easy ödülü verir.
 
-Godot 4.7'de `res://tools/map_generator/map_generator.tscn` sahnesini açıp **F6** ile çalıştır. F5 normal oyunu açar. Masaüstünde en az 1090×680 alan kullan. Godot oyunu dar bir alana gömüyorsa ayrı pencerede çalıştır.
+Godot 4.7'de `res://tools/map_generator/map_generator.tscn` sahnesini açıp **F6** ile çalıştır. F5 normal oyunu açar. Masaüstünde en az 1120×680 alan kullan. Godot oyunu dar bir alana gömüyorsa ayrı pencerede çalıştır.
 
-## Supabase ile yayınlama
+## Çalışma düzeni
 
-**Yalnızca zorluğu değiştirmek** için yayındaki bölümü seç, **Zorluğu değiştir** düğmesine bas ve yeni değeri **Güncelle** ile onayla. Bu işlem buluttaki JSON’un yalnızca `difficulty` değerini değiştirir. Kutu sırası ve açık çalışma korunur. Aynı değeri onaylamak yeni sürüm oluşturmaz. Eski bölümlerde zorluk belirtilmemişse Easy görünür. Atölyenin solundaki **Zorluk** seçimi ise yerel kutu üretim ayarlarını değiştirir.
+Sekmeler bir bölümü hazırlama sırasını izler: **Mozaik**, **Üretim**, **Özel kutular**, **Harita nesneleri**. Alt çubuk son işlemin sonucunu bilgi, başarı, uyarı veya hata simgesiyle gösterir.
 
-**Buluttan düzenleme** için önce açık çalışmanı kaydet. Supabase panelinde bölümü seçip **İndir ve düzenle** düğmesine bas. Onaydan sonra atölye JSON’u açar ve kutu sırasını yeniden doğrular. Kaynak görsel JSON’da bulunmaz. İndirme yerel dosyanın üzerine yazmaz. Değişiklikleri göndermek için paneli tekrar aç, aynı bölüm numarasını ve sürümü kontrol et, **Güncelle** seç. Yeni bölüm açarsan ayrı bir kayıt oluşturursun.
+| Kısayol | İşlem |
+|---|---|
+| Ctrl+1 … Ctrl+4 | Sekmeler |
+| 1 … 9 | Açık sekmenin araçları, soldan sağa |
+| Ctrl+O · Ctrl+S · Ctrl+Shift+S | Aç · Kaydet · Farklı kaydet |
+| Ctrl+Z · Ctrl+Y | Geri al · Yinele |
+| Ctrl+Enter | İlk iki sekmede kutuları üretir, diğerlerinde görünen düzeni doğrular |
+| F5 | Oyna |
+
+**Kaydedilmemiş iş** üst çubukta ve pencere başlığında ● ile görünür. Atölye değişen çalışmayı en çok 15 saniyede bir `user://workshop-draft.fcmap` taslağına yazar, senin dosyana dokunmaz. Atölye beklenmedik biçimde kapanırsa sonraki açılışta taslağı geri yüklemeyi önerir. Kaydetmeden kapatırken veya başka bir bölüm açarken önce sorar.
+
+## Bölümler penceresi
+
+Üst çubuktaki **Bölümler** düğmesi Supabase kataloğunu küçük resimlerle listeler.
+
+- **Sıralama:** Satırı sürükle ya da **Yukarı** ve **Aşağı** düğmelerini kullan. Değişen numaralar sarı görünür. **Sırayı kaydet** onaydan sonra hepsini tek işlemde yazar, **Eski sıraya dön** vazgeçer. Araya bölüm eklemek için önce sona yayınla, sonra yerine sürükle. Sıra kaydedilmeden diğer yayın işlemleri kapalıdır.
+- **Oyuncuya etkisi:** İlerleme bölüm numarasına bağlıdır. Sıra değişince oyuncu aynı numaradan devam eder. Numarası değişen kayıtların sürümü artar, telefonlar bu bölümleri yeniden indirir.
+- **Tümünü doğrula:** Buluttaki dosyaların kayıtlı çözümlerini oyun kurallarıyla oynatır. Kazandıran ilk sıra yeterlidir.
+- **Boşluk uyarısı:** Arkasında yayında bölüm olan kaldırılmış veya eksik numarayı gösterir. Oyuncu orada durur.
+
+İndirilen dosyalar `user://level-cache` içinde saklanır ve katalogdan çıkınca silinir.
+
+### Yayınlama
+
+**Yalnızca zorluğu değiştirmek** için yayındaki bölümü seç, **Zorluğu değiştir** düğmesine bas ve yeni değeri **Güncelle** ile onayla. Bu işlem buluttaki JSON’un yalnızca `difficulty` değerini değiştirir. Kutu sırası ve açık çalışma korunur. Aynı değeri onaylamak yeni sürüm oluşturmaz. Eski bölümlerde zorluk belirtilmemişse Easy görünür. Üretim sekmesindeki **Zorluk** seçimi ise yerel kutu üretim ayarlarını değiştirir.
+
+**Buluttan düzenleme** için **Bölümler** penceresinde bölümü seçip **İndir ve düzenle** düğmesine bas. Onaydan sonra atölye JSON’u açar ve kutu sırasını yeniden doğrular. Kaynak görsel JSON’da bulunmaz. İndirme yerel dosyanın üzerine yazmaz. Değişiklikleri göndermek için paneli tekrar aç, aynı bölüm numarasını ve sürümü kontrol et, **Güncelle** seç. Yeni bölüm açarsan ayrı bir kayıt oluşturursun.
 
 Kutu sırası boş bir FCMAP açtıysan önce **Kutuları üret ve doğrula** seç. Yeni yayın için önerilen ad en fazla 120 karakterdir. Uzun dosya adlarında bu öneriyi düzenleyebilirsin.
 
-1. Üst çubuktan **Supabase** panelini aç. İlk kullanımda yetkili e-posta adresini ve bu uygulama için yeni bir parola girip **İlk kayıt** seç. E-postadaki bağlantıyla hesabını doğrula. Yönlendirme sayfası açılmasa bile atölyeye dönüp **Giriş yap** seçeneğini dene. Supabase panelindeki yönetici parolanı kullanma.
-2. Paneli kapat ve kutuları doğrula. **Supabase** panelinde **Bölüm no.** sayısal sırayı, **Bölüm adı** katalogda ve JSON’da kullanılacak adı belirler. Adı burada değiştirmek yerel çalışma başlığını etkilemez. **Bölüm versiyonu** yeni kayıtta v1, güncellemede mevcut ve sonraki sürümü gösterir. Sürümü sunucu belirler. **Yayınla** seçip bilgileri kontrol et. Boyut sınırı 5 MB, ad sınırı 120 karakterdir.
+1. Üst çubuktan **Bölümler** penceresini aç. İlk kullanımda yetkili e-posta adresini ve bu uygulama için yeni bir parola girip **İlk kayıt** seç. E-postadaki bağlantıyla hesabını doğrula. Yönlendirme sayfası açılmasa bile atölyeye dönüp **Giriş yap** seçeneğini dene. Supabase panelindeki yönetici parolanı kullanma.
+2. Paneli kapat ve kutuları doğrula. **Bölümler** penceresinde **Bölüm no.** sayısal sırayı, **Bölüm adı** katalogda ve JSON’da kullanılacak adı belirler. Adı burada değiştirmek yerel çalışma başlığını etkilemez. **Sürüm** yeni kayıtta v1, güncellemede mevcut ve sonraki sürümü gösterir. Sürümü sunucu belirler. **Yayınla** seçip bilgileri kontrol et. Boyut sınırı 5 MB, ad sınırı 120 karakterdir.
 3. Düzenlemek için yerel çalışma dosyanı açıp doğrula. Listeden hedef numarayı seçip **Güncelle** ile onayla. Listeden seçim yalnızca hedef numarayı değiştirir. **Yayından kaldır** oyuncu erişimini kapatır. **Yeniden yayınla** atölyede açık olan bölümü gönderir.
 4. Panel her açıldığında ve başarılı işlemlerden sonra en büyük numaranın bir sonrası önerilir. **+ Yeni bölüm** liste seçimini temizler. Dolu bir numarayı elle yazmak güncelleme başlatmaz.
 5. Windows’ta **Beni hatırla** seçeneği yenileme anahtarını Windows hesabına bağlı DPAPI ile şifreler. Parola saklanmaz. Panel açıldığında oturum yenilenir ve yayın yetkisi tekrar denetlenir. **Çıkış yap** yerel kaydı siler. Paylaşılan Windows hesaplarında bu seçeneği kullanma.
@@ -21,18 +47,18 @@ Kutu sırası boş bir FCMAP açtıysan önce **Kutuları üret ve doğrula** se
 
 ### Sunucu
 
-FeedCuties projesinde [kurulum SQL’i](../../supabase/migrations/202612220001_fc_levels.sql) uygulandı. Yeniden çalıştırma. Yeni kurulumda yönetici `fc_publishers.email` alanına yetkili adresi küçük harfle ekler. Varsayılan Supabase e-posta hizmeti yalnızca proje ekibine gönderim yapar. Harici yayıncı için özel SMTP gerekir.
+FeedCuties projesinde [kurulum SQL’i](../../supabase/migrations/202612220001_fc_levels.sql) uygulandı. Yeniden çalıştırma. Sıralama için ayrıca [fc_reorder işlevi](../../supabase/migrations/202612230001_fc_reorder.sql) gerekir. Yeni kurulumda yönetici `fc_publishers.email` alanına yetkili adresi küçük harfle ekler. Varsayılan Supabase e-posta hizmeti yalnızca proje ekibine gönderim yapar. Harici yayıncı için özel SMTP gerekir.
 
 Katalogda `n` bölüm numarasıdır. Atölye listeyi 100 satırlık sayfalarla okur, JSON dosyalarını indirmez. Eski sürümler ve katalog güncellemesi başarısız olan yüklemeler özel depoda yer kaplamaya devam eder. Temizlik yaparken güncel katalogdaki yolları koru.
 
-1. **Görsel aç** ile PNG, WebP veya JPG seç ya da pencereye sürükle. **Arka planı otomatik ayır** opak resimlerde kenarlardaki baskın renge bağlı alanları temizler ve dış boşlukları kırpar. Gölge kalırsa renk toleransını yükselt, şekil kaybolursa azalt. Bu ayarlar özgün görselden yeniden mozaik üretir, elle yapılan değişiklikleri sıfırlar. Zaten saydam görsellerde işlem atlanır. Karmaşık fotoğraflarda önceden ayıklanmış bir görsel kullan.
+1. **Aç** ile PNG, WebP veya JPG seç ya da pencereye sürükle. **Arka planı otomatik ayır** opak resimlerde kenarlardaki baskın renge bağlı alanları temizler ve dış boşlukları kırpar. Gölge kalırsa renk toleransını yükselt, şekil kaybolursa azalt. Bu ayarlar özgün görselden yeniden mozaik üretir, elle yapılan değişiklikleri sıfırlar. Zaten saydam görsellerde işlem atlanır. Karmaşık fotoğraflarda önceden ayıklanmış bir görsel kullan.
 2. **Uzun kenar** başlangıçta 40 hücre, renk sayısı 10. Kenar boşluğu bu ölçüye dahildir. Kısa kenar görselin oranına göre hesaplanır. Zorluk seçimi bunları değiştirmez. Ayar adının üzerine gelerek açıklamayı, ↺ düğmesinde varsayılanı gör. Mevcut kare kayıtlar açıldığında şekillerini korur. Bir FCMAP dosyasını dönüştürmek için uzun kenarı seçip **Görsel ayarlarını uygula** düğmesine bas. Bu işlem veya görsel ayarını değiştirip üretmek elle yapılan düzenlemeleri sıfırlar. Önce bir kopya kaydet. JSON açıldığında yalnızca kayıtlı mozaik vardır.
 3. Renk kutusundan tonu seç veya altına altı haneli HEX kodu yaz. Numaradan fırçayı seç. Sol tuşla boya, sağ tuşla sil. Yarı saydam kenarlarda alfa eşiği %45. Palet numaraları oyun kimliğidir. Aynı tona ayarlanan iki numara farklı kaynak kalır.
 4. **Kutuları üret ve doğrula** her renkteki birim sayısını kaynak sayısıyla eşitler. Kutu miktarı minimum ve azami birim sayıları arasında rastgele seçilir. Erişilebilir kaynak sayısı daha azsa kutu küçülür. Yığma yüzdesi önceki sütunu yeniden seçme olasılığıdır. Hazır ayarlar başlangıç değerleridir, zorluk ölçümü değildir.
-5. Kutu alanında her satır bir sütun, soldaki ilk kutu öndedir. `2x7 1x3` önce 2. renkten 7, sonra 1. renkten 3 birim demektir. Boş satır boş sütundur. Elle değiştirdikten sonra **Elle düzenlenen sırayı doğrula** seç.
+5. Kutu alanında her satır bir sütun, soldaki ilk kutu öndedir. `2x7 1x3` önce 2. renkten 7, sonra 1. renkten 3 birim demektir. Boş satır boş sütundur. Elle değiştirdikten sonra **Sırayı doğrula** seç.
 6. **Oyna** bölümü gerçek sahnede açar. **Çözümü izle** seçili sırayı doğrulamadaki gibi tek tek uygular. **Paralel deneme** açıkken boş slotları hemen doldurur. Bu seçenek normal oyunu etkilemez. Her kutunun ayrı çıkış kapasitesi vardır. Dönüşteki birimler ve kaldırılmış kutular bu kapasiteyi tüketmez. Erişilebilir hedefi olmayan kutu bekler. Çözüm araması sırayla seçimleri kontrol eder. Paralel denemede boş yuvalar beklemeden doldurulur. Arılar kendi kutularına doğrulama sırasında ayrılan kaynakları toplar. Böylece farklı çıkışlardan yola çıksalar bile anahtar yolu açılır. **Sırayı doğrula** ulaşılabilen durumları dener. “Bölümün çözümü yok” bütün sıraların kilitlendiğini gösterir. “Arama sınırında bulunamadı” kanıt değildir, deneme sayısını artırıp yeniden dene.
-7. **Kaydet** ile kutuları üretmeden bile çalışmayı `.fcmap` olarak sakla. **Farklı kaydet** yeni kopyaya geçer. **Dosya aç** ile geri yüklenen çalışma kaynak görseli, ayarları, elle boyanan hücreleri, renk kilitlerini ve kutu metnini içerir. Otomatik tarama başlamaz.
-8. Oynanabilir bölüm için kutuları üret veya **Sırayı doğrula** seç. **JSON aktar** ile `res://levels/` altında oyun verisini kaydet. JSON kaynak görseli içermez.
+7. **Kaydet** ile kutuları üretmeden bile çalışmayı `.fcmap` olarak sakla. **Farklı kaydet** yeni kopyaya geçer. **Aç** ile geri yüklenen çalışma kaynak görseli, ayarları, elle boyanan hücreleri, renk kilitlerini ve kutu metnini içerir. Otomatik tarama başlamaz.
+8. Oynanabilir bölüm için kutuları üret veya **Sırayı doğrula** seç. **Diğer → Oyun dosyası aktar (JSON)** ile `res://levels/` altında oyun verisini kaydet. JSON kaynak görseli içermez.
 
 **Çıkış aralığı (ms)** kutu başına iki birim arasındaki en kısa süredir. Oyun ve atölye bu değeri [game_settings.tres](../../config/game_settings.tres) dosyasından okur. Inspector üzerinden Spawn Ms değerini değiştirip kaydet ve atölyeyi yeniden aç. Varsayılan 180 ms. Eski bölümlerdeki çıkış aralığı yok sayılır. Eşzamanlı birim sayısı yalnızca yoldaki birimlerin üst sınırıdır.
 
@@ -74,7 +100,7 @@ Android profili oyun kaynaklarını ve `levels/*.json` dosyalarını paketler. Y
 
 Panel ayırıcılarını yatay veya dikey sürükleyerek mozaik, palet, ayarlar, kutular ve çözümler için ayrılan alanı değiştir.
 
-- × ile tek bir rengi kaldır. Birkaç tonu tutmak için kilit simgelerini etkinleştirip **Yalnız kilitli renkler** düğmesine bas. Diğer renkler CIELAB uzayında en yakın tona taşınır. Boş hücreler değişmez. **Geri al** son palet birleştirmesini geri getirir.
+- × ile tek bir rengi kaldır. Birkaç tonu tutmak için kilit simgelerini etkinleştirip **Yalnız kilitli renkler** düğmesine bas. Diğer renkler CIELAB uzayında en yakın tona taşınır. Boş hücreler değişmez. Palet panelindeki **Geri al** son palet birleştirmesini geri getirir.
 - Mevcut kutuların renk numaraları güncellenir. Kaydetmeden önce sıralamayı tekrar doğrula.
 - Renk ayıklama seçenekleri Dengeli, Az renk, İnce tonlar ve Panda. Panda pembe bölgeleri ayırır ve kalan tonları siyah, koyu gri ve beyaza indirger.
 - Arka plan için Düz zemin, Hafif gölge, Hassas kenar veya Orijinal kadraj seç. **Görsel ayarlarını uygula** başlangıçtaki görseli yeniden işler. Kapalı kilit simgesi, aynı görsel yeniden işlenirken rengin ve o renkteki hücrelerin korunacağını gösterir. Izgara değişirse hücreler orantılı taşınır. Kilitler renk sınırına göre önceliklidir. Yeni görselde sıfırlanır, JSON ile kaydedilir.
@@ -107,18 +133,18 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 
 ## Özel Bloklar
 
-Bütün özel türler üstteki **Özel nesneler** sekmesindedir. **Kutular** görünümü sütunlardaki kutuları ve çekiçleri, **Harita nesneleri** görünümü tahta ve generatörleri düzenler. Her türün yüzdesi ve toplam sınırı kendi bölümündedir. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur.
+**Özel kutular** sekmesi sütunlardaki kutuları ve çekiçleri, **Harita nesneleri** sekmesi tahta ve generatörleri düzenler. Her türün yüzdesi ve toplam sınırı kendi bölümündedir. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur.
 
 Çözülmemiş taslağı .fcmap olarak saklayabilirsin. Çalışma dosyası yalnızca sabit yerleşimleri ve ayarları tutar, otomatikler yeniden üretilir. Yeniden üretimde önce sabit konumlar ayrılır. JSON içe aktarımında kesinleşmiş türler sabit sayılır. Düzeni değiştirdikten sonra **Sırayı doğrula** seçeneğini kullan. Dışa aktarım ve yayın öncesinde kayıtlı sıralar jokersiz oynatılarak kontrol edilir.
 
-### Harita nesneleri görünümü
+### Harita nesneleri sekmesi
 
 - **Seçim:** Nesneye haritada veya sağdaki listede tıkla. **Seç** aracı belgeyi değiştirmez. Esc aracı, sonra seçimi bırakır. Delete seçili nesneyi siler.
 - **Bilgi şeridi:** Etkin aracı ve haritadaki ilk sorunu gösterir.
 - **Otomatik üretim:** Ayarlar **Kutuları üret ve doğrula** ile uygulanır. **Otomatikleri sabitle** nesneleri sonraki üretimde korur.
 - **Geri alma:** Ctrl+Z ve Ctrl+Y, mozaik boyamasıyla ortak geçmişi kullanır.
 
-### Kutular görünümü
+### Özel kutular sekmesi
 
 Önce üretim sekmesinde kutuları üret veya kutu metnini yaz.
 
@@ -137,27 +163,27 @@ Her değişiklik eski çözümü geçersiz kılar. **Yeniden çözüm ara ve do�
 
 ### Bağlı kutular
 
-**Kutular** görünümünde **Bağlı** aracını seçin. İlk kutuya ve komşu sütundaki eşine tıklayın. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
+**Özel kutular** sekmesinde **Bağlı** aracını seçin. İlk kutuya ve komşu sütundaki eşine tıklayın. Bir ucu kaldırınca iki kutu da normal hale gelir. Yüzde otomatik seçim olasılığını, sınır sabit çiftler dahil toplam çift sayısını belirler. Azami sıra farkı (`max_gap`) sıfırken iki kutu aynı sırada olmalıdır.
 
 Çalışma dosyası sabit uçların konumlarını ve ayarlarını saklar. Oyun JSON’unda iki komşu sütundaki uçlar aynı boş olmayan `pair_id` metnini ve `special_type: "linked_box"` değerini taşır. İki uç da öndeyken iki boş yuva gerekir. Çözüm sırasında uçlardan birinin sütun numarası tek hamleyi temsil eder. Kutular farklı renk ve sayıda arı taşıyabilir. İkisinin de sayacı sıfırlanınca iki yuva birlikte açılır.
 
 ### Gizli kutu yığını
 
-**Kutular** görünümünde **Yığın** aracıyla ön sıranın arkasındaki normal bir kutuya tıklayın. Tıklanan kutudan itibaren ardışık normal kutular **Gizli yığın** ayarındaki üst sınıra kadar alınır. Alt sınır sağlanmazsa yerleşim reddedilir. Seçili yığının boyutu ve sayacı sağ panelden değişir. “Kalan sayıyı göster” açıksa paket ×N gösterir.
+**Özel kutular** sekmesinde **Yığın** aracıyla ön sıranın arkasındaki normal bir kutuya tıklayın. Tıklanan kutudan itibaren ardışık normal kutular **Gizli yığın** ayarındaki üst sınıra kadar alınır. Alt sınır sağlanmazsa yerleşim reddedilir. Seçili yığının boyutu ve sayacı sağ panelden değişir. “Kalan sayıyı göster” açıksa paket ×N gösterir.
 
 Çalışma dosyası üretim ayarlarını ve sabitleri saklar. Oyun JSON’unda ilk içerik kutusunun `stack_size` alanı kendisi dahil kaç kutunun pakette olduğunu, `show_count` sayacın görünürlüğünü belirtir.
 
 ### Kilit ve anahtar
 
-**Kutular** görünümünde **Kilit** aracıyla kutuya tıklayın. Anahtar rastgele bir kaynak hücresine konur. Yerini sağ paneldeki küçük haritaya tıklayarak ya da sütun ve satır yazarak değiştirin. Çift numarası 1–999 arasında ve benzersizdir. Hücreler sol üstten 1 ile başlar. Bir hücrede tek anahtar bulunur.
+**Özel kutular** sekmesinde **Kilit** aracıyla kutuya tıklayın. Anahtar rastgele bir kaynak hücresine konur. Yerini sağ paneldeki küçük haritaya tıklayarak ya da sütun ve satır yazarak değiştirin. Çift numarası 1–999 arasında ve benzersizdir. Hücreler sol üstten 1 ile başlar. Bir hücrede tek anahtar bulunur.
 
 Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik çiftleri belirler. Her turda uygun sütunlardan rastgele sırayla birer kutu seçilir. Üretim tohumu 0 ise dağılım yeniden seçilir. Aynı pozitif tohum ve aynı ayarlar sonucu tekrarlamanızı sağlar. Üretici anahtarı kaynak hücresine koyar. Boş ve erişilebilir bir hücreye elle koyarsanız kilit başlangıçta açılır. Çözümü doğruladıktan sonra dışa aktarın. JSON içinde kutunun `key` alanı çift numarasını (id) ve sıfırdan başlayan x, y koordinatlarını taşır.
 
 ### Çekiç ve tahta
 
-**Özel nesneler → Harita nesneleri** görünümünde **+ Tahta** düğmesine basıp hücreleri sürükleyerek kapatın. Numara kendiliğinden verilir. Canı sağ panelden ayarlayın. Sağ tuş hücreyi tahtadan çıkarır. Bir hücrede tek tahta bulunur. Altındaki kaynak ve anahtar, tahta kalkana kadar görünmez ve toplanamaz.
+**Harita nesneleri** sekmesinde **+ Tahta** düğmesine basıp hücreleri sürükleyerek kapatın. Numara kendiliğinden verilir. Canı sağ panelden ayarlayın. Sağ tuş hücreyi tahtadan çıkarır. Bir hücrede tek tahta bulunur. Altındaki kaynak ve anahtar, tahta kalkana kadar görünmez ve toplanamaz.
 
-Çekiç için **Kutular** görünümünde **Çekiç** aracını ve vuracağı tahtayı seçip bir kutuya tıklayın. Çekiç o kutunun önüne konur ve kutu ön sıraya gelince çalışır. Sütun sonuna da konabilir. Her çekiç bir hasar verir ve slot kullanmaz. Çekici listedeki × ile veya niteliksiz kutuda **Silgi** ile kaldırın. Tahta silinince çekiçleri de silinir. **Harita nesneleri** listesinde sarı yazılan tahtanın çekici eksiktir.
+Çekiç için **Özel kutular** sekmesinde **Çekiç** aracını ve vuracağı tahtayı seçip bir kutuya tıklayın. Çekiç o kutunun önüne konur ve kutu ön sıraya gelince çalışır. Sütun sonuna da konabilir. Her çekiç bir hasar verir ve slot kullanmaz. Çekici listedeki × ile veya niteliksiz kutuda **Silgi** ile kaldırın. Tahta silinince çekiçleri de silinir. **Harita nesneleri** listesinde sarı yazılan tahtanın çekici eksiktir.
 
 Yüzde, uygun hücrelerin tahta başlatma olasılığıdır. Üst sınır sabit tahtaları da sayar. Otomatik tahtalar için can aralığını ve en çok hücre sayısını belirleyin. **Kutuları üret ve doğrula** sabit tahtaları korur ve eksik çekiçlerini tamamlar. **Sırayı doğrula** mevcut tahtaları değiştirmez, çekiç eksikse kaç tane gerektiğini bildirir.
 
@@ -165,7 +191,7 @@ Oyun JSON’unda `boards` listesi `id`, `hp` ve `cells` ([x, y] çiftleri), `ham
 
 ### Kaynak generatörü
 
-**Harita nesneleri** görünümünde **+ Generatör** düğmesine basıp mozaikte bir hücreye tıklayın. O hücredeki kaynak kalkar ve **Besleme alanı** aracı açılır. Yenilenecek hücreleri boyayın, sağ tuş çıkarır. Renk ve kapasite sağ paneldedir. Seçili generatörü taşımak için **Generatör** aracıyla başka hücreye tıklayın.
+**Harita nesneleri** sekmesinde **+ Generatör** düğmesine basıp mozaikte bir hücreye tıklayın. O hücredeki kaynak kalkar ve **Besleme alanı** aracı açılır. Yenilenecek hücreleri boyayın, sağ tuş çıkarır. Renk ve kapasite sağ paneldedir. Seçili generatörü taşımak için **Generatör** aracıyla başka hücreye tıklayın.
 
 Makine yalnızca alanındaki kendi rengini yeniler. Her yenileme kapasiteyi bir azaltır ve bir arı daha ister. 100 kırmızı kaynak ve 20 kapasite için kutularda toplam 120 kırmızı arı gerekir.
 
