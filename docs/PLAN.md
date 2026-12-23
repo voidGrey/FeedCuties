@@ -2,7 +2,7 @@
 
 [Tamamlanan görevler](COMPLETED.md) geçmiş kartların tam metinlerini ve inceleme kayıtlarını içerir.
 
-**Son tamamlanan iş** — [034 · Çekiç ve tahta](COMPLETED.md#034).
+**Son tamamlanan iş** — [035 · Kaynak generatörü](COMPLETED.md#035).
 
 [019–024 kartları](COMPLETED.md#019) arşivlendi. [025 · Kaynak mozaiği ve bölüm atölyesi](COMPLETED.md#025) tamamlandı.
 
@@ -12,7 +12,6 @@ Açık işleri [GitHub PR listesinden](https://github.com/voidGrey/FeedCuties/pu
 
 ## Özel bloklar
 
-- 035 · Kaynak generatörü
 - 036 · Birleşik bulmacalar ve çözüm doğrulaması
 - 037 · Görsel özel kutu düzenleyicisi
 

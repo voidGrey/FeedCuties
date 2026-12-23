@@ -752,3 +752,38 @@ func test_hammers_strike_in_turn_and_reveal_the_board() -> void:
 		assert_true(game.has_won())
 		game.queue_free()
 		await get_tree().process_frame
+
+
+func test_machine_refills_the_cell_and_disappears() -> void:
+	for viewport in [Vector2(360, 640), Vector2(360, 800)]:
+		var game := MainScene.instantiate()
+		game.setup_preview(preload("res://src/core/level_json.gd").to_level({
+			"name": "Makine", "palette": ["ff7700"], "cells": [[-1], [0]], "slots": 1, "visible": 1,
+			"columns": [[{"color": 0, "remaining": 2}]],
+			"machines": [{"id": 1, "x": 0, "y": 0, "color": 0, "capacity": 1, "area": [[0, 1]]}]}))
+		add_child_autofree(game)
+		game.set_process(false)
+		game._layout(viewport)
+		game._refresh_world()
+		var panel := game.get_node("FirstEncounter")
+		assert_eq(panel._kind, "machine")
+		assert_true(panel.has_node("Panel/VBox/Example/Block/Refill"))
+		panel.get_node("Panel/VBox/Confirm").pressed.emit()
+		assert_eq(panel.get_node("Panel/VBox/Example/Block").modulate, Color(1, 0.62, 0.25, 1))
+		assert_eq(game.get_node("World/Sources/Machine_1").left, 1)
+		assert_true(game.play_column(0))
+		for step in 100:
+			game._advance_carriers(0.05)
+			if not game._incoming.is_empty():
+				break
+		assert_eq(game.session.outcome, LevelOutcome.Result.CONTINUE)
+		assert_false(game.has_node("World/Sources/Source_0_1"))
+		assert_false(game.has_node("World/Sources/Machine_1"))
+		await get_tree().create_timer(0.4).timeout
+		assert_true(game.has_node("World/Sources/Source_0_1"))
+		assert_eq(game._incoming, {})
+		for step in 100:
+			game._advance_carriers(0.1)
+		assert_true(game.has_won())
+		game.queue_free()
+		await get_tree().process_frame

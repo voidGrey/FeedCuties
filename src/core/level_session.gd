@@ -18,6 +18,10 @@ var unlocked: Array[Dictionary] = []
 var boards := {}
 ## Sahnenin sırayla canlandıracağı darbeler. Kurallar darbeyi hemen uygular.
 var strikes: Array[Dictionary] = []
+## Generatör ID'sine göre hücre, renk, kalan kapasite ve besleme alanı.
+var machines := {}
+## Sahnenin canlandıracağı yenilemeler. Kaynak kurallarda hemen yerine gelir.
+var refills: Array[Dictionary] = []
 var _remaining := 0
 var boxes: BoxSlots
 var carriers: Array[Dictionary] = []
@@ -34,13 +38,22 @@ func _init(
 	slot_count: int = 0,
 	slot_exits: Array = [],
 	carrier_limit: int = 0,
-	board_list: Array = []
+	board_list: Array = [],
+	machine_list: Array = []
 ) -> void:
 	grid = initial_grid
 	for row in grid:
 		for cell in row:
 			if cell is Dictionary and cell.has("color"):
 				_remaining += 1
+	for machine in machine_list:
+		var area := {}
+		for pair in machine.area:
+			area[Vector2i(pair[0], pair[1])] = true
+		var place := Vector2i(machine.x, machine.y)
+		grid[place.y][place.x] = "machine"
+		machines[int(machine.id)] = {"id": int(machine.id), "cell": place, "color": str(machine.color),
+			"left": int(machine.capacity), "area": area}
 	for board in board_list:
 		var under := {}
 		for pair in board.cells:
@@ -164,19 +177,58 @@ func depart(carrier_id: int) -> bool:
 
 func collect_source(carrier_id: Variant) -> bool:
 	var source := Vector2i(-1, -1)
+	var color := ""
 	for carrier in carriers:
 		if carrier.id == carrier_id and carrier.get("source") is Vector2i:
 			source = carrier.source
+			var cell: Variant = grid[source.y][source.x]
+			color = str(cell.color) if cell is Dictionary else ""
 			break
 	if not CarrierRules.collect_source(grid, carriers, boxes.slots, carrier_id):
 		return false
-	_remaining -= 1
-	for frontier in _frontiers.values():
-		frontier.opened(grid, source)
+	if not _refill(source, color):
+		_remaining -= 1
+		for frontier in _frontiers.values():
+			frontier.opened(grid, source)
 	_open_keys()
 	_reassign_targets()
 	_update_outcome()
 	return true
+
+
+## Alandaki kaynağı aynı hücrede yeniler. Hücre kapalı kaldığı için yollar değişmez.
+func _refill(source: Vector2i, color: String) -> bool:
+	for id in machines:
+		var machine: Dictionary = machines[id]
+		if machine.color != color or not machine.area.has(source):
+			continue
+		if not _wanted_in_replay(source):
+			return false
+		machine.left -= 1
+		grid[source.y][source.x] = {"color": color}
+		refills.append({"id": id, "cell": source, "left": machine.left, "from": machine.cell, "color": color})
+		if machine.left == 0:
+			machines.erase(id)
+			grid[machine.cell.y][machine.cell.x] = null
+			_frontiers.clear()
+		return true
+	return false
+
+
+## Paralel önizlemede arılar kayıttaki sırayla varmaz. Yenileme, kayıtlı çözümde
+## o hücreden daha alınacak kaynak varsa yapılır. Yoksa kapasite yanlış hücrede biter.
+func _wanted_in_replay(source: Vector2i) -> bool:
+	var replaying := false
+	for group in [boxes.slots] + boxes.columns:
+		for item in group:
+			if not item is Dictionary:
+				continue
+			for box in item.get("contents", [item]):
+				if box.has("replay_targets"):
+					replaying = true
+					if box.replay_targets.get(source, 0) > 0:
+						return true
+	return not replaying
 
 
 func deliver_to_pit(carrier_id: Variant) -> bool:
@@ -204,12 +256,26 @@ func available_counts() -> Dictionary:
 	return _frontiers[entry].counts()
 
 
+## Şu anda ulaşılabilen alanlardaki generatörlerin renk başına üreteceği ek kaynak.
+func refill_counts() -> Dictionary:
+	available_counts()
+	var sources: Dictionary = _frontiers[exits[0]].sources
+	var result := {}
+	for machine in machines.values():
+		if machine.area.keys().any(func(cell): return sources.get(machine.color, {}).has(cell)):
+			result[machine.color] = result.get(machine.color, 0) + machine.left
+	return result
+
+
 func _reassign_targets() -> void:
 	var assignments := Assignment.assign_targets(
 		grid, pit, boxes.slots, exits, slot_order, carriers, shared_limit, per_slot, _frontiers
 	)
 	_can_assign_target = not assignments.is_empty()
 	for assignment in assignments:
+		var box: Dictionary = boxes.slots[assignment.slot]
+		if box.has("replay_targets"):
+			box.replay_targets[assignment.source] -= 1
 		carriers.append({
 			"id": _next_carrier_id,
 			"slot": assignment["slot"],

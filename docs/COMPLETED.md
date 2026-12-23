@@ -35,7 +35,8 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [031](#031) | Bağlı kutu çifti | Birleşti | [#35](https://github.com/voidGrey/FeedCuties/pull/35) |
 | [032](#032) | Gizli kutu yığını | Kabul edildi · 139/139 test geçti | [#36](https://github.com/voidGrey/FeedCuties/pull/36) |
 | [033](#033) | Kilit ve anahtar | Kabul edildi · 142/142 test geçti | [#37](https://github.com/voidGrey/FeedCuties/pull/37) |
-| [034](#034) | Çekiç ve tahta | Kabul edildi · 165/165 test geçti | luna/034-cekic-tahta |
+| [034](#034) | Çekiç ve tahta | Kabul edildi · 165/165 test geçti | [#42](https://github.com/voidGrey/FeedCuties/pull/42) |
+| [035](#035) | Kaynak generatörü | Kabul edildi · 177/177 test geçti | luna/035-kaynak-generatoru |
 | [038](#038) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
 
 ## 001
@@ -691,6 +692,28 @@ Elle ve otomatik üretimde tahta ve çekiçleri eşleştir. Öğreticide hedefli
 Dolu slot, iki farklı hedef, art arda darbeler, eksik hedef, yetersiz çekiç ve tahta altından çıkan anahtarın kilidi açması.
 
 **Kabul notu** — Çekiç, önünde duran kutu sayısıyla (`row`) saklanır ve kutu metninde yer almaz. Hedef tahtası kalmayan fazla çekiç etkisiz kaybolur. Var olmayan bir ID'yi hedefleyen veri reddedilir. Tek öğretici çekici ve tahtayı birlikte anlatır.
+
+## 035
+
+### 035 · Kaynak generatörü
+
+**Önkoşul** — 034 main’e birleşmiş olmalı. 029 ortak kabul kurallarını uygula.
+
+**İlgili alanlar** — `LevelSession`, kaynak toplama, hedef rezervasyonu, yol erişimi, `generator.gd` ve mozaik editörü.
+
+## Davranış
+
+Hücre kaplayan makinenin konumu, rengi, pozitif kapasitesi ve boyanmış besleme alanı elle veya otomatik tanımlanır. Kalan kapasite görünür.
+
+Yalnız alandaki kendi rengi toplandığında aynı hücreye aynı renkte bir kaynak fırlatır. Eşzamanlı toplamalarda kapasite kadar yenile. Son üretimde makine kaybolur, hücresi açılır. Uçuşta aynı kaynağın iki kez atanmasını ve erken galibiyeti önle.
+
+Renk başına arı hesabına ek kapasiteyi bir kez kat. 100 kırmızı ve 20 ek üretim için 120 kırmızı arı gerekir. Öğreticide yenilemeyi göster.
+
+## Kabul testleri
+
+Alan dışı ve yanlış renk, beş eşzamanlı toplamada üç kapasite, aynı hücrenin tekrar beslenmesi, son üretim, açılan yol ve renk dengesi.
+
+**Kabul notu** — Makine boş bir hücrede durur, tahtanın altına konmaz. Aynı hücre iki makinenin alanındaysa listedeki ilk makine besler. Çözüm önizlemesinde yenileme, kayıtlı çözümün o hücreden daha kaynak aldığı durumda yapılır. Normal oyunda bu sınır yoktur.
 
 ## 038
 

@@ -31,6 +31,10 @@ func present(kind: String, workshop := false) -> void:
 		_title.text = "Çekiç ve Tahta"
 		_description.text = "Çekiç öne gelince kendi rengindeki tahtaya vurur. Can bitince tahta kalkar ve altındakiler açılır."
 		_show_strike()
+	if kind == "machine":
+		_title.text = "Kaynak Generatörü"
+		_description.text = "Çevrili alanda kendi rengi toplanınca aynı yere yenisini fırlatır. Üstündeki sayı bitince kaybolur."
+		_show_refill()
 	if kind == "hidden_stack":
 		_title.text = "Gizli Kutu Yığını"
 		_description.text = "Öndeki kutuyu al. Paket her seferinde bir kutu çıkarır. Son kutu çıkınca paket kaybolur."
@@ -70,6 +74,10 @@ func _confirm_explanation() -> void:
 	if _kind == "board":
 		_example.get_node("Block").modulate = _example.get_node("Block/Strike").get_child(0).modulate
 		_example.get_node("Block/Strike").free()
+		_example.get_node("Block").self_modulate = Color.WHITE
+	if _kind == "machine":
+		_example.get_node("Block").modulate = _example.get_node("Block/Refill").get_child(0).modulate
+		_example.get_node("Block/Refill").free()
 		_example.get_node("Block").self_modulate = Color.WHITE
 	if _kind == "hidden_stack":
 		_example.get_node("Block/Stack").free()
@@ -141,6 +149,45 @@ func _show_stack() -> void:
 	tween.tween_interval(0.7)
 	tween.tween_property(count, "text", "×2", 0)
 	tween.tween_callback(stack.show)
+
+
+func _show_refill() -> void:
+	var block: TextureRect = _example.get_node("Block")
+	block.self_modulate = Color.TRANSPARENT
+	var orange := block.modulate
+	block.modulate = Color.WHITE
+	var scene := Node2D.new()
+	scene.name = "Refill"
+	scene.position = block.size / 2
+	block.add_child(scene)
+	var source := Sprite2D.new()
+	source.texture = block.texture
+	source.modulate = orange
+	source.scale = Vector2.ONE * 38 / block.texture.get_width()
+	source.position = Vector2(48, 0)
+	scene.add_child(source)
+	var machine := preload("res://src/machine_view.gd").new(1)
+	scene.add_child(machine)
+	var body := Rect2(-70, -20, 40, 40)
+	var area: Array[Rect2] = [Rect2(26, -22, 44, 44)]
+	var show_left := func(left: int):
+		machine.present(body, orange, left, area)
+	show_left.call(2)
+	var tween := scene.create_tween().set_loops()
+	for left in [1, 0]:
+		tween.tween_interval(0.5)
+		tween.tween_property(source, "position:y", 46.0, 0.3)
+		tween.parallel().tween_property(source, "modulate:a", 0.0, 0.3)
+		tween.tween_callback(func():
+			source.position = Vector2(-50, 0)
+			source.modulate.a = 1.0
+			show_left.call(left))
+		tween.tween_property(source, "position", Vector2(48, 0), 0.35)
+	tween.tween_property(machine, "scale", Vector2.ZERO, 0.2)
+	tween.tween_interval(0.7)
+	tween.tween_callback(func():
+		machine.scale = Vector2.ONE
+		show_left.call(2))
 
 
 func _show_strike() -> void:

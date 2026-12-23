@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Codec := preload("res://src/core/level_json.gd")
+const MachineRules := preload("res://src/core/machine_rules.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
 
 
@@ -72,8 +73,8 @@ static func read(path: String) -> Dictionary:
 				return {}
 			if config.get("min_size", 1) > config.get("max_size", 3) or not config.get("show_count", true) is bool:
 				return {}
-		if kind == "board":
-			for key in ["min_hp", "max_hp", "size"]:
+		if kind in ["board", "machine"]:
+			for key in ["min_hp", "max_hp", "size", "min_capacity", "max_capacity", "reach"]:
 				if not Codec._integer(config.get(key, 1), 1, 999):
 					return {}
 		if not Codec._integer(config.get("max_gap", 0), 0, 999):
@@ -100,9 +101,13 @@ static func read(path: String) -> Dictionary:
 		return {}
 	var boards: Variant = doc.get("boards", [])
 	var hammers: Variant = doc.get("hammers", [])
-	if not BoardRules.problem(doc.cells, boards, hammers).is_empty():
+	var machines: Variant = doc.get("machines", [])
+	if not BoardRules.readable(boards, hammers) or not MachineRules.readable(machines):
 		return {}
 	BoardRules.normalize(boards, hammers)
+	MachineRules.normalize(machines)
+	if machines.any(func(machine): return machine.color >= doc.palette.size()):
+		return {}
 	doc.columns = []
 	doc.solutions = []
 	raw.image = null

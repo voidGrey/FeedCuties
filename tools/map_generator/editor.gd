@@ -6,6 +6,7 @@ const Workspace := preload("res://tools/map_generator/workspace.gd")
 var work_path := ""
 const Generator := preload("res://tools/map_generator/generator.gd")
 const Codec := preload("res://src/core/level_json.gd")
+const MachineRules := preload("res://src/core/machine_rules.gd")
 const BoardRules := preload("res://src/core/board_rules.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
 const Game := preload("res://scenes/main.tscn")
@@ -124,6 +125,14 @@ var stack_min := SpinBox.new()
 var stack_max := SpinBox.new()
 var stack_count := CheckBox.new()
 var pair_target := OptionButton.new()
+var machine_place: Button
+var machine_area: Button
+var machine_id := SpinBox.new()
+var machine_color := SpinBox.new()
+var machine_capacity := SpinBox.new()
+var machine_min := SpinBox.new()
+var machine_max := SpinBox.new()
+var machine_reach := SpinBox.new()
 var board_paint: Button
 var board_id := SpinBox.new()
 var board_hp := SpinBox.new()
@@ -363,14 +372,27 @@ func _ready() -> void:
 	board_paint.toggle_mode = true
 	board_paint.button_group = group
 	board_paint.tooltip_text = "Sürükleyerek hücreleri kapat. Sağ tuş kaldırır."
-	for entry in [[board_id, "Tahta ID"], [board_hp, "Can"], [hammer_column, "Çekiç sütunu"], [hammer_row, "Çekiç sırası"],
+	machine_place = _button(special_group, "Generatörü yerleştir", func(): board.tool = Canvas.Tool.MACHINE)
+	machine_place.tooltip_text = "Mozaikte bir hücreye tıkla. Hücredeki kaynak kalkar. Sağ tuş makineyi siler."
+	machine_area = _button(special_group, "Besleme alanını boya", _start_area)
+	machine_area.tooltip_text = "Makinenin yenileyeceği hücreleri boya. Sağ tuş çıkarır."
+	for button in [machine_place, machine_area]:
+		button.toggle_mode = true
+		button.button_group = group
+	for entry in [[machine_id, "Generatör ID"], [machine_color, "Renk"], [machine_capacity, "Kapasite"],
+			[machine_min, "Otomatik · en az kapasite"], [machine_max, "Otomatik · en çok kapasite"], [machine_reach, "Otomatik · alan uzaklığı"],
+			[board_id, "Tahta ID"], [board_hp, "Can"], [hammer_column, "Çekiç sütunu"], [hammer_row, "Çekiç sırası"],
 			[board_min, "Otomatik · en az can"], [board_max, "Otomatik · en çok can"], [board_size, "Otomatik · en çok hücre"]]:
 		entry[0].min_value = 1
 		entry[0].max_value = 999
 		entry[0].prefix = entry[1]
 		special_group.add_child(entry[0])
 	hammer_row.tooltip_text = "1 ilk kutudan önce, 2 ilk kutu alınınca çalışır."
-	for field in [board_min, board_max, board_size]:
+	machine_capacity.value = 5
+	machine_id.value_changed.connect(_select_machine)
+	machine_color.value_changed.connect(func(_v): _set_machine())
+	machine_capacity.value_changed.connect(func(_v): _set_machine())
+	for field in [board_min, board_max, board_size, machine_min, machine_max, machine_reach]:
 		field.value_changed.connect(_store_special_settings)
 	board_id.value_changed.connect(_select_board)
 	board_hp.value_changed.connect(_set_board_hp)
@@ -426,7 +448,7 @@ func _after_paint() -> void:
 	# Silinen tahtanın çekiçleri hedefsiz kalmasın.
 	var ids: Array = board.doc.get("boards", []).map(func(item): return item.id)
 	board.doc.hammers = board.doc.get("hammers", []).filter(func(item): return item.target in ids)
-	if special_kind.text == "board":
+	if special_kind.text in ["board", "machine"]:
 		_refresh_special_targets()
 
 
@@ -687,6 +709,7 @@ func _write_work(path: String) -> void:
 			"special_blocks": board.doc.get("special_blocks", {}),
 			"special_types": board.doc.get("special_types", []),
 			"boards": board.doc.get("boards", []), "hammers": board.doc.get("hammers", []),
+			"machines": board.doc.get("machines", []),
 			"manual_specials": _manual_special_placements()},
 		"boxes": boxes.text, "difficulty": preset.selected, "colors": color_mode.selected,
 		"background": background_mode.selected, "parallel_replay": parallel_replay.button_pressed}
@@ -888,8 +911,10 @@ func _import_specials(doc: Dictionary) -> void:
 			if kind == "linked_box":
 				settings[kind].max_gap = 999
 			box.special_fixed = true
-	for item in doc.get("boards", []) + doc.get("hammers", []):
+	for item in doc.get("boards", []) + doc.get("hammers", []) + doc.get("machines", []):
 		item.fixed = true
+	if not doc.get("machines", []).is_empty() and "machine" not in kinds:
+		kinds.append("machine")
 	if not doc.get("boards", []).is_empty() and "board" not in kinds:
 		kinds.append("board")
 	doc.special_types = kinds
@@ -916,6 +941,15 @@ func _image_ready(doc: Dictionary) -> void:
 		doc.boards = board.doc.get("boards", []).filter(func(item): return item.get("fixed", false))
 		doc.hammers = board.doc.get("hammers", []).filter(func(item): return item.get("fixed", false))
 		Palette.restore_locks(doc, board.doc, 4 if options.panda else options.colors)
+		doc.machines = []
+		for item in board.doc.get("machines", []):
+			if not item.get("fixed", false):
+				continue
+			var machine: Dictionary = item.duplicate(true)
+			machine.color = Palette.nearest(doc.palette, board.doc.palette[item.color])
+			if machine.y < doc.cells.size() and machine.x < doc.cells[0].size():
+				doc.cells[machine.y][machine.x] = -1
+			doc.machines.append(machine)
 		if priority_colors.size() == board.doc.palette.size():
 			new_priority = range(doc.palette.size())
 		else:
@@ -1131,12 +1165,12 @@ func _generate(rebuild: bool) -> void:
 		return
 	if not rebuild:
 		doc.columns = _read_columns()
-		var issue := BoardRules.problem(doc.cells, doc.get("boards", []), doc.get("hammers", []), doc.columns)
+		var issue := _map_problem(doc)
 		if not issue.is_empty():
 			status.text = issue
 			return
 		if Codec.decode(doc).is_empty():
-			status.text = "Kutu biçimini ve her rengin toplam birim sayısını kontrol edin."
+			status.text = "Kutu biçimini ve her rengin toplam birim sayısını kontrol edin. Generatör kapasitesi de arı ister."
 			return
 		options.columns = doc.columns.size()
 	_begin("Kutular hazırlanıyor" if rebuild else "Kutu sırası doğrulanıyor", generator.generate.bind(doc, options, rebuild))
@@ -1222,13 +1256,21 @@ func _finish(doc: Dictionary) -> void:
 	status.text = "%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir." % lines.size()
 
 
+func _map_problem(doc: Dictionary) -> String:
+	var boards: Array = doc.get("boards", [])
+	var issue := BoardRules.problem(doc.cells, boards, doc.get("hammers", []), doc.columns)
+	if issue.is_empty():
+		issue = MachineRules.problem(doc.cells, doc.palette.size(), doc.get("machines", []), boards, doc.columns)
+	return issue
+
+
 func _verified(preview = null) -> bool:
 	if busy or solutions.text.is_empty() or title.text.strip_edges().is_empty():
 		status.text = "Bölüm adını girin ve önce kutuları doğrulayın."
 		return false
 	board.doc.name = title.text.strip_edges()
 	var export := _game_export_doc()
-	var issue := BoardRules.problem(export.cells, export.get("boards", []), export.get("hammers", []), export.columns)
+	var issue := _map_problem(export)
 	if not issue.is_empty():
 		status.text = issue
 		return false
@@ -1260,6 +1302,8 @@ func _refresh_special_targets() -> void:
 		kinds.append("lock_box")
 	if not board.doc.is_empty() and "board" not in kinds:
 		kinds.append("board")
+	if not board.doc.is_empty() and "machine" not in kinds:
+		kinds.append("machine")
 	pair_target.clear()
 	var previous := special_kind.text
 	special_kind.clear()
@@ -1295,6 +1339,9 @@ func _refresh_special_targets() -> void:
 	for item in board.doc.get("boards", []):
 		special_target.add_item("Tahta %d · %d can · %d hücre" % [item.id, item.hp, item.cells.size()])
 		special_target.set_item_metadata(special_target.item_count - 1, ["board", item])
+	for item in board.doc.get("machines", []):
+		special_target.add_item("Generatör %d · renk %d · %d kapasite" % [item.id, item.color + 1, item.capacity])
+		special_target.set_item_metadata(special_target.item_count - 1, ["machine", item])
 	for item in board.doc.get("hammers", []):
 		special_target.add_item("Çekiç · sütun %d · sıra %d → tahta %d" % [item.column + 1, item.row + 1, item.target])
 		special_target.set_item_metadata(special_target.item_count - 1, ["hammer", item])
@@ -1339,7 +1386,15 @@ func _on_special_kind_changed(index: int) -> void:
 		control.visible = kind == "hidden_stack"
 	for control in [board_paint, board_id, board_hp, hammer_column, hammer_row, board_min, board_max, board_size]:
 		control.visible = kind == "board"
-	if kind != "board" and board.tool == Canvas.Tool.BOARD:
+	for control in [machine_place, machine_area, machine_id, machine_color, machine_capacity, machine_min, machine_max, machine_reach]:
+		control.visible = kind == "machine"
+	machine_min.set_value_no_signal(config.get("min_capacity", 3))
+	machine_max.set_value_no_signal(config.get("max_capacity", 8))
+	machine_reach.set_value_no_signal(config.get("reach", 2))
+	if kind == "machine":
+		machine_color.max_value = board.doc.palette.size()
+		_select_machine(machine_id.value)
+	if (kind != "board" and board.tool == Canvas.Tool.BOARD) or (kind != "machine" and board.tool in [Canvas.Tool.MACHINE, Canvas.Tool.AREA]):
 		board.tool = Canvas.Tool.BRUSH
 		tool_buttons[0].button_pressed = true
 	board_min.set_value_no_signal(config.get("min_hp", 1))
@@ -1365,6 +1420,12 @@ func _on_special_kind_changed(index: int) -> void:
 		special_summary.text = "Tahta · %d toplam, %d sabitlenmiş · %d çekiç" % [boards.size(),
 			boards.filter(func(item): return item.get("fixed", false)).size(), board.doc.get("hammers", []).size()]
 		return
+	if kind == "machine":
+		var machines: Array = board.doc.get("machines", [])
+		special_summary.text = "Generatör · %d toplam, %d sabitlenmiş · %d ek arı" % [machines.size(),
+			machines.filter(func(item): return item.get("fixed", false)).size(),
+			machines.reduce(func(sum, item): return sum + item.capacity, 0)]
+		return
 	if kind == "linked_box":
 		count >>= 1
 		fixed_count >>= 1
@@ -1384,21 +1445,54 @@ func _store_special_settings(_value: float) -> void:
 	settings[kind] = {"percent": int(special_percent.value), "limit": int(special_limit.value)}
 	if kind == "linked_box":
 		settings[kind].max_gap = int(pair_gap.value)
+	elif kind == "machine":
+		_order_range(machine_min, machine_max, _value)
+		settings[kind].merge({"min_capacity": int(machine_min.value), "max_capacity": int(machine_max.value), "reach": int(machine_reach.value)})
 	elif kind == "board":
-		if board_max.value < board_min.value:
-			if _value == board_min.value:
-				board_max.set_value_no_signal(board_min.value)
-			else:
-				board_min.set_value_no_signal(board_max.value)
+		_order_range(board_min, board_max, _value)
 		settings[kind].merge({"min_hp": int(board_min.value), "max_hp": int(board_max.value), "size": int(board_size.value)})
 	elif kind == "hidden_stack":
-		if stack_max.value < stack_min.value:
-			if _value == stack_min.value:
-				stack_max.set_value_no_signal(stack_min.value)
-			else:
-				stack_min.set_value_no_signal(stack_max.value)
+		_order_range(stack_min, stack_max, _value)
 		settings[kind].merge({"min_size": int(stack_min.value), "max_size": int(stack_max.value), "show_count": stack_count.button_pressed})
 	board.doc.special_blocks = settings
+	_invalidate()
+
+
+# Son değiştirilen sınır diğerini kendine taşır.
+func _order_range(low: SpinBox, high: SpinBox, changed: float) -> void:
+	if high.value >= low.value:
+		return
+	if changed == low.value:
+		high.set_value_no_signal(low.value)
+	else:
+		low.set_value_no_signal(high.value)
+
+
+func _start_area() -> void:
+	board.tool = Canvas.Tool.AREA
+	if board.current_machine().is_empty():
+		status.text = "Önce generatörü mozaiğe yerleştirin."
+
+
+func _select_machine(id: float) -> void:
+	board.machine_id = int(id)
+	var item := board.current_machine()
+	if not item.is_empty():
+		machine_color.set_value_no_signal(item.color + 1)
+		machine_capacity.set_value_no_signal(item.capacity)
+	board.machine_color = int(machine_color.value) - 1
+	board.machine_capacity = int(machine_capacity.value)
+
+
+func _set_machine() -> void:
+	board.machine_color = int(machine_color.value) - 1
+	board.machine_capacity = int(machine_capacity.value)
+	var item := board.current_machine()
+	if item.is_empty():
+		return
+	item.merge({"color": board.machine_color, "capacity": board.machine_capacity, "fixed": true}, true)
+	board.queue_redraw()
+	_refresh_special_targets()
 	_invalidate()
 
 
@@ -1452,6 +1546,9 @@ func _inside_stack(target: Array) -> bool:
 
 
 func _special_add() -> void:
+	if special_kind.text == "machine":
+		status.text = "Generatörü yerleştir düğmesini seçip mozaikte bir hücreye tıklayın."
+		return
 	if special_kind.text == "board":
 		_hammer_add()
 		return
@@ -1538,6 +1635,8 @@ func _special_remove() -> void:
 		if target[0] == "board":
 			board.doc.boards = board.doc.boards.filter(func(item): return not is_same(item, target[1]))
 			board.doc.hammers = board.doc.get("hammers", []).filter(func(item): return item.target != target[1].id)
+		elif target[0] == "machine":
+			board.doc.machines = board.doc.machines.filter(func(item): return not is_same(item, target[1]))
 		else:
 			board.doc.hammers = board.doc.hammers.filter(func(item): return not is_same(item, target[1]))
 		board.queue_redraw()
@@ -1587,7 +1686,7 @@ func _game_export_doc() -> Dictionary:
 		result.settings.erase("special_types")
 		result.settings.erase("special_blocks")
 		result.settings.erase("manual_placements")
-	for key in ["boards", "hammers"]:
+	for key in ["boards", "hammers", "machines"]:
 		for item in result.get(key, []):
 			item.erase("fixed")
 		if result.get(key, []).is_empty():

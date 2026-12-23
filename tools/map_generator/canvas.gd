@@ -5,10 +5,14 @@ signal zoom_changed(percent: int)
 signal picked(index: int)
 
 const BoardView := preload("res://src/board_view.gd")
-enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK, BOARD }
+enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK, BOARD, MACHINE, AREA }
 ## Tahta aracının boyadığı tahta. Hücreler sürüklenerek eklenir, sağ tuşla çıkarılır.
 var board_id := 1
 var board_hp := 1
+## Generatör araçlarının düzenlediği makine. MACHINE yerini seçer, AREA besleme alanını boyar.
+var machine_id := 1
+var machine_color := 0
+var machine_capacity := 5
 var tool := Tool.BRUSH
 var doc := {}
 var brush := 0
@@ -81,6 +85,18 @@ func _draw() -> void:
 			var index: int = doc.cells[y][x]
 			var tint: Color = colors[index] if index >= 0 else Color("26334a")
 			draw_rect(Rect2(area.position + Vector2(x, y) * unit, Vector2.ONE * (unit - gap)), tint)
+	for machine in doc.get("machines", []):
+		var tint: Color = colors[machine.color] if machine.color < colors.size() else Color.WHITE
+		for pair in machine.area:
+			var cell := Rect2(area.position + Vector2(pair[0], pair[1]) * unit, Vector2.ONE * (unit - gap))
+			draw_rect(cell.grow(-unit * 0.18), Color("101721"), false, maxf(2.0, unit * 0.16))
+			draw_rect(cell.grow(-unit * 0.18), Color.WHITE, false, maxf(1.0, unit * 0.06))
+		var body := Rect2(area.position + Vector2(machine.x, machine.y) * unit, Vector2.ONE * unit)
+		draw_rect(body, Color.WHITE)
+		draw_rect(body.grow(-unit * 0.14), tint)
+		var caption := "G%d · %d" % [machine.id, machine.capacity]
+		draw_string_outline(ThemeDB.fallback_font, body.position + Vector2(2, 13), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color("101721"))
+		draw_string(ThemeDB.fallback_font, body.position + Vector2(2, 13), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	for board in doc.get("boards", []):
 		var tint := BoardView.tint(board.id)
 		for pair in board.cells:
@@ -134,20 +150,27 @@ func _gui_input(event: InputEvent) -> void:
 				brush = index
 				picked.emit(index)
 			return
+		if tool == Tool.AREA and current_machine().is_empty():
+			return
 		last = p
-		drawing = tool in [Tool.BRUSH, Tool.ERASE, Tool.BOARD] or event.button_index == MOUSE_BUTTON_RIGHT
+		drawing = tool in [Tool.BRUSH, Tool.ERASE, Tool.BOARD, Tool.MACHINE, Tool.AREA] or event.button_index == MOUSE_BUTTON_RIGHT
 		if not drawing and doc.cells[p.y][p.x] == target:
 			return
 		history.append({"cells": doc.cells.duplicate(true), "boards": doc.get("boards", []).duplicate(true),
-			"hammers": doc.get("hammers", []).duplicate(true)})
+			"hammers": doc.get("hammers", []).duplicate(true), "machines": doc.get("machines", []).duplicate(true)})
 		if history.size() > 20:
 			history.pop_front()
 	if drawing:
 		var steps := maxi(1, maxi(absi(last.x - p.x), absi(last.y - p.y)))
 		for i in steps + 1:
 			var cell := Vector2i(Vector2(last).lerp(Vector2(p), float(i) / steps).round())
+			var adding: bool = not event.button_mask & MOUSE_BUTTON_MASK_RIGHT
 			if tool == Tool.BOARD:
-				_paint_board(cell, not event.button_mask & MOUSE_BUTTON_MASK_RIGHT)
+				_paint_board(cell, adding)
+			elif tool == Tool.MACHINE:
+				_place_machine(cell, adding)
+			elif tool == Tool.AREA:
+				_paint_area(cell, adding)
 			else:
 				doc.cells[cell.y][cell.x] = target
 		last = p
@@ -194,6 +217,38 @@ func _paint_board(cell: Vector2i, covered: bool) -> void:
 		own.fixed = true
 		own.cells.append([cell.x, cell.y])
 	doc.boards = boards.filter(func(board): return not board.cells.is_empty())
+
+
+func current_machine() -> Dictionary:
+	for machine in doc.get("machines", []):
+		if machine.id == machine_id:
+			return machine
+	return {}
+
+
+# Makine boş hücrede durur. Yerleştiği hücredeki kaynağı kaldırır.
+func _place_machine(cell: Vector2i, adding: bool) -> void:
+	var machines: Array = doc.get("machines", [])
+	if not adding:
+		doc.machines = machines.filter(func(machine): return machine.x != cell.x or machine.y != cell.y)
+		return
+	var machine := current_machine()
+	if machine.is_empty():
+		machine = {"id": machine_id, "color": machine_color, "capacity": machine_capacity, "area": []}
+		machines.append(machine)
+	machine.merge({"x": cell.x, "y": cell.y, "fixed": true}, true)
+	doc.cells[cell.y][cell.x] = -1
+	doc.machines = machines
+
+
+func _paint_area(cell: Vector2i, adding: bool) -> void:
+	var machine := current_machine()
+	if machine.is_empty():
+		return
+	machine.fixed = true
+	machine.area = machine.area.filter(func(pair): return pair[0] != cell.x or pair[1] != cell.y)
+	if adding:
+		machine.area.append([cell.x, cell.y])
 
 
 func undo() -> void:

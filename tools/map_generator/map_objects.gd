@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Tahtaları ve çekiçlerini bulunan çözüm sırasına göre yerleştirir.
+## Generatörleri kutulardan önce, tahta ve çekiçleri bulunan çözüm sırasına göre yerleştirir.
 const Codec := preload("res://src/core/level_json.gd")
 const Data := preload("res://src/core/level_data.gd")
 const Outcome := preload("res://src/core/level_outcome.gd")
@@ -8,9 +8,10 @@ const BoardRules := preload("res://src/core/board_rules.gd")
 
 
 ## Otomatik tahtaları kaldırır. Çekici eksik sabit tahtaları, sıra kurulana kadar ayırıp döndürür.
-static func begin(doc: Dictionary) -> Array:
+static func begin(doc: Dictionary, options: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var boards: Array = doc.get("boards", []).filter(func(board): return board.get("fixed", false))
 	var hammers: Array = doc.get("hammers", []).filter(func(hammer): return hammer.get("fixed", false))
+	_place_machines(doc, boards, options, rng)
 	doc.boards = []
 	doc.hammers = []
 	var held := []
@@ -22,6 +23,59 @@ static func begin(doc: Dictionary) -> Array:
 			doc.boards.append(board)
 			doc.hammers.append_array(own)
 	return held
+
+
+# Kaynağa komşu boş hücreleri dener. Alan, yakındaki aynı renkli kaynaklardır.
+static func _place_machines(doc: Dictionary, boards: Array, options: Dictionary, rng: RandomNumberGenerator) -> void:
+	doc.machines = doc.get("machines", []).filter(func(machine): return machine.get("fixed", false))
+	var config: Dictionary = options.get("special_blocks", {}).get("machine", {})
+	var limit: int = int(config.get("limit", 0)) - doc.machines.size()
+	var chance := int(config.get("percent", 0))
+	if limit <= 0 or chance <= 0:
+		return
+	var used := {}
+	var ids := {}
+	for machine in doc.machines:
+		ids[machine.id] = true
+		used[Vector2i(machine.x, machine.y)] = true
+	for board in boards:
+		for pair in board.cells:
+			used[Vector2i(pair[0], pair[1])] = true
+	for pin in options.get("manual_placements", []):
+		if pin.has("key"):
+			used[Vector2i(pin.key.x, pin.key.y)] = true
+	var size := Vector2i(doc.cells[0].size(), doc.cells.size())
+	var bounds := Rect2i(Vector2i.ZERO, size)
+	var places := []
+	for y in size.y:
+		for x in size.x:
+			var cell := Vector2i(x, y)
+			if doc.cells[y][x] >= 0 or used.has(cell):
+				continue
+			for way in [Vector2i.UP, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+				var next: Vector2i = cell + way
+				if bounds.has_point(next) and doc.cells[next.y][next.x] >= 0:
+					places.append([cell, doc.cells[next.y][next.x]])
+					break
+	var reach := int(config.get("reach", 2))
+	var id := 1
+	while limit > 0 and not places.is_empty():
+		var place: Array = places.pop_at(rng.randi_range(0, places.size() - 1))
+		if rng.randi_range(1, 100) > chance:
+			continue
+		var area := []
+		var near := Rect2i(place[0] - Vector2i.ONE * reach, Vector2i.ONE * (reach * 2 + 1)).intersection(bounds)
+		for y in range(near.position.y, near.end.y):
+			for x in range(near.position.x, near.end.x):
+				if doc.cells[y][x] == place[1]:
+					area.append([x, y])
+		while ids.has(id):
+			id += 1
+		ids[id] = true
+		var low := int(config.get("min_capacity", 3))
+		doc.machines.append({"id": id, "x": place[0].x, "y": place[0].y, "color": place[1], "area": area,
+			"capacity": rng.randi_range(low, maxi(low, int(config.get("max_capacity", 8))))})
+		limit -= 1
 
 
 ## Sıra bölümü kazandırmıyorsa veya çekiçlere yer yoksa false döner.
@@ -117,7 +171,9 @@ static func _timeline(doc: Dictionary, order: Array) -> Dictionary:
 				places.append({"column": column, "row": rows[column], "step": step})
 		while not level.carriers.is_empty():
 			var carrier: Dictionary = level.carriers[0]
-			cells[carrier.source] = step
+			# Yenilenen hücrede ilk toplama belirleyicidir.
+			if not cells.has(carrier.source):
+				cells[carrier.source] = step
 			if not level.depart(carrier.id) or not level.collect_source(carrier.id) or not level.deliver_to_pit(carrier.id):
 				return {}
 	return {"cells": cells, "places": places} if level.outcome == Outcome.Result.WIN else {}
