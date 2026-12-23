@@ -23,7 +23,7 @@
 | [tests/unit/test_level_outcome.gd](tests/unit/test_level_outcome.gd) | Teslimat, hedef atama ve kilitlenme senaryoları |
 | [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile kaynakları sıralar, route_to_source_neighbor ve route ile dört yönlü gidiş ve teslimat rotalarını üretir |
 | [tests/unit/test_grid_paths.gd](tests/unit/test_grid_paths.gd) | Dört yönlü yürüyüş, teslimat, renk, eşit mesafe ve girdi bütünlüğü |
-| [src/core/box_slots.gd](src/core/box_slots.gd) | BoxSlots.select_column sütunun tepesini ilk boş slota taşır. Son birim çıktığında slot boşalır. |
+| [src/core/box_slots.gd](src/core/box_slots.gd) | BoxSlots.select_column sütunun tepesini ilk boş slota taşır. Son birim çıktığında slot boşalır. Gizli yığın öndeki boşluğu sıradaki kutuyla doldurur. Son çıkışta paket kalkar. |
 | [tests/unit/test_box_slots.gd](tests/unit/test_box_slots.gd) | Sütun sırası, geçersiz seçim, dolu slotlar, aynı renkli kutular, teslimat ve slotun yeniden kullanımı |
 | [src/core/target_assignment.gd](src/core/target_assignment.gd) | TargetAssignment.assign_targets kaynak rezervasyonlarını ve JSON bölümlerinde her kutunun bağımsız çıkış kapasitesini gözetir. |
 | [tests/unit/test_target_assignment.gd](tests/unit/test_target_assignment.gd) | Tek hedef için yarış, slot önceliği, erişim, yüklü taşıyıcılar ve kapasite |
