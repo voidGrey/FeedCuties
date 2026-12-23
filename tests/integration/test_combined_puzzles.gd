@@ -81,6 +81,19 @@ static func _shuffled(level: Dictionary, order: Array, rng: RandomNumberGenerato
 	return session
 
 
+func test_parallel_arrivals_match_serial_and_honor_cancellation() -> void:
+	var doc := _decoded()
+	var order: Array = Generator.solve(doc, 1000).order
+	var level := Codec.to_level(doc)
+	var serial := Generator.Difficulty._check_arrivals(level, order, 0, 17, 1, null)
+	assert_true(serial)
+	assert_eq(Generator.Difficulty.survives_arrivals(doc, order, 17), serial)
+	assert_false(Generator.Difficulty.survives_arrivals(doc, [], 17))
+	var job := Generator.new()
+	job.cancel()
+	assert_false(Generator.Difficulty.survives_arrivals(doc, order, 17, job))
+
+
 func test_combined_level_uses_every_mechanic_and_is_solved_repeatably() -> void:
 	var doc := _decoded()
 	assert_false(doc.is_empty())
@@ -397,7 +410,7 @@ func test_manual_edit_survives_save_export_and_replay_and_blocks_unsolvable_draf
 
 func test_older_levels_still_win_with_their_saved_moves() -> void:
 	for name in ["filiz", "panda", "dinazor", "penguen", "unicorn"]:
-		var doc := Codec.decode(JSON.parse_string(FileAccess.get_file_as_string("res://levels/%s.json" % name)))
+		var doc := Codec.decode(JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/levels/%s.json" % name)))
 		assert_false(doc.is_empty())
 		assert_gt(doc.solutions.size(), 0)
 		# Panda 50 sıra taşır. Baştan ve sondan birer sıra gerilemeyi yakalamaya yeter.

@@ -12,6 +12,10 @@ Açık işleri [GitHub PR listesinden](https://github.com/voidGrey/FeedCuties/pu
 
 ## Özel bloklar
 
-029–037 kartları tamamlandı. Açık kart yok. Yeni kart 040 numarasını alır.
+029–037 kartları tamamlandı.
 
 Ortak kabul kuralları [029 arşivinde](COMPLETED.md#029) yer alır.
+
+## Bölüm editörü
+
+[040 · Çözüm aramasını hızlandırma](COMPLETED.md#040) tamamlandı. Sıradaki kart 041.

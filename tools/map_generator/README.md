@@ -90,6 +90,12 @@ Kutu ortalaması hücreye düşen pikselleri saydamlıklarına göre ortalar. Tr
 
 Lanczos ince çizgileri yumuşatır. Point her hücre için tek piksel seçer. Baskın renk yakın tonların kapladığı alanı karşılaştırır. İnce çizgiler kopuyorsa Lanczos seç veya uzun kenarı artır. Doygunluk ve kontrast %0–200 arasında ayarlanır. Renkler palet oluşturulmadan önce değişir. FCMAP dosyası kullandığın sayısal değerleri ve yöntemi saklar.
 
+## Çözüm araması
+
+Editör yeni bir hamle denerken açık yolları ve renklere göre erişilebilir kaynakları önceki durumdan kopyalar. Bir dalda açılan yol diğer seçenekleri etkilemez. Hamlelerin denenme sırası ve arama sınırı aynı kalır.
+
+Üretim sırasında editör, bulunan sırayı 16 farklı arı varış düzeniyle sınar. Bu denemeler işlemcide en fazla sekiz işçiye dağıtılır. Her deneme kendi oyun oturumunu kullanır. Rastgelelik tohumu deneme numarasından geldiği için çekirdek sayısı sonucu değiştirmez.
+
 ## Oyun bağlantısı
 
 `main.tscn` kökünde Inspector'daki **Level File** alanına JSON seç. Boşsa Renkli kavşak açılır. Örnek dosya `res://levels/filiz.json`. JSON sürüm 1 dizinleri sıfırdan başlar. Hücrelerde -1 boştur. Yükleme sırasında resmin altına boş bir geçiş satırı eklenir. Giriş ile çukur bu satırın ortasındadır.

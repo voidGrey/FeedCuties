@@ -346,7 +346,7 @@ func test_opaque_edges_generate_two_distinct_solutions_and_survive_json() -> voi
 
 func test_saved_example_can_be_played_in_main() -> void:
 	var game := preload("res://scenes/main.tscn").instantiate()
-	game.level_file = "res://levels/filiz.json"
+	game.level_file = "res://tests/fixtures/levels/filiz.json"
 	add_child_autofree(game)
 	game.set_process(false)
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(game.level_file))

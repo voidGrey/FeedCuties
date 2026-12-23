@@ -182,3 +182,8 @@ Kurallar `src/core/luck/` içinde sahnesizdir, benzetim ve oyun aynı kodu kulla
 Her joker renk dengesini korur: silinen kaynağın karşılığı olan birim aynı anda düşer. Aksi hâlde artan kutular slotları kilitlerdi. Joker, geçerli hedef seçilince ve kayıt başarılı olunca harcanır.
 Bomba alanı resimle büyür. 48 hücrelik resimlerde 4×4 bomba kilitlenmeyi rastgele hedefle %2–28 açabildi, 8×8 %12–75.
 Jokerler önce gold ile satılıyordu. Satış, şans makinesi gelince kalktı.
+
+## 040 · Çözüm araması
+
+LevelSession.branch açık yolları ve erişilebilir kaynakları bağımsız kopyalar. Böylece her hamlede aynı yolları yeniden taramadan dalları ayrı tutar.
+Varış denemeleri ayrı oturumlarda çalışır. Deneme numarasından türetilen tohumlar, işlemci sayısı değiştiğinde de aynı varış sıralarını sağlar.
