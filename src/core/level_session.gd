@@ -14,6 +14,10 @@ var per_slot := 0
 var _frontiers := {}
 var locked: Array[Dictionary] = []
 var unlocked: Array[Dictionary] = []
+## Tahta ID'sine göre kalan can ve hücrelerin altındaki içerik.
+var boards := {}
+## Sahnenin sırayla canlandıracağı darbeler. Kurallar darbeyi hemen uygular.
+var strikes: Array[Dictionary] = []
 var _remaining := 0
 var boxes: BoxSlots
 var carriers: Array[Dictionary] = []
@@ -29,13 +33,22 @@ func _init(
 	box_columns: Array = [],
 	slot_count: int = 0,
 	slot_exits: Array = [],
-	carrier_limit: int = 0
+	carrier_limit: int = 0,
+	board_list: Array = []
 ) -> void:
 	grid = initial_grid
 	for row in grid:
 		for cell in row:
 			if cell is Dictionary and cell.has("color"):
 				_remaining += 1
+	for board in board_list:
+		var under := {}
+		for pair in board.cells:
+			var cell := Vector2i(pair[0], pair[1])
+			under[cell] = grid[cell.y][cell.x]
+			# Yol bulma, renk taşımayan dolu hücreyi engel sayar.
+			grid[cell.y][cell.x] = "board"
+		boards[int(board.id)] = {"id": int(board.id), "hp": int(board.hp), "max": int(board.hp), "cells": under}
 	pit = pit_cell
 	boxes = SlotModel.new(box_columns, slot_count)
 	exits = slot_exits.duplicate()
@@ -44,8 +57,36 @@ func _init(
 		for box in column:
 			if box.has("key"):
 				locked.append(box)
-	_open_keys()
+	run_hammers()
 	_update_outcome()
+
+
+## Ön sıraya gelen çekiçleri soldan sağa birer birer çalıştırır.
+func run_hammers() -> void:
+	var striking := true
+	while striking:
+		striking = false
+		for column in boxes.columns.size():
+			var hammer := boxes.take_hammer(column)
+			if hammer.is_empty():
+				continue
+			striking = true
+			_strike(column, int(hammer.target))
+	_open_keys()
+
+
+## Hedefi kalmayan çekiç etkisiz kaybolur.
+func _strike(column: int, target: int) -> void:
+	var board: Dictionary = boards.get(target, {})
+	if not board.is_empty():
+		board.hp -= 1
+		if board.hp == 0:
+			boards.erase(target)
+			for cell in board.cells:
+				grid[cell.y][cell.x] = board.cells[cell]
+			# Birden çok hücre aynı anda açılabilir. Mesafeler gerektiğinde yeniden hesaplanır.
+			_frontiers.clear()
+	strikes.append({"column": column, "target": target, "left": board.get("hp", 0), "board": board})
 
 
 func _open_keys() -> void:
@@ -78,6 +119,7 @@ func select_column(column_index: int) -> bool:
 			carrier.slot = boxes.moved.get(carrier.slot, carrier.slot)
 	for slot in boxes.entered:
 		slot_order.append(slot)
+	run_hammers()
 	_reassign_targets()
 	_update_outcome()
 	return true

@@ -706,3 +706,49 @@ func test_hidden_stack_at_portrait_sizes() -> void:
 			assert_eq(game.session.boxes.columns[0][1], {"color": "0", "remaining": 1})
 			game.queue_free()
 			await get_tree().process_frame
+
+
+func test_hammers_strike_in_turn_and_reveal_the_board() -> void:
+	for viewport in [Vector2(360, 640), Vector2(360, 800)]:
+		var game := MainScene.instantiate()
+		var box := {"color": 0, "remaining": 1}
+		game.setup_preview(preload("res://src/core/level_json.gd").to_level({
+			"name": "Tahta", "palette": ["ff7700"], "cells": [[0, 0]], "slots": 1, "visible": 2,
+			"columns": [[box, box.duplicate()]], "boards": [{"id": 3, "hp": 2, "cells": [[0, 0]]}],
+			"hammers": [{"column": 0, "row": 1, "target": 3}, {"column": 0, "row": 1, "target": 3}]}))
+		add_child_autofree(game)
+		game.set_process(false)
+		game._layout(viewport)
+		game._refresh_world()
+		var panel := game.get_node("FirstEncounter")
+		assert_eq(panel._kind, "board")
+		assert_true(panel.has_node("Panel/VBox/Example/Block/Strike"))
+		panel.get_node("Panel/VBox/Confirm").pressed.emit()
+		assert_false(panel.visible)
+		assert_eq(game.get_node("World/Boxes/Box_0_1/Count").text, "#3")
+		assert_false(game.has_node("World/Sources/Source_0_0"))
+		var view: Node2D = game.get_node("World/Sources/Board_3")
+		assert_eq(view.left, 2)
+		assert_true(game.display_regions.board.encloses(view.cells[0]))
+		assert_true(game.play_column(0))
+		assert_true(game.session.boards.is_empty())
+		assert_eq(game.session.boxes.columns[0].size(), 1)
+		# Kural hemen işler, tahta ilk vuruş görünene kadar iki canla kalır.
+		assert_eq(view.left, 2)
+		assert_true(game.is_in_motion())
+		game._advance_carriers(game.FLIGHT_SECONDS)
+		game._advance_carriers(game.STRIKE_SECONDS + 0.01)
+		assert_eq(view.left, 1)
+		assert_eq(game._strikes.size(), 1)
+		assert_true(game._carrier_motion.values().all(func(motion): return not motion.departed))
+		game._advance_carriers(game.STRIKE_SECONDS)
+		assert_false(game.has_node("World/Sources/Board_3"))
+		assert_true(game.has_node("World/Sources/Source_0_0"))
+		for step in 60:
+			game._advance_carriers(0.2)
+		assert_true(game.play_column(0))
+		for step in 60:
+			game._advance_carriers(0.2)
+		assert_true(game.has_won())
+		game.queue_free()
+		await get_tree().process_frame

@@ -35,7 +35,8 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [031](#031) | Bağlı kutu çifti | Birleşti | [#35](https://github.com/voidGrey/FeedCuties/pull/35) |
 | [032](#032) | Gizli kutu yığını | Kabul edildi · 139/139 test geçti | [#36](https://github.com/voidGrey/FeedCuties/pull/36) |
 | [033](#033) | Kilit ve anahtar | Kabul edildi · 142/142 test geçti | [#37](https://github.com/voidGrey/FeedCuties/pull/37) |
-| [034](#034) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
+| [034](#034) | Çekiç ve tahta | Kabul edildi · 165/165 test geçti | luna/034-cekic-tahta |
+| [038](#038) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
 
 ## 001
 
@@ -671,7 +672,31 @@ Başta açık yol, sonradan erişim, arkadaki kilit, iki bağımsız çift, hata
 
 ## 034
 
-### 034 · Ek slot jokeri
+### 034 · Çekiç ve tahta
+
+**Önkoşul** — 033 main’e birleşmiş olmalı. 029 ortak kabul kurallarını uygula.
+
+**İlgili alanlar** — `LevelSession`, sütun ilerlemesi, yol ve hedef seçimi, mozaik katmanı ve atölye.
+
+## Davranış
+
+Tahtayı serbest hücre boyamasıyla düzenle. ID ve pozitif can ver. Altındaki kaynak ve anahtar gizlenir, geçiş, toplama ve anahtara erişim engellenir. Kalan can görünür, darbeler çatlak oluşturur.
+
+Çekiç sütun, sıra ve hedef ID ile tanımlanır. Ön sırada otomatik çalışır, slot kullanmadan hedefe bir hasar verir ve yok olur. Eşzamanlı çekiçleri kısa aralarla sırala. Sıfır canda tahtayı kaldır, yolları, anahtarları ve hedefleri yeniden değerlendir.
+
+Elle ve otomatik üretimde tahta ve çekiçleri eşleştir. Öğreticide hedefli darbeyi göster.
+
+## Kabul testleri
+
+Dolu slot, iki farklı hedef, art arda darbeler, eksik hedef, yetersiz çekiç ve tahta altından çıkan anahtarın kilidi açması.
+
+**Kabul notu** — Çekiç, önünde duran kutu sayısıyla (`row`) saklanır ve kutu metninde yer almaz. Hedef tahtası kalmayan fazla çekiç etkisiz kaybolur. Var olmayan bir ID'yi hedefleyen veri reddedilir. Tek öğretici çekici ve tahtayı birlikte anlatır.
+
+## 038
+
+### 038 · Ek slot jokeri
+
+**Numara notu** — PR #40 bu kartı 034 numarasıyla birleştirdi. 034 çekiç ve tahta kartına ait olduğu için kart 038 oldu.
 
 **Hedef** — Oyuncu gold karşılığında bulunduğu bölüme bir slot ekler ve kilitlenmeden çıkar. Karıştırma, dondurma, joker envanteri ve kalıcı slotlar kapsam dışı.
 

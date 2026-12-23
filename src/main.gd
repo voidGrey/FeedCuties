@@ -37,6 +37,12 @@ var _preview_index := -1
 var _free := false
 var _background := false
 const KeyBadge = preload("res://src/key_badge.gd")
+const BoardView = preload("res://src/board_view.gd")
+const HAMMER := preload("res://art/hammer.svg")
+const STRIKE_SECONDS := 0.45
+const STRIKE_GAP := 0.2
+## Kuralları işlenmiş, vuruşu henüz ekranda tamamlanmamış çekiçler.
+var _strikes: Array[Dictionary] = []
 var _encounter_records: Dictionary = {}
 var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
@@ -103,7 +109,9 @@ func load_level(level: Dictionary) -> void:
 	_carrier_motion.clear()
 	_cooldowns.clear()
 	_flights.clear()
+	_strikes.clear()
 	_layout(size)
+	_take_strikes()
 	_refresh_world()
 
 
@@ -201,6 +209,9 @@ func _process(delta: float) -> void:
 func _advance_carriers(delta: float) -> void:
 	var changed := false
 	var delays := {}
+	# Önceki kutu slota oturmadan arkasındaki çekiç vurmaya başlamaz.
+	if not _strikes.is_empty() and _flights.is_empty():
+		_advance_strikes(delta)
 	for slot in _cooldowns.keys():
 		delays[slot] = _cooldowns[slot]
 		_cooldowns[slot] -= delta
@@ -214,7 +225,7 @@ func _advance_carriers(delta: float) -> void:
 		if flight.elapsed >= FLIGHT_SECONDS:
 			_flights.erase(slot)
 			changed = true
-			_result.visible = _flights.is_empty() and not _outcome_message().is_empty()
+			_result.visible = _flights.is_empty() and _strikes.is_empty() and not _outcome_message().is_empty()
 	if not delays.is_empty():
 		_refresh_links($World/Slots)
 	if session.carriers.is_empty() and _carrier_motion.is_empty():
@@ -249,7 +260,7 @@ func _advance_carriers(delta: float) -> void:
 		var motion: Dictionary = _carrier_motion[carrier_id]
 		var remaining := delta
 		if not motion.departed:
-			if _flights.has(motion.slot) or _cooldowns.has(motion.slot) or not session.depart(carrier_id):
+			if not _strikes.is_empty() or _flights.has(motion.slot) or _cooldowns.has(motion.slot) or not session.depart(carrier_id):
 				continue
 			_cooldowns[motion.slot] = GAME_SETTINGS.spawn_ms / 1000.0
 			motion.route = GridPathsModel.route_to_source_neighbor(session.grid, motion.end_cell, motion.source_cell)
@@ -402,6 +413,7 @@ func play_column(column_index: int) -> bool:
 		_flights[slot] = {"column": col, "elapsed": 0.0, "start": box.position, "gap": display_regions.stack_gap}
 		box.reparent($World/Slots)
 		box.name = "Slot_%d" % slot
+	_take_strikes()
 	_refresh_boxes()
 	_advance_carriers(0.0)
 	return true
@@ -416,7 +428,75 @@ func has_won() -> bool:
 
 
 func is_in_motion() -> bool:
-	return not _flights.is_empty() or not session.carriers.is_empty()
+	return not _flights.is_empty() or not _strikes.is_empty() or not session.carriers.is_empty()
+
+
+func _take_strikes() -> void:
+	for event in session.strikes:
+		var wait := 0.0
+		if not _strikes.is_empty():
+			wait = maxf(0.0, STRIKE_GAP - float(_strikes.back().elapsed))
+		event.elapsed = -wait
+		_strikes.append(event)
+	session.strikes.clear()
+
+
+func _advance_strikes(delta: float) -> void:
+	var landed := false
+	for event in _strikes.duplicate():
+		event.elapsed += delta
+		if event.elapsed >= STRIKE_SECONDS:
+			if event.has("sprite"):
+				event.sprite.free()
+			_strikes.erase(event)
+			landed = true
+		elif event.elapsed >= 0:
+			_pose_strike(event)
+	if _strikes.is_empty():
+		_refresh_world()
+	elif landed:
+		_refresh_boards()
+
+
+func _pose_strike(event: Dictionary) -> void:
+	var from: Rect2 = display_regions.boxes[event.column]
+	if not event.has("sprite"):
+		event.sprite = Sprite2D.new()
+		event.sprite.texture = HAMMER
+		event.sprite.z_index = 7
+		$World/Boxes.add_child(event.sprite)
+	var sprite: Sprite2D = event.sprite
+	var view := $World/Sources.get_node_or_null("Board_%d" % event.target) as BoardView
+	var target := view.center() if view else from.get_center() + Vector2.UP * 60
+	var t: float = event.elapsed / STRIKE_SECONDS
+	var travel := smoothstep(0.0, 0.7, t)
+	sprite.position = from.get_center().lerp(target, travel)
+	sprite.rotation = lerpf(0.0, -0.9, travel) + 1.6 * smoothstep(0.75, 1.0, t)
+	sprite.scale = Vector2.ONE * minf(from.size.x, from.size.y) * 0.9 / HAMMER.get_width()
+	sprite.modulate.a = 1.0 if view else 1.0 - t
+
+
+# Sıradaki vuruş ekrana ulaşana kadar tahta önceki canıyla görünür.
+func _refresh_boards() -> void:
+	var shown := {}
+	for id in session.boards:
+		shown[id] = [session.boards[id], session.boards[id].hp]
+	for i in range(_strikes.size() - 1, -1, -1):
+		if not _strikes[i].board.is_empty():
+			shown[_strikes[i].target] = [_strikes[i].board, _strikes[i].left + 1]
+	for child in $World/Sources.get_children():
+		if child is BoardView and not shown.has(child.number):
+			child.free()
+	for id in shown:
+		var view := $World/Sources.get_node_or_null("Board_%d" % id) as BoardView
+		if not view:
+			view = BoardView.new(id)
+			$World/Sources.add_child(view)
+		var board: Dictionary = shown[id][0]
+		var rects: Array[Rect2] = []
+		for cell in board.cells:
+			rects.append(_board_cell_rect(cell.x, cell.y))
+		view.present(rects, shown[id][1], board.max)
 
 
 func _layout(view_size: Vector2) -> void:
@@ -490,6 +570,8 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 	if column_index < 0 or column_index >= session.boxes.columns.size() or box_index < 0 or box_index >= session.boxes.columns[column_index].size():
 		return {"color": "", "label": "", "remaining": 0}
 	var box: Dictionary = session.boxes.columns[column_index][box_index]
+	if box.get("special_type") == "hammer":
+		return {"color": "hammer", "label": "Çekiç", "remaining": "#%d" % box.target, "special_type": "hammer", "target": box.target}
 	if box.get("special_type") == "hidden_stack":
 		var count := "×%d" % box.contents.size() if box.show_count else ""
 		return {"color": "?", "label": "?", "remaining": count, "special_type": "hidden_stack", "hidden": true}
@@ -513,6 +595,8 @@ func _check_first_encounter() -> void:
 	var visible_boxes: Array = []
 	if not session.locked.is_empty() or not session.unlocked.is_empty():
 		visible_boxes.append({"special_type": "lock_box"})
+	if not session.boards.is_empty() or not _strikes.is_empty():
+		visible_boxes.append({"special_type": "board"})
 	for slot in session.boxes.slots:
 		if slot is Dictionary:
 			visible_boxes.append(slot)
@@ -522,6 +606,8 @@ func _check_first_encounter() -> void:
 			visible_boxes.append(session.boxes.columns[ci][bi])
 	for box in visible_boxes:
 		var kind := str(box.get("special_type", ""))
+		if kind == "hammer":
+			kind = "board"
 		if kind.is_empty() or EncounterRecords.has_seen(_encounter_records, kind):
 			continue
 		encounter.present(kind, _preview_index >= 0)
@@ -554,6 +640,8 @@ func _slot_presentation(slot_index: int = 0) -> Dictionary:
 
 
 func _presentation_color(color: String) -> Color:
+	if color == "hammer":
+		return Color.WHITE
 	if _level.has("palette"):
 		return Color(_level.palette[int(color)])
 	return BOX_COLORS.get(color, MUTED)
@@ -605,6 +693,7 @@ func _refresh_world() -> void:
 			elif $World/Sources.has_node("Source_" + key):
 				$World/Sources.get_node("Source_" + key).free()
 
+	_refresh_boards()
 	_refresh_boxes()
 
 
@@ -649,7 +738,7 @@ func _refresh_boxes() -> void:
 		_pose_flight(slot)
 	_refresh_links($World/Boxes)
 	_refresh_links($World/Slots)
-	_result.visible = _flights.is_empty() and not message.is_empty()
+	_result.visible = _flights.is_empty() and _strikes.is_empty() and not message.is_empty()
 	_slot_booster.disabled = not _can_offer_slot()
 	_slot_rescue.visible = session.outcome == LevelSessionModel.Outcome.Result.LOSS and _can_offer_slot()
 	_check_first_encounter()
@@ -670,8 +759,9 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		if layer.has_node(key):
 			layer.get_node(key).free()
 		return
-	var box := _sprite(layer, key, HIDDEN_BOX if data.get("hidden", false) else CUBE, rect, Color.WHITE if data.get("hidden", false) else _presentation_color(data.color))
-	box.modulate.a = 0.85 if data.get("hidden", false) else (0.54 if waiting else 1.0)
+	var hammer: bool = data.get("special_type") == "hammer"
+	var box := _sprite(layer, key, HAMMER if hammer else (HIDDEN_BOX if data.get("hidden", false) else CUBE), rect, Color.WHITE if data.get("hidden", false) else _presentation_color(data.color))
+	box.modulate.a = 0.85 if data.get("hidden", false) or hammer else (0.54 if waiting else 1.0)
 	var count := box.get_node_or_null("Count") as Label
 	if not count:
 		count = Label.new()
@@ -685,6 +775,8 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		count.add_theme_color_override("font_outline_color", Color("462a41"))
 		box.add_child(count)
 	count.text = str(data.remaining)
+	# Çekiç, hedef tahtanın numarasını ve rengini taşır.
+	count.self_modulate = BoardView.tint(data.target) if hammer else Color.WHITE
 	count.visible = not data.get("hidden", false) or data.get("special_type") == "hidden_stack" and data.remaining != ""
 	var special := box.get_node_or_null("SpecialType") as Label
 	if not special:
@@ -711,7 +803,7 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 	if lock:
 		count.hide()
 		box.modulate.a = 1.0
-	special.visible = not lock and data.get("pair_id") == null and not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
+	special.visible = not lock and not hammer and data.get("pair_id") == null and not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
 	special.text = "Gizli Kutu" if data.get("hidden", false) else str(data.get("special_type", "")).replace("_", " ").capitalize()
 
 
@@ -728,7 +820,12 @@ func _key_marker(id: int, cell: Vector2i) -> Node2D:
 
 
 func _refresh_keys() -> void:
+	# Yolu açan vuruş görünmeden anahtar uçmasın.
+	if not _strikes.is_empty():
+		return
 	for box in session.locked:
+		if session.grid[box.key.y][box.key.x] is String:
+			continue
 		_key_marker(int(box.key.id), Vector2i(box.key.x, box.key.y))
 	for event in session.unlocked:
 		var marker: Node2D = _key_marker(int(event.id), event.cell)

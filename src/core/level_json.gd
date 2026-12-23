@@ -1,5 +1,6 @@
 extends RefCounted
 
+const BoardRules := preload("res://src/core/board_rules.gd")
 const DIFFICULTIES := ["Easy", "Normal", "Hard", "Extreme"]
 
 static func valid_grid(cells: Variant) -> bool:
@@ -64,6 +65,8 @@ static func decode(raw: Variant) -> Dictionary:
 			box.remaining = int(box.remaining)
 			if box.has("special_type") and (not box.special_type is String or box.special_type.strip_edges().is_empty()):
 				return {}
+			if box.get("special_type") == "hammer":
+				return {}
 			counts[box.color] = counts.get(box.color, 0) - box.remaining
 	if not preload("res://src/core/special_block_rules.gd").valid_keys(doc.columns, doc.cells):
 		return {}
@@ -71,6 +74,9 @@ static func decode(raw: Variant) -> Dictionary:
 		return {}
 	if not preload("res://src/core/special_block_rules.gd").valid_pairs(doc.columns):
 		return {}
+	if not BoardRules.problem(doc.cells, doc.get("boards", []), doc.get("hammers", []), doc.columns).is_empty():
+		return {}
+	BoardRules.normalize(doc.get("boards", []), doc.get("hammers", []))
 	for count in counts.values():
 		if count != 0:
 			return {}
@@ -117,8 +123,9 @@ static func to_level(doc: Dictionary) -> Dictionary:
 		for box in column:
 			box.erase("replay_targets")
 			box.color = str(box.color)
+	BoardRules.merge(columns, doc.get("hammers", []))
 	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "grid": grid, "pit": entry, "exits": exits,
-		"columns": columns, "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
+		"columns": columns, "boards": doc.get("boards", []), "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),
 		"per_slot": doc.get("parallel", 3),
 		"visible": doc.visible, "palette": doc.palette}
 

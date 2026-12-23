@@ -100,7 +100,13 @@ BoxSlots her oturumda bu aralığı kendi kopyasında paketler. Son kutu çıkt�
 Anahtarın hücresi ve çift numarası kilitli kutuda tutulur. Böylece sütun ilerlediğinde eşleşme korunur ve ayrı bir anahtar listesi gerekmez.
 LevelSession başlangıçta ve kaynak kaldırıldığında mevcut yol bilgisini kullanarak kayıp kararından önce kilitleri açar. Animasyon süreleri çözücüyü etkilemez.
 
-### 034 · Ek slot jokeri
+### 034 · Çekiç ve tahta
+
+Tahtalar ve çekiçler bölüm verisinde kutulardan ayrı listelerdir. Böylece kutu metni, renk dengesi ve sabit kutu konumları değişmez. Çekiçler yalnızca oyun sütunları kurulurken araya girer.
+LevelSession darbeleri seçim anında işler. Sahne aynı olayları sırayla canlandırır, bu yüzden çözücü ve oyun aynı sonucu bulur.
+Otomatik tahta, altındaki ilk kaynağın toplandığı hamleden önce kırılacak çekiçlerle eşleşir. Bulunan çözüm sırası geçerli kalır.
+
+### 038 · Ek slot jokeri
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.
 Fiyat ve toplam slot sınırı `config/game_settings.tres` içindedir. Slot kilitlenmeyi açamayacaksa satılmaz, böylece oyuncu boşa gold harcamaz.

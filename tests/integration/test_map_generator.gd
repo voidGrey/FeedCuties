@@ -819,3 +819,127 @@ func test_random_locks_rotate_columns_and_repeat_with_same_seed() -> void:
 	var filled := SpecialBlockRules.apply(columns, settings, ["lock_box"], 7, cells)
 	for column in filled:
 		assert_true(column.any(func(box): return box.has("key")))
+
+
+func _board_options(limit := 2) -> Dictionary:
+	return {"columns": 3, "units": 3, "min_units": 1, "minimum": 1, "attempts": 24, "seed": 11, "cover": 20,
+		"special_types": ["board"], "special_blocks": {"board": {"percent": 100, "limit": limit, "min_hp": 1, "max_hp": 3, "size": 4}}}
+
+
+func _board_doc() -> Dictionary:
+	var cells := []
+	for y in 6:
+		cells.append([0, 0, 1, 1, 2, 2])
+	return {"version": 1, "name": "Tahta", "palette": ["ff0000", "00ff00", "0000ff"], "cells": cells, "slots": 3, "visible": 3}
+
+
+func test_generated_boards_get_matching_hammers_and_repeat_with_seed() -> void:
+	var result := Generator.new().generate(_board_doc(), _board_options(), true)
+	assert_eq(result.boards.size(), 2)
+	for item in result.boards:
+		assert_eq(result.hammers.filter(func(hammer): return hammer.target == item.id).size(), item.hp)
+		assert_between(item.cells.size(), 1, 4)
+	assert_true(Generator.wins(result, result.solutions[0]))
+	assert_false(Codec.decode(JSON.parse_string(JSON.stringify(result))).is_empty())
+	var again := Generator.new().generate(_board_doc(), _board_options(), true)
+	assert_eq(again.boards, result.boards)
+	assert_eq(again.hammers, result.hammers)
+	assert_eq(Generator.new().generate(_board_doc(), _board_options(0), true).boards, [])
+	var checked := Generator.new().generate(result.duplicate(true), _board_options(), false)
+	assert_eq(checked.boards, result.boards)
+
+
+func test_rebuild_keeps_fixed_board_and_completes_its_hammers() -> void:
+	var doc := _board_doc()
+	doc.boards = [{"id": 7, "hp": 3, "cells": [[2, 2], [3, 2]], "fixed": true}, {"id": 1, "hp": 1, "cells": [[0, 0]]}]
+	doc.hammers = [{"column": 1, "row": 1, "target": 7, "fixed": true}]
+	var result := Generator.new().generate(doc, _board_options(0), true)
+	assert_false(result.has("generation_error"))
+	assert_eq(result.boards, [doc.boards[0]])
+	assert_eq(result.hammers.size(), 3)
+	assert_true(doc.hammers[0] in result.hammers)
+	assert_true(Generator.wins(result, result.solutions[0]))
+	# Eksik çekiçle doğrulama gerekçesini bildirir.
+	result.hammers.pop_back()
+	var failed := Generator.new().generate(result, _board_options(0), false)
+	assert_string_contains(failed.generation_error, "1 çekiç eksik")
+
+
+func test_rebuild_respects_fully_paired_manual_board() -> void:
+	var doc := _board_doc()
+	doc.boards = [{"id": 2, "hp": 1, "cells": [[0, 5], [1, 5]], "fixed": true}]
+	doc.hammers = [{"column": 0, "row": 1, "target": 2, "fixed": true}]
+	var result := Generator.new().generate(doc, _board_options(0), true)
+	assert_eq(result.hammers, doc.hammers)
+	assert_true(Generator.wins(result, result.solutions[0]))
+
+
+func test_board_workspace_paint_undo_and_round_trips() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	editor.title.text = "Tahta"
+	var box := {"color": 0, "remaining": 1}
+	editor._finish({"version": 1, "name": "Tahta", "palette": ["ff0000"], "cells": [[0, 0]], "slots": 1, "visible": 2,
+		"columns": [[box.duplicate(), box.duplicate()]], "solutions": [[0, 0]]})
+	for i in editor.special_kind.item_count:
+		if editor.special_kind.get_item_text(i) == "board":
+			editor.special_kind.select(i)
+			editor._on_special_kind_changed(i)
+	editor._special_add()
+	assert_string_contains(editor.status.text, "boyayın")
+	editor.board_hp.value = 2
+	editor.board.size = Vector2(212, 112)
+	editor.board.tool = editor.Canvas.Tool.BOARD
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.button_mask = MOUSE_BUTTON_MASK_LEFT
+	press.pressed = true
+	press.position = editor.board._rect().get_center() - Vector2(editor.board._rect().size.x * 0.25, 0)
+	editor.board._gui_input(press)
+	assert_eq(editor.board.doc.boards, [{"id": 1, "hp": 2, "cells": [[0, 0]], "fixed": true}])
+	assert_eq(editor.board.doc.cells, [[0, 0]])
+	assert_true(editor.board.doc.solutions.is_empty())
+	editor.board.undo()
+	assert_eq(editor.board.doc.boards, [])
+	editor.board._gui_input(press)
+	editor.hammer_row.value = 9
+	editor._special_add()
+	assert_string_contains(editor.status.text, "dışında")
+	editor.hammer_row.value = 2
+	editor._special_add()
+	editor._special_add()
+	assert_eq(editor.board.doc.hammers.size(), 2)
+	editor.board.doc.solutions = [[0, 0]]
+	editor.solutions.text = "1 1"
+	# Tahta sağdaki kaynağı kapatmaz, bu yüzden aynı sıra geçerlidir.
+	var exported: Dictionary = editor._publication()
+	assert_eq(exported.boards, [{"id": 1, "hp": 2, "cells": [[0, 0]]}])
+	assert_false(exported.hammers[0].has("fixed"))
+	assert_eq(Codec.decode(JSON.parse_string(JSON.stringify(exported))).hammers, exported.hammers)
+	var boards: Array = editor.board.doc.boards.duplicate(true)
+	var hammers: Array = editor.board.doc.hammers.duplicate(true)
+	var path := "user://board-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	editor._read_work(path)
+	DirAccess.remove_absolute(path)
+	assert_eq(editor.board.doc.boards, boards)
+	assert_eq(editor.board.doc.hammers, hammers)
+	# Çekiçsiz bırakılan tahta çözümü geçersiz kılar.
+	editor._open_document(exported.duplicate(true))
+	while editor.busy:
+		await get_tree().process_frame
+	assert_eq(editor.board.doc.boards, boards)
+	assert_false(editor._publication().is_empty())
+	editor.board.doc.hammers.pop_back()
+	assert_true(editor._publication().is_empty())
+	for i in editor.special_target.item_count:
+		if editor.special_target.get_item_metadata(i)[0] is String and editor.special_target.get_item_metadata(i)[0] == "board":
+			editor.special_target.select(i)
+	editor._special_remove()
+	assert_eq(editor.board.doc.boards, [])
+	assert_eq(editor.board.doc.hammers, [])
+	await get_tree().process_frame
+	await get_tree().process_frame

@@ -27,6 +27,10 @@ func present(kind: String, workshop := false) -> void:
 		_title.text = "Kilit ve Anahtar"
 		_description.text = "Arılarla anahtarın yolunu aç. Anahtar aynı numaralı kilide uçar ve kutuyu serbest bırakır."
 		_show_key_path()
+	if kind == "board":
+		_title.text = "Çekiç ve Tahta"
+		_description.text = "Çekiç öne gelince kendi rengindeki tahtaya vurur. Can bitince tahta kalkar ve altındakiler açılır."
+		_show_strike()
 	if kind == "hidden_stack":
 		_title.text = "Gizli Kutu Yığını"
 		_description.text = "Öndeki kutuyu al. Paket her seferinde bir kutu çıkarır. Son kutu çıkınca paket kaybolur."
@@ -62,6 +66,10 @@ func _confirm_explanation() -> void:
 	_example.get_node("AnimationPlayer").stop()
 	if _kind == "lock_box":
 		_example.get_node("Block/Path").free()
+		_example.get_node("Block").self_modulate = Color.WHITE
+	if _kind == "board":
+		_example.get_node("Block").modulate = _example.get_node("Block/Strike").get_child(0).modulate
+		_example.get_node("Block/Strike").free()
 		_example.get_node("Block").self_modulate = Color.WHITE
 	if _kind == "hidden_stack":
 		_example.get_node("Block/Stack").free()
@@ -133,6 +141,51 @@ func _show_stack() -> void:
 	tween.tween_interval(0.7)
 	tween.tween_property(count, "text", "×2", 0)
 	tween.tween_callback(stack.show)
+
+
+func _show_strike() -> void:
+	var block: TextureRect = _example.get_node("Block")
+	block.self_modulate = Color.TRANSPARENT
+	# Tahta ve çekiç kendi renkleriyle görünsün.
+	var orange := block.modulate
+	block.modulate = Color.WHITE
+	var strike := Node2D.new()
+	strike.name = "Strike"
+	strike.position = block.size / 2
+	block.add_child(strike)
+	var source := Sprite2D.new()
+	source.texture = block.texture
+	source.scale = Vector2.ONE * 40 / block.texture.get_width()
+	source.position.x = 52
+	source.modulate = orange
+	strike.add_child(source)
+	var board := preload("res://src/board_view.gd").new(1)
+	strike.add_child(board)
+	var rects: Array[Rect2] = [Rect2(30, -22, 44, 44)]
+	board.present(rects, 2, 2)
+	var hammer := Sprite2D.new()
+	hammer.texture = preload("res://art/hammer.svg")
+	hammer.scale = Vector2.ONE * 52 / hammer.texture.get_width()
+	hammer.z_index = 7
+	strike.add_child(hammer)
+	var tween := strike.create_tween().set_loops()
+	for left in [1, 0]:
+		tween.tween_callback(func():
+			hammer.position = Vector2(-72, 0)
+			hammer.rotation = 0
+			hammer.show())
+		tween.tween_interval(0.35)
+		tween.tween_property(hammer, "position", Vector2(38, -14), 0.4)
+		tween.parallel().tween_property(hammer, "rotation", -0.8, 0.4)
+		tween.tween_property(hammer, "rotation", 0.6, 0.12)
+		tween.tween_callback(func():
+			hammer.hide()
+			board.visible = left > 0
+			board.present(rects, maxi(left, 1), 2))
+	tween.tween_interval(0.8)
+	tween.tween_callback(func():
+		board.show()
+		board.present(rects, 2, 2))
 
 
 func _show_key_path() -> void:

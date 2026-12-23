@@ -4,7 +4,11 @@ signal painted
 signal zoom_changed(percent: int)
 signal picked(index: int)
 
-enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK }
+const BoardView := preload("res://src/board_view.gd")
+enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK, BOARD }
+## Tahta aracının boyadığı tahta. Hücreler sürüklenerek eklenir, sağ tuşla çıkarılır.
+var board_id := 1
+var board_hp := 1
 var tool := Tool.BRUSH
 var doc := {}
 var brush := 0
@@ -77,6 +81,17 @@ func _draw() -> void:
 			var index: int = doc.cells[y][x]
 			var tint: Color = colors[index] if index >= 0 else Color("26334a")
 			draw_rect(Rect2(area.position + Vector2(x, y) * unit, Vector2.ONE * (unit - gap)), tint)
+	for board in doc.get("boards", []):
+		var tint := BoardView.tint(board.id)
+		for pair in board.cells:
+			var cell := Rect2(area.position + Vector2(pair[0], pair[1]) * unit, Vector2.ONE * (unit - gap))
+			draw_rect(cell, Color("8a5430", 0.75))
+			draw_rect(cell.grow(-unit * 0.12), tint, false, maxf(1.0, unit * 0.1))
+		if not board.cells.is_empty():
+			var label := area.position + Vector2(board.cells[0][0], board.cells[0][1]) * unit + Vector2(2, 13)
+			var caption := "#%d · %d can" % [board.id, board.hp]
+			draw_string_outline(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color("101721"))
+			draw_string(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tint)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -120,17 +135,21 @@ func _gui_input(event: InputEvent) -> void:
 				picked.emit(index)
 			return
 		last = p
-		drawing = tool in [Tool.BRUSH, Tool.ERASE] or event.button_index == MOUSE_BUTTON_RIGHT
+		drawing = tool in [Tool.BRUSH, Tool.ERASE, Tool.BOARD] or event.button_index == MOUSE_BUTTON_RIGHT
 		if not drawing and doc.cells[p.y][p.x] == target:
 			return
-		history.append(doc.cells.duplicate(true))
+		history.append({"cells": doc.cells.duplicate(true), "boards": doc.get("boards", []).duplicate(true),
+			"hammers": doc.get("hammers", []).duplicate(true)})
 		if history.size() > 20:
 			history.pop_front()
 	if drawing:
 		var steps := maxi(1, maxi(absi(last.x - p.x), absi(last.y - p.y)))
 		for i in steps + 1:
 			var cell := Vector2i(Vector2(last).lerp(Vector2(p), float(i) / steps).round())
-			doc.cells[cell.y][cell.x] = target
+			if tool == Tool.BOARD:
+				_paint_board(cell, not event.button_mask & MOUSE_BUTTON_MASK_RIGHT)
+			else:
+				doc.cells[cell.y][cell.x] = target
 		last = p
 	else:
 		_recolor(p, target, tool == Tool.REPLACE)
@@ -160,8 +179,25 @@ func _recolor(start: Vector2i, target: int, everywhere: bool) -> void:
 				pending.append(pos)
 
 
+# Hücre tek tahtaya aittir. Boyanan tahta üretimde korunur.
+func _paint_board(cell: Vector2i, covered: bool) -> void:
+	var boards: Array = doc.get("boards", [])
+	var own := {}
+	for board in boards:
+		board.cells = board.cells.filter(func(pair): return pair[0] != cell.x or pair[1] != cell.y)
+		if board.id == board_id:
+			own = board
+	if covered:
+		if own.is_empty():
+			own = {"id": board_id, "hp": board_hp, "cells": []}
+			boards.append(own)
+		own.fixed = true
+		own.cells.append([cell.x, cell.y])
+	doc.boards = boards.filter(func(board): return not board.cells.is_empty())
+
+
 func undo() -> void:
 	if not history.is_empty():
-		doc.cells = history.pop_back()
+		doc.merge(history.pop_back(), true)
 		painted.emit()
 		queue_redraw()

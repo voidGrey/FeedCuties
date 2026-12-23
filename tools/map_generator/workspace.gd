@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Codec := preload("res://src/core/level_json.gd")
+const BoardRules := preload("res://src/core/board_rules.gd")
 
 
 static func save(path: String, data: Dictionary, image: Image) -> bool:
@@ -71,6 +72,10 @@ static func read(path: String) -> Dictionary:
 				return {}
 			if config.get("min_size", 1) > config.get("max_size", 3) or not config.get("show_count", true) is bool:
 				return {}
+		if kind == "board":
+			for key in ["min_hp", "max_hp", "size"]:
+				if not Codec._integer(config.get(key, 1), 1, 999):
+					return {}
 		if not Codec._integer(config.get("max_gap", 0), 0, 999):
 			return {}
 		if not Codec._integer(config.get("percent"), 0, 100) or not Codec._integer(config.get("limit"), 0, 999):
@@ -93,6 +98,11 @@ static func read(path: String) -> Dictionary:
 	var gap := int(doc.get("special_blocks", {}).get("linked_box", {}).get("max_gap", 0))
 	if not preload("res://src/core/special_block_rules.gd").valid_pins(manual_specials, gap):
 		return {}
+	var boards: Variant = doc.get("boards", [])
+	var hammers: Variant = doc.get("hammers", [])
+	if not BoardRules.problem(doc.cells, boards, hammers).is_empty():
+		return {}
+	BoardRules.normalize(boards, hammers)
 	doc.columns = []
 	doc.solutions = []
 	raw.image = null
