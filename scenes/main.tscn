@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" path="res://scenes/purchase.tscn" id="purchase"]
 
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://src/effects.gd" id="effects"]
+[ext_resource type="PackedScene" path="res://scenes/coach.tscn" id="coach"]
+[ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
 [ext_resource type="Texture2D" path="res://art/wood.svg" id="2"]
 [ext_resource type="Shader" path="res://art/mosaic.gdshader" id="3_mosaic"]
 
@@ -25,6 +28,25 @@ corner_radius_bottom_right = 18
 shadow_color = Color(0.25,0.11,0.12,0.23)
 shadow_size = 4
 shadow_offset = Vector2(0,3)
+
+[sub_resource type="StyleBoxFlat" id="ResultCard"]
+content_margin_left = 18.0
+content_margin_right = 18.0
+content_margin_top = 16.0
+content_margin_bottom = 20.0
+bg_color = Color(1, 0.965, 0.9, 1)
+border_color = Color(1, 0.855, 0.44, 1)
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 6
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_radius_bottom_right = 22
+shadow_color = Color(0.25,0.11,0.12,0.3)
+shadow_size = 8
+shadow_offset = Vector2(0,4)
 
 [sub_resource type="StyleBoxFlat" id="TrayInset"]
 bg_color = Color(0.949, 0.878, 0.835, 1)
@@ -165,7 +187,11 @@ material = SubResource("Mosaic")
 
 [node name="Carriers" type="Node2D" parent="World"]
 
+[node name="Effects" type="Node2D" parent="World"]
+script = ExtResource("effects")
+
 [node name="HUD" type="Control" parent="."]
+z_index = 20
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -191,6 +217,7 @@ theme_override_constants/outline_size = 5
 theme_override_styles/normal = SubResource("Blue")
 theme_override_styles/hover = SubResource("Blue")
 theme_override_styles/pressed = SubResource("Blue")
+theme_override_styles/disabled = SubResource("Blue")
 text = "▶▶ 1×"
 
 [node name="Bar" type="Panel" parent="HUD"]
@@ -263,42 +290,53 @@ grow_vertical = 2
 color = Color(0.13,0.07,0.17,0.62)
 
 [node name="Card" type="PanelContainer" parent="HUD/Result"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -140.0
-offset_top = -125.0
-offset_right = 140.0
-offset_bottom = 125.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("Cream")
+custom_minimum_size = Vector2(290,0)
+layout_mode = 0
+offset_right = 290.0
+offset_bottom = 250.0
+theme_override_styles/panel = SubResource("ResultCard")
 
 [node name="Content" type="VBoxContainer" parent="HUD/Result/Card"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="Title" type="Label" parent="HUD/Result/Card/Content"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.345, 0.208, 0.290, 1)
 theme_override_font_sizes/font_size = 27
 horizontal_alignment = 1
-autowrap_mode = 2
 
 [node name="Details" type="Label" parent="HUD/Result/Card/Content"]
+custom_minimum_size = Vector2(248,0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.345, 0.208, 0.290, 1)
 theme_override_font_sizes/font_size = 17
 horizontal_alignment = 1
 autowrap_mode = 2
 
+[node name="Reward" type="HBoxContainer" parent="HUD/Result/Card/Content"]
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Coin" type="TextureRect" parent="HUD/Result/Card/Content/Reward"]
+custom_minimum_size = Vector2(36,36)
+layout_mode = 2
+texture = ExtResource("coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Amount" type="Label" parent="HUD/Result/Card/Content/Reward"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.4, 0.06, 1)
+theme_override_font_sizes/font_size = 28
+text = "+0"
+
 [node name="ExtraSlot" type="Button" parent="HUD/Result/Card/Content"]
 visible = false
-custom_minimum_size = Vector2(164,48)
+custom_minimum_size = Vector2(210,48)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_outline_color = Color(0.337, 0.212, 0.341, 1)
@@ -309,11 +347,21 @@ theme_override_styles/pressed = SubResource("Green")
 text = "+1 slot"
 
 [node name="Retry" type="Button" parent="HUD/Result/Card/Content"]
-custom_minimum_size = Vector2(164,44)
+custom_minimum_size = Vector2(210,44)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/normal = SubResource("Blue")
 text = "Tekrar oyna"
+
+[node name="Menu" type="Button" parent="HUD/Result/Card/Content"]
+custom_minimum_size = Vector2(210,44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/normal = SubResource("Purple")
+text = "Menüye dön"
+
+[node name="Coach" parent="HUD" instance=ExtResource("coach")]
+layout_mode = 1
 
 [node name="Purchase" parent="HUD" instance=ExtResource("purchase")]
 layout_mode = 1

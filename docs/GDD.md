@@ -75,7 +75,7 @@ Alt sınır için seçilen renklerin temsil edilebildiği, görselin tanınabild
 
 ## 5. İlerleme ve ekonomi
 
-- Başlangıç bakiyesi 0 gold. Bölümün temel ödülü zorluğa göre 20–100 gold. Yıldız ve skor yoktur.
+- Başlangıç bakiyesi 100 gold. Bölümün temel ödülü zorluğa göre 20–100 gold. Yıldız ve skor yoktur.
 - İlk kampanya galibiyeti Easy 20, Normal 40, Hard 70, Extreme 100 gold kazandırır. Zorluk belirtilmemişse Easy ödülü geçerlidir. Alıştırma ödülsüzdür.
 - Bölüm 1× başlar. Manuel 3× yalnızca aktif oyunda gerçek süre tüketir. Varsayılan paket 50 gold karşılığında 600 saniyedir. Son bekleyen kutu slota seçildiğinde bölüm sonuna kadar ücretsiz 3× başlar. Bu özellik taşıyıcı hareket bonusundan bağımsızdır.
 - İlk açılışta dört temel jokerin her birinden 5 adet verilir. Öğretici bölümde bu jokerler açılır ve oyuncu her birini kullanır.

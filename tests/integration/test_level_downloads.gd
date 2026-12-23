@@ -23,6 +23,8 @@ var downloads: Downloads
 func before_each() -> void:
 	downloads = Downloads.new()
 	downloads.directory = "user://pack-test-" + Crypto.new().generate_random_bytes(8).hex_encode()
+	# Testler harcama ve ödülü sıfır bakiyeden sayar.
+	downloads.gold = 0
 	add_child_autofree(downloads)
 
 
@@ -149,6 +151,47 @@ func test_progress_migrates_and_reward_and_purchases_survive_restart() -> void:
 	assert_eq(next.current, 8)
 	assert_eq(next.seconds, 1199.75)
 	assert_eq(next.gold, 0)
+
+
+func test_new_player_starts_with_gold_and_saved_balance_is_kept() -> void:
+	var fresh := Downloads.new()
+	add_child_autofree(fresh)
+	fresh.directory = downloads.directory
+	fresh.replies = [[]]
+	assert_eq(fresh.gold, 100)
+	assert_true(fresh.spend(100))
+	var again := Downloads.new()
+	add_child_autofree(again)
+	again.directory = downloads.directory
+	again.replies = [[]]
+	again.start()
+	assert_eq(again.gold, 0)
+
+
+func test_win_card_shows_the_reward_and_menu_button() -> void:
+	downloads.replies = [[row(1)], doc("Bir")]
+	downloads.start()
+	var game := preload("res://scenes/main.tscn").instantiate()
+	game.campaign = downloads
+	game.campaign_number = 1
+	game.starting_level = downloads.playable()
+	add_child_autofree(game)
+	game.set_process(false)
+	assert_true(game.play_column(0))
+	game._advance_carriers(5.0)
+	var card := game.get_node("HUD/Result/Card") as Control
+	assert_false(card.is_visible_in_tree())
+	await wait_for_signal(game._victory.finished, 4.0)
+	assert_true(card.is_visible_in_tree())
+	assert_true(game._victory.visible)
+	assert_eq(card.get_node("Content/Title").text, "Kazandın")
+	assert_eq(card.get_node("Content/Reward/Amount").text, "+20")
+	assert_true(card.get_node("Content/Menu").visible)
+	assert_lte(card.position.y + card.size.y, game.size.y)
+	assert_eq(downloads.gold, 20)
+	game.load_level(game._level)
+	assert_false(card.is_visible_in_tree())
+	assert_false(game._victory.visible)
 
 
 func test_save_failure_keeps_both_balances_and_level() -> void:

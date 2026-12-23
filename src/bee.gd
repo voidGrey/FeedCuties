@@ -2,8 +2,8 @@ extends Node2D
 
 const BODY := preload("res://art/bee.svg")
 const WING := preload("res://art/bee_wing.svg")
-const FRAME := Rect2(-14.5, -14.5, 29, 29)
-const HINGE := Vector2(-4, -1)
+const FRAME := Rect2(-11, -11, 22, 22)
+const HINGE := Vector2(-3, -1)
 
 var _flap := 0.0
 var _color: Color
@@ -21,5 +21,5 @@ func _draw() -> void:
 	draw_set_transform(HINGE, _flap)
 	draw_texture_rect(WING, Rect2(FRAME.position - HINGE, FRAME.size), false)
 	draw_set_transform(Vector2.ZERO)
-	draw_circle(Vector2(0, 7), 7, _color, true, -1, true)
+	draw_circle(Vector2(0, 5.3), 5.3, _color, true, -1, true)
 	draw_texture_rect(BODY, FRAME, false)

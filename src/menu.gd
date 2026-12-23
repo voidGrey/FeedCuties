@@ -28,6 +28,7 @@ func _ready() -> void:
 	_load_settings()
 	_show_home()
 	if get_tree().current_scene == self:
+		Feedback.start_music()
 		LevelDownloads.changed.connect(_update_play)
 		LevelDownloads.start()
 		LevelDownloads.refresh_settings()

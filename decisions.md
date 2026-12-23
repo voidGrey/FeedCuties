@@ -132,3 +132,11 @@ Harita görünümü mozaiğin tuval sınıfını ve geri alma geçmişini payla�
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.
 Fiyat ve toplam slot sınırı `config/game_settings.tres` içindedir. Slot kilitlenmeyi açamayacaksa satılmaz, böylece oyuncu boşa gold harcamaz.
+
+### Oynanış tepkileri ve kutlama
+
+Ses, müzik ve titreşim yalnızca Feedback üzerinden çalışır. Böylece sıklık sınırı ve ayarlar tek yerdedir, sahneler ses dosyası bilmez. Dosyalar kodla üretildiği için açık kaynak yayında lisans sorunu çıkmaz.
+Kazanılan bölüm kutlamadan önce kaydedilir. Oyuncu kutlama sırasında çıksa da ödül ve ilerleme kaybolmaz.
+Geri gelen resim tek doku ve gölgelendiriciyle çizilir. Binlerce hücreyi ayrı ayrı canlandırmak telefonda pahalı olurdu.
+Gizli paketler sütunla kaymaz, yeni yerlerinde belirir. Yerinde kalan yığının arkasındaki kutular da kıpırdamaz.
+Temel anlatım oyunu durdurmaz ve özel kutu anlatımlarından önce biter. İki anlatım aynı anda ekrana gelmez.

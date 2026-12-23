@@ -787,3 +787,73 @@ func test_machine_refills_the_cell_and_disappears() -> void:
 		assert_true(game.has_won())
 		game.queue_free()
 		await get_tree().process_frame
+
+
+func test_hidden_packages_stay_in_place_when_the_front_box_leaves() -> void:
+	var b := func(color: int, extra := {}) -> Dictionary: return {"color": color, "remaining": 1}.merged(extra)
+	var game := MainScene.instantiate()
+	game.setup_preview(preload("res://src/core/level_json.gd").to_level({
+		"name": "Paket", "palette": ["ff7700", "0000ff"], "cells": [[0, 0, 0, 0, 1, 1, 1]], "slots": 3, "visible": 3,
+		"columns": [
+			[b.call(0), b.call(1, {"special_type": "hidden_stack", "stack_size": 2, "show_count": true}), b.call(1), b.call(0)],
+			[b.call(0), b.call(0), b.call(1, {"special_type": "hidden_box"})]]}))
+	add_child_autofree(game)
+	game.set_process(false)
+	while game.get_node("FirstEncounter").visible:
+		game.get_node("FirstEncounter")._confirm_explanation()
+	var stacks: Array = game.display_regions.box_stacks
+	assert_true(game.play_column(0))
+	assert_true(game.play_column(1))
+	for step in 6:
+		game._advance_carriers(0.05)
+		# Yığın da arkasındaki kutu da kıpırdamaz.
+		for row in [1, 2]:
+			assert_eq(game.get_node("World/Boxes/Box_0_%d" % row).position, stacks[0][row].get_center())
+		# Öne gelen gizli kutu da kaymadan yeni yerinde belirir.
+		assert_eq(game.get_node("World/Boxes/Box_1_1").position, stacks[1][1].get_center())
+	game._advance_carriers(0.1)
+	assert_eq(game.get_node("World/Boxes/Box_0_0").position, stacks[0][0].get_center())
+	assert_eq(game.get_node("World/Boxes/Box_1_1").modulate.a, 1.0)
+
+
+func test_waiting_boxes_keep_their_color_and_slot_counts_draw_over_bees() -> void:
+	var game := MainScene.instantiate()
+	add_child_autofree(game)
+	game.set_process(false)
+	var front: Sprite2D = game.get_node("World/Boxes/Box_0_0")
+	var waiting: Sprite2D = game.get_node("World/Boxes/Box_0_1")
+	assert_eq(waiting.modulate, Color.WHITE)
+	assert_eq(waiting.self_modulate, front.self_modulate)
+	assert_lt(waiting.scale.x, front.scale.x)
+	assert_true(game.play_column(0))
+	assert_gt(game.get_node("World/Slots/Slot_0/Count").z_index, game.get_node("World/Carriers").z_index)
+	# Oyun dünyasındaki yükseltilmiş çizimler pencerelerin üstüne çıkmaz.
+	var board := preload("res://src/board_view.gd").new(1)
+	assert_gt(game.get_node("HUD").z_index, board.z_index)
+	board.free()
+
+
+func test_basics_are_taught_once_without_pausing() -> void:
+	var path := "user://basics-%d.json" % Time.get_ticks_usec()
+	for first in [true, false]:
+		var game := MainScene.instantiate()
+		game.encounter_records_path = path
+		add_child_autofree(game)
+		game.set_process(false)
+		var coach := game.get_node("HUD/Coach")
+		assert_eq(coach.visible, first)
+		assert_false(get_tree().paused)
+		if first:
+			# Mavinin yolu kapalı olduğu için el kırmızı sütunu gösterir.
+			assert_eq(coach._focus, game.display_regions.boxes[0])
+			assert_false(coach.get_node("Panel/Rows/Next").visible)
+			assert_true(game.play_column(0))
+			assert_eq(coach.step, 1)
+			coach.get_node("Panel/Rows/Next").pressed.emit()
+			assert_eq(coach.step, 2)
+			assert_false(FileAccess.file_exists(path))
+			coach.get_node("Panel/Rows/Next").pressed.emit()
+			assert_false(coach.visible)
+		game.queue_free()
+		await get_tree().process_frame
+	DirAccess.remove_absolute(path)

@@ -336,5 +336,10 @@ func _update_outcome() -> void:
 	)
 
 
+## Henüz toplanmamış kaynak sayısı.
+func remaining() -> int:
+	return _remaining
+
+
 func has_waiting_boxes() -> bool:
 	return boxes.has_waiting_boxes()

@@ -4,13 +4,14 @@ signal changed
 
 const Codec := preload("res://src/core/level_json.gd")
 const Server := preload("res://src/supabase.gd")
+const GAME_SETTINGS := preload("res://config/game_settings.tres")
 const PACK := 100
 const LEAD := 10
 const LIMIT := 5242880
 
 var directory := "user://published"
 var current := 1
-var gold := 0
+var gold: int = GAME_SETTINGS.start_gold
 var seconds := 0.0
 var settings := {"price": 50, "seconds": 600, "easy": 20, "normal": 40, "hard": 70, "extreme": 100}
 const REWARDS := ["easy", "normal", "hard", "extreme"]
