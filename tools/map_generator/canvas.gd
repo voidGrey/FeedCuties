@@ -7,7 +7,8 @@ signal picked(index: int)
 signal pressed_cell(cell: Vector2i)
 
 const BoardView := preload("res://src/board_view.gd")
-enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK, BOARD, MACHINE, AREA, SELECT, CLEAR }
+const KEY_TINT := Color("8fc7ff")
+enum Tool { BRUSH, ERASE, FILL, REPLACE, PICK, BOARD, MACHINE, AREA, SELECT, CLEAR, KEY }
 ## Tahta aracının boyadığı tahta. Hücreler sürüklenerek eklenir, sağ tuşla çıkarılır.
 var board_id := 1
 var board_hp := 1
@@ -116,8 +117,42 @@ func _draw() -> void:
 			var caption := "#%d · %d can" % [board.id, board.hp]
 			draw_string_outline(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, Color("101721"))
 			draw_string(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tint)
+	for key in keys_of(doc):
+		_draw_key(area.position + Vector2(key.x, key.y) * unit, unit, int(key.id))
 	for pair in focus:
 		draw_rect(Rect2(area.position + Vector2(pair[0], pair[1]) * unit, Vector2.ONE * unit), Color.WHITE, false, 2)
+
+
+# Kilidin anahtarı, toplanacağı hücrede numarasıyla görünür.
+func _draw_key(corner: Vector2, unit: float, id: int) -> void:
+	var center := corner + Vector2.ONE * unit / 2
+	var radius := clampf(unit * 0.42, 6, 18)
+	draw_circle(center, radius + 2, Color("101721"))
+	draw_circle(center, radius, KEY_TINT)
+	var bow := center - Vector2(radius * 0.3, 0)
+	var ink := Color("101721")
+	var line := maxf(1.5, radius * 0.2)
+	draw_arc(bow, radius * 0.28, 0, TAU, 16, ink, line)
+	var tip := center + Vector2(radius * 0.7, 0)
+	draw_line(bow + Vector2(radius * 0.28, 0), tip, ink, line)
+	draw_line(tip, tip + Vector2(0, radius * 0.35), ink, line)
+	var label := center + Vector2(radius + 2, 5)
+	var caption := "K%d" % id
+	draw_string_outline(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 5, ink)
+	draw_string(ThemeDB.fallback_font, label, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, KEY_TINT)
+
+
+## Kilitli kutuların anahtarları ve kutunun yeri.
+static func keys_of(from: Dictionary) -> Array:
+	var result := []
+	var columns: Array = from.get("columns", [])
+	for ci in columns.size():
+		for bi in columns[ci].size():
+			var box: Dictionary = columns[ci][bi]
+			if box.has("key"):
+				result.append({"id": int(box.key.id), "x": int(box.key.x), "y": int(box.key.y),
+					"column": ci, "row": bi, "fixed": box.get("special_fixed", false)})
+	return result
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -160,7 +195,7 @@ func _gui_input(event: InputEvent) -> void:
 				brush = index
 				picked.emit(index)
 			return
-		if tool == Tool.SELECT:
+		if tool in [Tool.SELECT, Tool.KEY]:
 			pressed_cell.emit(p)
 			return
 		if tool == Tool.AREA and current_machine().is_empty():
@@ -268,7 +303,7 @@ func _paint_area(cell: Vector2i, adding: bool) -> void:
 
 func _snapshot() -> Dictionary:
 	return {"cells": doc.cells.duplicate(true), "boards": doc.get("boards", []).duplicate(true),
-		"hammers": doc.get("hammers", []).duplicate(true), "machines": doc.get("machines", []).duplicate(true)}
+		"hammers": doc.get("hammers", []).duplicate(true), "machines": doc.get("machines", []).duplicate(true), "keys": keys_of(doc)}
 
 
 ## Değişiklikten önce çağrılır. Aynı etiketli art arda değişiklikler tek adım sayılır.
@@ -300,6 +335,14 @@ func _travel(from: Array, to: Array) -> void:
 		return
 	_last_tag = ""
 	to.append(_snapshot())
-	doc.merge(from.pop_back(), true)
+	var step: Dictionary = from.pop_back()
+	for key in step.keys:
+		if key.column < doc.columns.size() and key.row < doc.columns[key.column].size():
+			var box: Dictionary = doc.columns[key.column][key.row]
+			if box.has("key"):
+				box.key = {"id": key.id, "x": key.x, "y": key.y}
+				box.special_fixed = key.fixed
+	for field in ["cells", "boards", "hammers", "machines"]:
+		doc[field] = step[field]
 	painted.emit()
 	queue_redraw()

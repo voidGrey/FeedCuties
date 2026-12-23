@@ -75,6 +75,7 @@
 | [special_box_editor.gd](tools/map_generator/special_box_editor.gd) · [special_box_grid.gd](tools/map_generator/special_box_grid.gd) · [Test](tests/integration/test_special_box_editor.gd) | Özel kutular sekmesi. İlki bütün kutu türlerinin ve çekiçlerin araçlarını, ayarları, geçmişi, listeyi ve doğrulama sonucunu, ikincisi sütunların çizimini ve gezinmeyi yönetir. Kurallar special_block_rules.gd içindedir |
 | [key_picker.gd](tools/map_generator/key_picker.gd) | Seçili kilidin anahtarını küçük mozaik üzerinde yerleştirir |
 | [map_object_editor.gd](tools/map_generator/map_object_editor.gd) · [Test](tests/integration/test_map_object_editor.gd) | Harita nesneleri sekmesi. Tahta ve generatörlerin araçları, ayarları ve listesi. Boyama ve geçmiş canvas.gd içindedir |
+| [special_presets.gd](tools/map_generator/special_presets.gd) · [Test](tests/integration/test_special_presets.gd) | Zorluğun özel türlere verdiği miktar ve ayarlar, otomatik tür seçimi. Kullanıcının ayarladığı türlere dokunmaz |
 | [map_objects.gd](tools/map_generator/map_objects.gd) | Otomatik generatörleri kutulardan önce, tahta ve çekiçleri çözüm sırasına göre yerleştirir |
 | [mosaic.gdshader](art/mosaic.gdshader) | Oyun sahnesindeki paletli kaynak hücrelerinin yüzey ışığı ve gölgesi |
 | [level_json.gd](src/core/level_json.gd) | JSON doğrulama ve oyun bölümüne dönüştürme |

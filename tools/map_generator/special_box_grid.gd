@@ -112,7 +112,7 @@ func box_at(point: Vector2) -> Vector2i:
 	if point.y < _scroll().scroll_vertical + HEADER:
 		return NONE
 	var at := Vector2i(((point - Vector2(0, HEADER)) / cell_size()).floor())
-	return at if has_box(at) or (tail and has_slot(at)) else NONE
+	return at if has_box(at) or (has_slot(at) and (tail or not hammers_at(at).is_empty())) else NONE
 
 
 func zoom(next: float) -> void:
@@ -214,6 +214,8 @@ func _draw_end(at: Vector2i) -> void:
 	draw_rect(rect, Color("435675"), false, 1)
 	_text(Vector2(rect.position.x, rect.end.y - 8), "sütun sonu", 12, Color("acbfd7"), rect.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	_draw_hammers(at, rect.grow(-5))
+	if at == selected:
+		draw_rect(rect.grow(2), Color.WHITE, false, 2)
 	if at == _hover:
 		draw_rect(rect, Color(1, 1, 1, 0.08))
 	if at in marked:

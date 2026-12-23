@@ -1,16 +1,21 @@
 extends HBoxContainer
 
 ## Tahta ve generatörleri harita üzerinde düzenler. Bölüm belgesini doğrudan kullanır.
-## Hücre boyama ve geri alma geçmişi canvas.gd içindedir. Çekiçler kutu sütunlarında düzenlenir.
+## Hücre boyama ve geri alma geçmişi canvas.gd içindedir. Çekiçler ve kilitler kutu sütunlarında eklenir,
+## kilitlerin anahtarları burada da görünür ve taşınır.
 signal changed
 signal settings_changed
 signal verify_requested
 signal rebuild_requested
 signal tutorial_requested(kind: String)
+## Kilidin kutusunu Özel kutular sekmesinde açar.
+signal box_requested(at: Vector2i)
 
 const Ui := preload("res://tools/map_generator/ui.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
 const BoardView := preload("res://src/board_view.gd")
+const Rules := preload("res://src/core/special_block_rules.gd")
+const LOCK := "lock_box"
 const NAMES := {"board": "Tahta", "machine": "Generatör"}
 const LISTS := {"board": "boards", "machine": "machines"}
 const LIMIT := 999
@@ -28,6 +33,7 @@ const TOOLS := [
 	[Canvas.Tool.MACHINE, "Generatör", "machine", "Seçili generatörü taşır. Seçim yoksa yenisini koyar. Hücredeki kaynak kalkar."],
 	[Canvas.Tool.AREA, "Besleme alanı", "area", "Seçili generatörün yenileyeceği hücreleri boyar. Sağ tuş çıkarır."],
 	[Canvas.Tool.CLEAR, "Silgi", "eraser", "Hücredeki tahtayı veya generatörü kaldırır."],
+	[Canvas.Tool.KEY, "Anahtar", "lock", "Seçili kilidin anahtarını tıklanan hücreye taşır."],
 ]
 
 var doc := {}
@@ -51,6 +57,7 @@ var color_row: Control
 var capacity_row: Control
 var pin_button: Button
 var delete_button: Button
+var box_button: Button
 var undo_button: Button
 var redo_button: Button
 var verify_button: Button
@@ -164,6 +171,10 @@ func _build_right() -> void:
 	var actions := _pair(right)
 	pin_button = Ui.button(actions, "Sabitle", pin_selected)
 	delete_button = Ui.button(actions, "Sil", func(): remove(kind, id))
+	box_button = Ui.button(right, "Kutusuna git", func():
+		var lock := selected()
+		box_requested.emit(Vector2i(lock.column, lock.row)))
+	box_button.tooltip_text = "Kilitli kutuyu Özel kutular sekmesinde açar."
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_child(list)
 
@@ -179,7 +190,7 @@ func refresh() -> void:
 	if not is_node_ready():
 		return
 	if selected().is_empty():
-		if canvas.tool == Canvas.Tool.AREA:
+		if canvas.tool in [Canvas.Tool.AREA, Canvas.Tool.KEY]:
 			_set_tool(Canvas.Tool.SELECT)
 		if canvas.tool == Canvas.Tool.SELECT or doc.is_empty():
 			kind = ""
@@ -201,6 +212,8 @@ func refresh() -> void:
 
 
 func items(of: String) -> Array:
+	if of == LOCK:
+		return Canvas.keys_of(doc)
 	return doc.get(LISTS[of], [])
 
 
@@ -236,6 +249,12 @@ func choose_tool(next: int) -> void:
 		else:
 			_refuse("Önce listeden veya haritadan bir generatör seç.")
 			return
+	elif next == Canvas.Tool.KEY and (kind != LOCK or selected().is_empty()):
+		_set_tool(Canvas.Tool.SELECT)
+		if items(LOCK).size() != 1:
+			_refuse("Kilit yok. Özel kutular sekmesinde Kilit aracıyla ekle." if items(LOCK).is_empty() else "Önce listeden veya haritadan bir anahtar seç.")
+			return
+		select(LOCK, items(LOCK)[0].id)
 	_set_tool(next)
 	refresh()
 
@@ -267,12 +286,22 @@ func _aim(of: String) -> void:
 func select(of: String, item_id: int) -> void:
 	kind = of
 	id = item_id
-	if (canvas.tool == Canvas.Tool.BOARD and of != "board") or (canvas.tool in [Canvas.Tool.MACHINE, Canvas.Tool.AREA] and of != "machine"):
+	if (canvas.tool == Canvas.Tool.BOARD and of != "board") or (canvas.tool in [Canvas.Tool.MACHINE, Canvas.Tool.AREA] and of != "machine") \
+			or (canvas.tool == Canvas.Tool.KEY and of != LOCK):
 		_set_tool(Canvas.Tool.SELECT)
 	refresh()
 
 
 func select_at(cell: Vector2i) -> void:
+	for key in items(LOCK):
+		if key.x == cell.x and key.y == cell.y:
+			# Seçili anahtara yeniden tıklamak altındaki tahtayı seçer.
+			if canvas.tool == Canvas.Tool.KEY or kind != LOCK or id != key.id:
+				select(LOCK, key.id)
+				return
+	if canvas.tool == Canvas.Tool.KEY:
+		move_key(cell)
+		return
 	for item in items("machine"):
 		if item.x == cell.x and item.y == cell.y:
 			select("machine", item.id)
@@ -283,6 +312,28 @@ func select_at(cell: Vector2i) -> void:
 			return
 	kind = ""
 	refresh()
+
+
+## Seçili kilidin anahtarını taşır. Taşınan yerleşim sonraki üretimde korunur.
+func move_key(cell: Vector2i) -> void:
+	var lock := selected()
+	var at := Vector2i(lock.column, lock.row)
+	var key := {"id": lock.id, "x": cell.x, "y": cell.y}
+	var issue := Rules.key_problem(doc.columns, doc.cells, doc.get("machines", []), at, key)
+	if not issue.is_empty():
+		_refuse(issue)
+		return
+	_edit_lock(at, func(box): box.key = key)
+
+
+func _edit_lock(at: Vector2i, action: Callable) -> void:
+	_edit(func():
+		var blocks: Dictionary = doc.get("special_blocks", {})
+		blocks.get_or_add(LOCK, {"percent": 0, "limit": LIMIT})
+		doc.special_blocks = blocks
+		var box: Dictionary = doc.columns[at.x][at.y]
+		action.call(box)
+		box.special_fixed = true)
 
 
 ## Esc aracı bırakır, araç yoksa seçimi kaldırır.
@@ -302,7 +353,7 @@ func cancel() -> bool:
 func handle_key(event: InputEventKey) -> bool:
 	if event.keycode == KEY_ESCAPE:
 		return cancel()
-	if event.keycode == KEY_DELETE and not selected().is_empty():
+	if event.keycode == KEY_DELETE and LISTS.has(kind) and not selected().is_empty():
 		remove(kind, id)
 		return true
 	if event.ctrl_pressed and event.keycode == KEY_Z and not event.shift_pressed:
@@ -350,7 +401,11 @@ func remove(of: String, item_id: int) -> void:
 
 func pin_selected() -> void:
 	var item := selected()
-	if not item.is_empty():
+	if item.is_empty():
+		return
+	if kind == LOCK:
+		_edit_lock(Vector2i(item.column, item.row), func(_box): pass)
+	else:
 		_edit(func(): item.fixed = true)
 
 
@@ -420,7 +475,7 @@ func _guide() -> void:
 	if doc.is_empty():
 		strip.text = "Önce bir görsel veya bölüm aç."
 		return
-	var label := "%s %d" % [NAMES.get(kind, ""), id]
+	var label := "%s %d" % [NAMES.get(kind, "Anahtar"), id]
 	match canvas.tool:
 		Canvas.Tool.BOARD:
 			strip.text = "%s · Kapatılacak hücreleri sürükleyerek boya. Sağ tuş çıkarır." % label
@@ -430,6 +485,8 @@ func _guide() -> void:
 			strip.text = "%s · Yenileyeceği hücreleri boya. Yalnızca kendi rengini besler." % label
 		Canvas.Tool.CLEAR:
 			strip.text = "Kaldırılacak tahta hücresine veya generatöre tıkla."
+		Canvas.Tool.KEY:
+			strip.text = "%s · Taşınacağı hücreye tıkla." % label
 		_:
 			strip.text = "Nesneye tıklayarak seç veya + ile yeni bir nesne ekle."
 	var issue: String = problem_of.call(doc) if problem_of.is_valid() else ""
@@ -446,10 +503,16 @@ func _details() -> void:
 	capacity_row.visible = kind == "machine"
 	pin_button.disabled = not known or item.get("fixed", false)
 	delete_button.disabled = not known
+	delete_button.visible = kind != LOCK
+	box_button.visible = kind == LOCK
 	canvas.focus = []
 	if kind.is_empty():
 		heading.text = "Seçili nesne"
 		details.text = "Seçim yok."
+		return
+	if kind == LOCK:
+		if known:
+			_lock_details(item)
 		return
 	heading.text = "%s %d" % [NAMES[kind], id]
 	_loading = true
@@ -479,6 +542,15 @@ func _details() -> void:
 		details.text = "Sütun %d · Satır %d · %s\nBesleme alanı %d hücre\nKutularda %d ek arı gerekir." % [item.x + 1, item.y + 1, origin, item.area.size(), item.capacity]
 
 
+func _lock_details(key: Dictionary) -> void:
+	canvas.focus = [[key.x, key.y]]
+	heading.text = "Anahtar %d" % key.id
+	details.text = "Sütun %d · Satır %d · %s\nSütun %d · Kutu %d kilidini açar." % [key.x + 1, key.y + 1,
+		"elle" if key.fixed else "otomatik", key.column + 1, key.row + 1]
+	if items("board").any(func(board): return [key.x, key.y] in board.cells):
+		details.text += "\nTahtanın altında. Tahta kırılmadan alınamaz."
+
+
 func _hammers(board: int) -> int:
 	return doc.get("hammers", []).filter(func(hammer): return hammer.target == board).size()
 
@@ -493,6 +565,19 @@ func _list() -> void:
 			_entry(of, item)
 		if items(of).is_empty():
 			Ui.label(list, "Yok", 14)
+	Ui.label(list, "Kilit ve anahtar (%d)" % items(LOCK).size(), 16)
+	for key in items(LOCK):
+		var row := Ui.row(list, 4)
+		var button := Ui.button(row, "%d · kutu S%d K%d" % [key.id, key.column + 1, key.row + 1], select.bind(LOCK, key.id))
+		button.icon = Ui.icon("lock")
+		button.toggle_mode = true
+		button.set_pressed_no_signal(kind == LOCK and key.id == id)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.clip_text = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Ui.label(row, "elle" if key.fixed else "oto", 13)
+	if items(LOCK).is_empty():
+		Ui.label(list, "Yok", 14)
 
 
 func _entry(of: String, item: Dictionary) -> void:

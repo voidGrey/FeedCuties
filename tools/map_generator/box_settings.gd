@@ -3,6 +3,7 @@ extends "res://tools/map_generator/settings_list.gd"
 ## Kutuların nasıl üretileceği: zorluk hazır ayarı, kutu ölçüleri, renk sırası ve çözüm araması.
 const GAME_SETTINGS := preload("res://config/game_settings.tres")
 const Difficulty := preload("res://tools/map_generator/difficulty.gd")
+const SpecialPresets := preload("res://tools/map_generator/special_presets.gd")
 ## Kutudaki birim sınırları. Küçük kutular sütunları gereksiz uzatır.
 const FEWEST := 15
 const MOST := 50
@@ -33,6 +34,13 @@ const FIELDS := {
 	"seed": ["Üretim tohumu", 0, "Aynı pozitif sayı ve aynı ayarlarla aynı dizilimi üretin. 0 rastgele seçer."],
 }
 var preset := OptionButton.new()
+## Özel türlerin zorluğa göre doldurulması.
+var special := CheckBox.new()
+var special_box := VBoxContainer.new()
+var special_mode := OptionButton.new()
+var special_grid := GridContainer.new()
+var special_kinds := {}
+var special_note := Label.new()
 var color_menu := MenuButton.new()
 ## Öncelik menüsünün gösterdiği palet. Bölüm belgesindeki dizinin kendisidir.
 var palette := []
@@ -50,6 +58,7 @@ func _init() -> void:
 	preset.tooltip_text = "Kutu dağılımını ve hedef kazanma oranını değiştirir. Görselin çözünürlüğünü korur."
 	preset.item_selected.connect(apply_preset)
 	add_child(preset)
+	_build_special()
 	var group := Ui.fold(self, "Kutular ve birimler")
 	Ui.label(group, "Çıkış aralığı · %d ms (oyun ayarı)" % GAME_SETTINGS.spawn_ms, 14)
 	for key in ["slots", "parallel", "columns", "visible"]:
@@ -83,6 +92,66 @@ func _init() -> void:
 	apply_preset(1)
 
 
+func _build_special() -> void:
+	special.text = "Özel kutular dahil"
+	special.tooltip_text = "Özel türlerin sayısını, yerini ve ayarlarını seçilen zorluğa göre belirler."
+	special.toggled.connect(func(_on): _special_changed())
+	add_child(special)
+	add_child(special_box)
+	for caption in ["Türler · otomatik", "Türler · elle seç"]:
+		special_mode.add_item(caption)
+	special_mode.item_selected.connect(func(_index): _special_changed())
+	special_box.add_child(special_mode)
+	special_grid.columns = 2
+	special_box.add_child(special_grid)
+	for kind in SpecialPresets.KINDS:
+		var box := CheckBox.new()
+		box.text = SpecialPresets.KINDS[kind]
+		box.add_theme_font_size_override("font_size", 13)
+		box.toggled.connect(func(_on): _special_changed())
+		special_grid.add_child(box)
+		special_kinds[kind] = box
+	special_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	special_note.add_theme_font_size_override("font_size", 13)
+	special_box.add_child(special_note)
+	_show_special()
+
+
+func _special_changed() -> void:
+	_show_special()
+	changed.emit()
+
+
+func _show_special() -> void:
+	special_box.visible = special.button_pressed
+	special_grid.visible = special_mode.selected == 1
+	var lead := "%s için %d tür seçilir." % [preset.text, SpecialPresets.AUTO[preset.text][0]] if special_mode.selected == 0 \
+		else "İşaretli türler %s zorluğuna göre dağıtılır." % preset.text
+	special_note.text = lead + " Elle yerleştirdiğin veya yüzde verdiğin türler olduğu gibi kalır."
+
+
+## Elle seçilen türler. Otomatik seçimde boştur.
+func chosen_kinds() -> Array:
+	return [] if special_mode.selected == 0 else special_kinds.keys().filter(func(kind): return special_kinds[kind].button_pressed)
+
+
+## Çalışma dosyasına yazılan seçim.
+func special_choice() -> Dictionary:
+	return {"on": special.button_pressed, "manual": special_mode.selected == 1,
+		"kinds": special_kinds.keys().filter(func(kind): return special_kinds[kind].button_pressed)}
+
+
+## Eski kayıtlarda seçim yoktur, kapalı açılır.
+func write_special(value: Variant) -> void:
+	var choice: Dictionary = value if value is Dictionary else {}
+	special.set_pressed_no_signal(choice.get("on") == true)
+	special_mode.select(1 if choice.get("manual") == true else 0)
+	var kinds: Array = choice.kinds if choice.get("kinds") is Array else []
+	for kind in special_kinds:
+		special_kinds[kind].set_pressed_no_signal(kind in kinds)
+	_show_special()
+
+
 func default_of(key: String) -> int:
 	return PRESETS[preset.text].get(key, FIELDS[key][1])
 
@@ -94,6 +163,7 @@ func goal() -> Array:
 
 func apply_preset(index: int) -> void:
 	preset.select(index)
+	_show_special()
 	for key in fields:
 		if PRESETS[preset.text].has(key) or key in ["min_units", "units"]:
 			fields[key].value = default_of(key)
@@ -143,6 +213,7 @@ func read_priority(settings: Dictionary, count: int) -> Variant:
 func load_document(doc: Dictionary) -> void:
 	preset.select(int(doc.get("difficulty", 0)))
 	priority_colors = []
+	write_special(null)
 	var settings := {"shuffle": 0, "lookahead": 8, "blocked_bias": 80}
 	if doc.get("settings") is Dictionary:
 		for key in FIELDS:

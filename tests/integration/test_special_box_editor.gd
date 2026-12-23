@@ -506,3 +506,40 @@ func test_repeated_search_goes_deeper_until_the_layout_changes() -> void:
 	tab.use_box(Vector2i(0, 1))
 	assert_eq(editor.search_depth, 1)
 	await get_tree().process_frame
+
+
+func test_placed_hammers_can_be_moved_to_another_board() -> void:
+	var doc := _doc([3, 3])
+	doc.boards = [_board(), _board(4, 2)]
+	doc.boards[1].cells = [[1, 0]]
+	doc.hammers = [{"column": 0, "row": 1, "target": 1}, {"column": 1, "row": 3, "target": 1}]
+	var tab := _tab(doc)
+	tab.use_box(Vector2i(0, 1))
+	assert_true(tab.hammer_panel.visible)
+	var choice: OptionButton = tab.hammer_panel.get_child(1).get_child(0)
+	assert_eq(choice.get_selected_metadata(), 1)
+	choice.select(1)
+	choice.item_selected.emit(1)
+	assert_eq(doc.hammers[0], {"column": 0, "row": 1, "target": 4, "fixed": true})
+	assert_true(doc.boards[1].fixed)
+	tab.undo()
+	assert_eq(doc.hammers[0].target, 1)
+	# Sütun sonundaki çekiç de seçilip değiştirilebilir.
+	tab.use_box(Vector2i(1, 3))
+	assert_eq(tab.grid.selected, Vector2i(1, 3))
+	tab.retarget_hammer(tab.hammers()[1], 4)
+	assert_eq(doc.hammers[1].target, 4)
+	tab.use_box(Vector2i(0, 0))
+	assert_false(tab.hammer_panel.visible)
+
+
+func test_hammer_tool_moves_on_to_the_board_that_still_needs_one() -> void:
+	var doc := _doc([3, 3])
+	doc.boards = [_board(), _board(4, 2)]
+	doc.boards[1].cells = [[1, 0]]
+	var tab := _tab(doc)
+	tab.brush.button_pressed = true
+	tab.choose_tool(Tab.Tool.HAMMER)
+	for row in 3:
+		tab.use_box(Vector2i(0, row))
+	assert_eq(doc.hammers.map(func(item): return item.target), [1, 4, 4])
