@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="pause"]
 [ext_resource type="Theme" path="res://art/theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://art/menu/pause.svg" id="pause_icon"]
-[ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
 [ext_resource type="Script" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Texture2D" path="res://art/wood.svg" id="2"]
 [ext_resource type="Shader" path="res://art/mosaic.gdshader" id="3_mosaic"]
@@ -216,19 +215,6 @@ offset_right = 105.0
 offset_top = -66.0
 offset_bottom = -14.0
 alignment = 1
-
-[node name="ExtraSlot" type="Button" parent="HUD/Boosters"]
-custom_minimum_size = Vector2(170,52)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_type_variation = &"GreenButton"
-theme_override_font_sizes/font_size = 18
-icon = ExtResource("coin")
-expand_icon = true
-theme_override_constants/icon_max_width = 24
-icon_alignment = 2
-text = "+1 slot"
 
 [node name="Result" type="ColorRect" parent="HUD"]
 visible = false

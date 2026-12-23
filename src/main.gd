@@ -53,7 +53,6 @@ var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
 @onready var _pause_menu := $HUD/PauseMenu
 @onready var _speed: Button = $HUD/Speed
-@onready var _slot_booster: Button = $HUD/Boosters/ExtraSlot
 @onready var _slot_rescue: Button = $HUD/Result/Card/Content/ExtraSlot
 
 
@@ -71,9 +70,7 @@ func _ready() -> void:
 	_purchase.bought.connect(_cycle_speed)
 	_speed.pressed.connect(_cycle_speed)
 	_purchase.slot_bought.connect(_add_slot)
-	_slot_booster.pressed.connect(_offer_slot)
 	_slot_rescue.pressed.connect(_offer_slot)
-	_slot_booster.text = "+1 slot  •  %d" % GAME_SETTINGS.slot_price
 	# Atölye önizlemesinin dönecek menüsü yoktur, penceresi kapatılır.
 	$HUD/Pause.visible = _preview_index < 0
 	$HUD/Pause.pressed.connect(_pause)
@@ -845,7 +842,6 @@ func _refresh_boxes() -> void:
 	_refresh_links($World/Boxes)
 	_refresh_links($World/Slots)
 	_show_result()
-	_slot_booster.disabled = not _can_offer_slot()
 	_slot_rescue.visible = session.outcome == LevelSessionModel.Outcome.Result.LOSS and _can_offer_slot()
 	_check_first_encounter()
 	_refresh_keys()
