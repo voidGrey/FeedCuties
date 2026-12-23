@@ -1,3 +1,4 @@
+-- FeedCuties projesine uygulandı (2026-12-23).
 -- Bölümleri mevcut numaralar arasında yeniden sıralar. İsteğe katılan kayıtlar
 -- aynı numara kümesini paylaşır, `moved` dizisindeki i. bölüm i. küçük numarayı alır.
 create function public.fc_reorder(moved integer[], expected integer[])

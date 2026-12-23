@@ -471,7 +471,10 @@ func test_search_button_solves_every_manual_kind_and_reports_the_result() -> voi
 		tab.grid.selected = NONE
 		tab.choose_tool(step[0])
 		tab.use_box(step[1])
-	tab.set_key({"x": 9, "y": 0})
+	# Son hücredeki anahtar bu bölümü çözümsüz bırakır. Rastgele yer, seçili kilit üzerinden sabitlenir.
+	tab.go_to(Vector2i(0, 4))
+	tab.set_key({"x": 1, "y": 0})
+	assert_eq([doc.columns[0][4].key.x, doc.columns[0][4].key.y], [1, 0])
 	tab.verify_button.pressed.emit()
 	await _wait(editor)
 	assert_string_contains(tab.verdict.text, "çekiç eksik")
