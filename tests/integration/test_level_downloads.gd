@@ -238,3 +238,112 @@ func test_only_successful_last_selection_stops_manual_charge() -> void:
 	game._process(1.0)
 	assert_almost_eq(downloads.seconds, 4.9, 0.001)
 	assert_eq(downloads.gold, 0)
+
+
+func _slot_game() -> Control:
+	var game := preload("res://scenes/main.tscn").instantiate()
+	game.campaign = downloads
+	game.starting_level = preload("res://src/core/level_data.gd").FIXED_EXAMPLE
+	return game
+
+
+func test_slot_booster_rescues_jam_once_for_gold() -> void:
+	var game := _slot_game()
+	downloads.gold = 150
+	downloads.seconds = 3.5
+	add_child_autofree(game)
+	game.set_process(false)
+	assert_true(game.play_column(1))
+	game._advance_carriers(1.0)
+	var rescue: Button = game.get_node("HUD/Result/Card/Content/ExtraSlot")
+	assert_true(rescue.is_visible_in_tree())
+	rescue.pressed.emit()
+	var dialog := game.get_node("HUD/Purchase")
+	var buy: Button = dialog.get_node("Card/Rows/Buy")
+	assert_eq(dialog.get_node("Card/Rows/Title").text, "Ek slot")
+	dialog.get_node("Card/Rows/Cancel").pressed.emit()
+	assert_eq(downloads.gold, 150)
+	assert_eq(game.session.boxes.slots.size(), 1)
+	rescue.pressed.emit()
+	buy.pressed.emit()
+	buy.pressed.emit()
+	assert_eq(downloads.gold, 50)
+	assert_eq(downloads.seconds, 3.5)
+	assert_eq(game.session.boxes.slots.size(), 2)
+	assert_eq(game.display_regions.slots.size(), 2)
+	assert_true(game.has_node("World/Slots/Base_1"))
+	assert_false(game.get_node("HUD/Result").visible)
+	assert_true(game.play_column(0))
+	for step in 40:
+		game._advance_carriers(0.25)
+	assert_eq(game.session.outcome, LevelOutcome.Result.WIN)
+	assert_false(rescue.visible)
+	game.load_level(game._level)
+	assert_eq(game.session.boxes.slots.size(), 1)
+
+
+func test_slot_booster_keeps_gold_when_refused() -> void:
+	var game := _slot_game()
+	downloads.gold = 99
+	add_child_autofree(game)
+	game.set_process(false)
+	var booster: Button = game.get_node("HUD/Boosters/ExtraSlot")
+	var dialog := game.get_node("HUD/Purchase")
+	var buy: Button = dialog.get_node("Card/Rows/Buy")
+	assert_false(booster.disabled)
+	booster.pressed.emit()
+	buy.pressed.emit()
+	assert_true(dialog.visible)
+	assert_string_contains(dialog.get_node("Card/Rows/Details").text, "Yetersiz")
+	assert_eq(downloads.gold, 99)
+	dialog.hide()
+	downloads.gold = 1000
+	downloads.fail_write = true
+	booster.pressed.emit()
+	buy.pressed.emit()
+	assert_eq(downloads.gold, 1000)
+	assert_eq(game.session.boxes.slots.size(), 1)
+	downloads.fail_write = false
+	dialog.hide()
+	for step in 8:
+		booster.pressed.emit()
+		buy.pressed.emit()
+	assert_eq(game.session.boxes.slots.size(), game.GAME_SETTINGS.max_slots)
+	assert_eq(downloads.gold, 400)
+	assert_true(booster.disabled)
+	await get_tree().process_frame
+	for height in [640, 800]:
+		game.size = Vector2(360, height)
+		await get_tree().process_frame
+		for i in game.display_regions.slots.size():
+			var rect: Rect2 = game.display_regions.slots[i]
+			assert_true(rect.position.x >= 0 and rect.end.x <= 360)
+			assert_gte(rect.size.x, 40.0)
+			if i > 0:
+				assert_false(rect.intersects(game.display_regions.slots[i - 1]))
+
+
+func test_slot_added_while_carriers_move_does_not_strand_them() -> void:
+	var game := _slot_game()
+	downloads.gold = 100
+	add_child_autofree(game)
+	game.set_process(false)
+	assert_true(game.play_column(0))
+	game._advance_carriers(0.1)
+	game.get_node("HUD/Boosters/ExtraSlot").pressed.emit()
+	game.get_node("HUD/Purchase/Card/Rows/Buy").pressed.emit()
+	assert_eq(downloads.gold, 0)
+	assert_true(game.play_column(1))
+	for step in 40:
+		game._advance_carriers(0.25)
+	assert_eq(game.session.outcome, LevelOutcome.Result.WIN)
+
+
+func test_workshop_preview_cannot_spend_on_slots() -> void:
+	var game := _slot_game()
+	game.setup_preview(game.starting_level)
+	downloads.gold = 100
+	add_child_autofree(game)
+	assert_true(game.get_node("HUD/Boosters/ExtraSlot").disabled)
+	game._offer_slot()
+	assert_false(game.get_node("HUD/Purchase").visible)

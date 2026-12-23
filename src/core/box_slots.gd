@@ -30,16 +30,33 @@ func _init(box_columns: Array = [], slot_count: int = 0) -> void:
 
 
 func selection(index: int) -> Array:
+	var ready := _front(index)
+	return ready if ready.size() <= slots.count(null) else []
+
+
+## Seçim için eksik en az slot sayısı. Öne gelmiş uygun kutu yoksa -1.
+func missing_slots() -> int:
+	var missing := -1
+	for i in columns.size():
+		var needed := _front(i).size()
+		if needed > 0:
+			needed = maxi(0, needed - slots.count(null))
+			missing = needed if missing < 0 else mini(missing, needed)
+	return missing
+
+
+## Slot durumundan bağımsız olarak birlikte seçilecek sütunlar.
+func _front(index: int) -> Array:
 	if index < 0 or index >= columns.size() or columns[index].is_empty():
 		return []
 	var box: Variant = columns[index][0]
-	if not box is Dictionary or int(box.get("remaining", 0)) <= 0 or not slots.has(null):
+	if not box is Dictionary or int(box.get("remaining", 0)) <= 0:
 		return []
 	if box.has("key"):
 		return []
 	if box.get("special_type") != "linked_box":
 		return [index]
-	if slots.count(null) < 2 or not box.has("pair_id"):
+	if not box.has("pair_id"):
 		return []
 	for other in [index - 1, index + 1]:
 		if other < 0 or other >= columns.size() or columns[other].is_empty():
