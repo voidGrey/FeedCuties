@@ -794,3 +794,28 @@ func test_parallel_replay_keeps_key_target_across_exits() -> void:
 	preview.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func test_random_locks_rotate_columns_and_repeat_with_same_seed() -> void:
+	var columns := []
+	for i in 4:
+		columns.append([{}, {}, {}])
+	var cells := [[0, 0, 0, 0, 0]]
+	var settings := {"special_blocks": {"lock_box": {"percent": 100, "limit": 2}}}
+	var first_columns := {}
+	for seed_value in range(1, 17):
+		var result := SpecialBlockRules.apply(columns, settings, ["lock_box"], seed_value, cells)
+		assert_eq(result, SpecialBlockRules.apply(columns, settings, ["lock_box"], seed_value, cells))
+		var occupied := {}
+		for ci in result.size():
+			for box in result[ci]:
+				if box.has("key"):
+					occupied[ci] = true
+					if box.key.id == 1:
+						first_columns[ci] = true
+		assert_eq(occupied.size(), 2)
+	assert_gt(first_columns.size(), 1)
+	settings.special_blocks.lock_box.limit = 5
+	var filled := SpecialBlockRules.apply(columns, settings, ["lock_box"], 7, cells)
+	for column in filled:
+		assert_true(column.any(func(box): return box.has("key")))
