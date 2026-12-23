@@ -40,6 +40,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [036](#036) | Birleşik bulmacalar ve çözüm doğrulaması | Kabul edildi · 188 testin 187'si geçti, Windows testi koşmadı | [#44](https://github.com/voidGrey/FeedCuties/pull/44) |
 | [037](#037) | Görsel özel kutu düzenleyicisi | Kabul edildi · 199 testin 198'i geçti, Windows testi koşmadı | [#45](https://github.com/voidGrey/FeedCuties/pull/45) |
 | [038](#038) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
+| [040](#040) | Çözüm araması ve paralel varış denemeleri | Kabul edildi · 308/308 test geçti | [#58](https://github.com/voidGrey/FeedCuties/pull/58) |
 
 ## 001
 
@@ -789,3 +790,19 @@ GUT ile ön sırada gizleme yasağını, çakışmayı, komşuluk ve sıra fark�
 **Testler** — Kilitlenmeden kazanmaya geçiş, sınır, bağlı kutular, kilitli kutu, hareket sırasında ekleme, gold hataları ve 360×640 ile 360×800 yerleşimi.
 
 **Varsayımlar** — Sınırın 7 olması (4 temel + 2 kalıcı + 1 joker, 360 genişlikte 40 pikselden geniş slotlar), eklenen slotun son çıkış hücresini paylaşması ve atölyede kapalı olması GDD’de yazmaz.
+
+## 040
+
+# 040 · Çözüm aramasını hızlandırma
+
+**Hedef** — Bölüm editöründe ilk çözüm ve varış kontrolü sürelerini azalt. Bölüm biçimini ve oyun kurallarını koru.
+
+**Oku** — MAP.md içindeki GridPaths, LevelSession, generator.gd ve difficulty.gd satırları ile karma bulmaca testleri.
+
+**Değiştir** — Luna, grid_paths.gd, level_session.gd ve difficulty.gd ile ilgili GUT testlerini günceller. Astra modül README’sini ve planı günceller. Sahne işi yok.
+
+**Tasarım** — LevelSession.branch erişim verilerini bağımsız kopyalar. Difficulty her varış denemesine ayrı oturum ve deneme numarasına bağlı tohum verir.
+
+**Kabul** — Aynı bölümlerde süreleri önce ve sonra ölç. Arama sırası ve sınırı korunsun. Dallar birbirini etkilemesin. Paralel denemeler sıralı sonuçla eşleşsin ve iptali dikkate alsın.
+
+**Test** — `pwsh -NoProfile -File tools/test.ps1 -Import` ile karma bulmacalar ve yol testleri dahil tam paketi çalıştır.

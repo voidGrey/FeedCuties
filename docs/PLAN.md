@@ -14,8 +14,8 @@ Açık işleri [GitHub PR listesinden](https://github.com/voidGrey/FeedCuties/pu
 
 029–037 kartları tamamlandı.
 
+Ortak kabul kuralları [029 arşivinde](COMPLETED.md#029) yer alır.
+
 ## Bölüm editörü
 
-[040 · Çözüm aramasını hızlandırma](tasks/040.md) uygulamada. Açık bağımlılığı yok.
-
-Ortak kabul kuralları [029 arşivinde](COMPLETED.md#029) yer alır.
+[040 · Çözüm aramasını hızlandırma](COMPLETED.md#040) tamamlandı. Sıradaki kart 041.
