@@ -38,7 +38,7 @@ Godot bağlantı kontrolü, GUT ve headless test komutu tamamlandı.
 | [034](#034) | Çekiç ve tahta | Kabul edildi · 165/165 test geçti | [#42](https://github.com/voidGrey/FeedCuties/pull/42) |
 | [035](#035) | Kaynak generatörü | Kabul edildi · 177/177 test geçti | [#43](https://github.com/voidGrey/FeedCuties/pull/43) |
 | [036](#036) | Birleşik bulmacalar ve çözüm doğrulaması | Kabul edildi · 188 testin 187'si geçti, Windows testi koşmadı | [#44](https://github.com/voidGrey/FeedCuties/pull/44) |
-| [037](#037) | Görsel özel kutu düzenleyicisi | Kabul edildi · 199 testin 198'i geçti, Windows testi koşmadı | luna/037-ozel-kutu-duzenleyicisi |
+| [037](#037) | Görsel özel kutu düzenleyicisi | Kabul edildi · 199 testin 198'i geçti, Windows testi koşmadı | [#45](https://github.com/voidGrey/FeedCuties/pull/45) |
 | [038](#038) | Ek slot jokeri | Birleşti · 150/151 test geçti, 1 test bekliyor | [#40](https://github.com/voidGrey/FeedCuties/pull/40) |
 
 ## 001
