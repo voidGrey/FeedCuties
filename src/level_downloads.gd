@@ -3,6 +3,7 @@ extends Node
 signal changed
 
 const Codec := preload("res://src/core/level_json.gd")
+const MosaicImage := preload("res://src/core/mosaic_image.gd")
 const Server := preload("res://src/supabase.gd")
 const PACK := 100
 const LEAD := 10
@@ -132,6 +133,25 @@ func playable() -> Dictionary:
 
 func has_current() -> bool:
 	return FileAccess.file_exists(_path(current))
+
+
+## Resmi cihazda duran tamamlanmış bölümler, en yenisi önce.
+func completed() -> Array[int]:
+	var result: Array[int] = []
+	for n in range(current - 1, 0, -1):
+		if FileAccess.file_exists(_path(n)):
+			result.append(n)
+	return result
+
+
+func picture(n: int) -> Image:
+	var doc := _read(n)
+	return null if doc.is_empty() else MosaicImage.build(doc.cells, doc.palette)
+
+
+## Bölüm dosyası değişince değişir. Dosya yoksa boştur.
+func picture_key(n: int) -> String:
+	return "%d-%s" % [n, FileAccess.get_md5(_path(n))] if FileAccess.file_exists(_path(n)) else ""
 
 
 func _fetch(path: String) -> Variant:

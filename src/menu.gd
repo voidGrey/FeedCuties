@@ -1,54 +1,103 @@
 extends Control
 
 const MAIN_SCENE := "res://scenes/main.tscn"
-const SETTINGS_PATH := "user://settings.cfg"
+const Motion := preload("res://src/motion.gd")
+const Preferences := preload("res://src/preferences.gd")
+const Purchase := preload("res://src/purchase.gd")
+const Bee := preload("res://src/bee.gd")
+const BEE_SECONDS := 9.0
 
 @onready var _home: Control = %Home
 @onready var _page: Control = %Page
 @onready var _title: Label = %Title
-@onready var _sound: CheckButton = %Sound
-@onready var _music: CheckButton = %Music
-@onready var _vibration: CheckButton = %Vibration
+@onready var _purchase := $Purchase
 
 var _page_name := ""
+var _preview_key := ""
+var _bee := Bee.new()
+var _bee_time := 0.0
 
 
 func _ready() -> void:
-	$Page/Pack.pressed.connect($Purchase.open.bind(LevelDownloads))
-	LevelDownloads.changed.connect(_update_balance)
-	_update_balance()
+	Preferences.apply()
+	%Pack.pressed.connect(_purchase.open.bind(LevelDownloads))
 	%Play.pressed.connect(_open_game)
 	%Shop.pressed.connect(_open_shop)
-	%Skills.pressed.connect(_open_skills)
+	%Album.pressed.connect(_open_album)
 	%Settings.pressed.connect(_open_settings)
 	%Back.pressed.connect(_show_home)
-	_sound.toggled.connect(_set_sound)
-	_music.toggled.connect(_set_music)
-	_vibration.toggled.connect(_set_vibration)
-	_load_settings()
-	_show_home()
+	Motion.bind_presses(self)
+	resized.connect(_fit_preview)
+	_fit_preview()
+	_bee.scale = Vector2.ONE * 1.4
+	%BeePath.add_child(_bee)
 	if get_tree().current_scene == self:
-		LevelDownloads.changed.connect(_update_play)
 		LevelDownloads.start()
 		LevelDownloads.refresh_settings()
-		_update_balance()
+	LevelDownloads.changed.connect(_refresh)
+	_refresh()
+	_show_home()
 
 
-func _update_balance() -> void:
-	$Home/Gold.text = str(LevelDownloads.gold)
-	$Page/Pack.text = "3× Hızlandırma • %d sn\n%d gold  /  Bakiye %d" % [
-		LevelDownloads.settings.seconds, LevelDownloads.settings.price, LevelDownloads.gold]
+# Kısa ekranlarda resim küçülür, düğmeler ekranda kalır.
+func _fit_preview() -> void:
+	var height := clampf(size.y - 535.0, 100.0, 240.0)
+	%Preview.custom_minimum_size.y = height
+	%Waiting.custom_minimum_size.y = height
 
 
-func _update_play() -> void:
+func _process(delta: float) -> void:
+	if not _home.visible:
+		return
+	_bee_time += delta
+	var angle := _bee_time / BEE_SECONDS * TAU
+	var half: Vector2 = %BeePath.size / 2
+	var next := half + Vector2(cos(angle) * half.x, sin(angle * 2) * half.y)
+	var side := signf(next.x - _bee.position.x)
+	_bee.position = next
+	_bee.pose(Vector2.ZERO, _bee_time * 90, Color("ffb43e"))
+	if side != 0:
+		_bee.scale.x = absf(_bee.scale.x) * side
+
+
+func _refresh() -> void:
+	%Gold.text = str(LevelDownloads.gold)
+	var offer: Dictionary = LevelDownloads.settings
+	%PackDetails.text = "Arılar %s 3 kat hızlı uçar." % Purchase.duration_text(offer.seconds)
+	var left := ceili(LevelDownloads.seconds)
+	%PackLeft.text = "Kalan sürem  %02d:%02d" % [floori(left / 60.0), left % 60]
+	%Pack.text = "Satın al  •  %d" % offer.price
+	_refresh_play()
+	_refresh_preview()
+
+
+func _refresh_play() -> void:
+	%Stage.text = "Bölüm %d" % LevelDownloads.current
 	if LevelDownloads.has_current():
-		%Play.text = "▶  Bölüm %d" % LevelDownloads.current
+		%Play.text = "▶  Oyna"
 	elif LevelDownloads.busy:
 		%Play.text = "İndiriliyor…"
+		%Waiting.text = "Yeni resimler yolda"
 	elif LevelDownloads.current == 1:
-		%Play.text = "Alıştırma"
+		%Stage.text = "Alıştırma"
+		%Play.text = "▶  Oyna"
+		%Waiting.text = "Bölümler indirilemedi. Alıştırmayla başlayabilirsin." if LevelDownloads.failed else "Bölümler hazırlanırken alıştırmayla başla."
+	elif LevelDownloads.failed:
+		%Play.text = "Yeniden dene"
+		%Waiting.text = "Bölüm indirilemedi. İnternet bağlantını kontrol et."
 	else:
-		%Play.text = "Yeniden dene" if LevelDownloads.failed else "Yeni bölüm ara"
+		%Play.text = "Yeni bölüm ara"
+		%Waiting.text = "Bütün resimleri tamamladın. Yenileri gelince burada görünür."
+
+
+func _refresh_preview() -> void:
+	var key := LevelDownloads.picture_key(LevelDownloads.current)
+	if key != _preview_key or key.is_empty():
+		_preview_key = key
+		var picture := LevelDownloads.picture(LevelDownloads.current)
+		%Preview.texture = ImageTexture.create_from_image(picture) if picture else null
+	%Preview.visible = %Preview.texture != null
+	%Waiting.visible = not %Preview.visible
 
 
 func _open_game() -> void:
@@ -63,16 +112,16 @@ func _open_game() -> void:
 		game.campaign_number = LevelDownloads.current
 	elif not LevelDownloads.busy:
 		LevelDownloads.sync_levels(true)
-	if get_tree().change_scene_to_node(game) != OK:
-		game.queue_free()
+	Transition.to_node(game)
 
 
 func _open_shop() -> void:
 	_show_page("Mağaza", "shop")
 
 
-func _open_skills() -> void:
-	_show_page("Yetenekler", "skills")
+func _open_album() -> void:
+	_show_page("Albüm", "album")
+	%Gallery.open(LevelDownloads)
 
 
 func _open_settings() -> void:
@@ -84,14 +133,18 @@ func _show_page(title: String, page_name: String) -> void:
 	_title.text = title
 	_home.hide()
 	_page.show()
-	%Options.visible = page_name == "settings"
-	$Page/Pack.visible = page_name == "shop"
+	%OptionsCard.visible = page_name == "settings"
+	%PackCard.visible = page_name == "shop"
+	%Gallery.visible = page_name == "album"
+	Motion.fade_in(_page)
 
 
 func _show_home() -> void:
 	_page_name = ""
+	%Gallery.close_viewer()
 	_page.hide()
 	_home.show()
+	Motion.fade_in(_home)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -106,47 +159,11 @@ func _notification(what: int) -> void:
 
 
 func _handle_back() -> void:
-	if $Purchase.visible:
-		$Purchase.hide()
+	if _purchase.visible:
+		_purchase.hide()
+	elif %Gallery.close_viewer():
 		return
-	if not _page_name.is_empty():
+	elif not _page_name.is_empty():
 		_show_home()
 	elif OS.get_name() == "Android":
 		get_tree().quit()
-
-
-func _set_sound(enabled: bool) -> void:
-	_set_bus_enabled("SFX", enabled)
-	_save_setting("sound", enabled)
-
-
-func _set_music(enabled: bool) -> void:
-	_set_bus_enabled("Music", enabled)
-	_save_setting("music", enabled)
-
-
-func _set_vibration(enabled: bool) -> void:
-	_save_setting("vibration", enabled)
-
-
-func _set_bus_enabled(bus_name: String, enabled: bool) -> void:
-	var index := AudioServer.get_bus_index(bus_name)
-	if index >= 0:
-		AudioServer.set_bus_mute(index, not enabled)
-
-
-func _load_settings() -> void:
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
-	_sound.set_pressed_no_signal(config.get_value("preferences", "sound", true))
-	_music.set_pressed_no_signal(config.get_value("preferences", "music", true))
-	_vibration.set_pressed_no_signal(config.get_value("preferences", "vibration", true))
-	_set_bus_enabled("SFX", _sound.button_pressed)
-	_set_bus_enabled("Music", _music.button_pressed)
-
-
-func _save_setting(key: String, value: bool) -> void:
-	var config := ConfigFile.new()
-	config.load(SETTINGS_PATH)
-	config.set_value("preferences", key, value)
-	config.save(SETTINGS_PATH)

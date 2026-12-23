@@ -16,7 +16,11 @@ Menü açılınca oyun mevcut 100’lük aralığın kalan bölüm numaraların�
 
 Kazanılan bölümden sonra sıradaki numara, gold ve hızlandırma süresi cihazdaki `user://published/progress` dosyasına birlikte yazılır. Eski kayıtlar bölüm numarasını korur. **Devam et** sıradaki bölümü açar. Bölüm henüz yoksa menüye dönülür. **Yeni bölüm ara** veya **Yeniden dene** ile katalog tekrar kontrol edilir. Yayın sırası 1’den başlamalı ve kesintisiz olmalıdır.
 
-Mağazadan veya süresi bitmiş hız düğmesinden 50 gold karşılığında 600 saniye alınabilir. Son kutu seçildiğinde 3× ücretsiz olur. Alt şeritteki **+** düğmesi veya kilitlenme penceresi 100 gold karşılığında o bölüm için bir slot ekler. Toplam 7 slota ulaşınca düğme kapanır. Karıştırma ve dondurma düğmeleri henüz işlevsizdir. [Ekonomi migration’ı](supabase/migrations/202612220002_fc_economy.sql) uygulandığında oyun menü açılışında en fazla 24 saatte bir güncel paketi ve ödülleri okur. Bağlantı yoksa son geçerli ayarları veya gömülü değerleri kullanır. Oyuncu bakiyesi sunucuya gönderilmez.
+Mağazadan veya süresi bitmiş hız düğmesinden 50 gold karşılığında 600 saniye alınabilir. Son kutu seçildiğinde 3× ücretsiz olur. Alt şeritteki **+1 slot** düğmesi veya kilitlenme penceresi 100 gold karşılığında o bölüm için bir slot ekler. Toplam 7 slota ulaşınca düğme kapanır. [Ekonomi migration’ı](supabase/migrations/202612220002_fc_economy.sql) uygulandığında oyun menü açılışında en fazla 24 saatte bir güncel paketi ve ödülleri okur. Bağlantı yoksa son geçerli ayarları veya gömülü değerleri kullanır. Oyuncu bakiyesi sunucuya gönderilmez.
+
+## Menüler
+
+Ana menü sıradaki bölümün resmini gösterir. **Albüm** tamamlanan ve cihazda duran resimleri sergiler, resme dokununca büyür. Oyunda sol üstteki düğme veya telefonun geri tuşu oyunu duraklatır. Duraklatma penceresinden devam edilir, bölüm yeniden başlatılır, ses ve titreşim değiştirilir veya menüye dönülür. Yarım kalan bölüm kaydedilmez.
 
 ## Gereksinimler
 

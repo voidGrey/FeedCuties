@@ -132,3 +132,9 @@ Harita görünümü mozaiğin tuval sınıfını ve geri alma geçmişini payla�
 
 Eklenen slot son slotun çıkış hücresini kullanır. Bu hücre her bölümde geçerlidir ve yoldaki taşıyıcıların rotası değişmez.
 Fiyat ve toplam slot sınırı `config/game_settings.tres` içindedir. Slot kilitlenmeyi açamayacaksa satılmaz, böylece oyuncu boşa gold harcamaz.
+
+### Ortak görünüm ve albüm
+
+Menü, oyunun ahşap ve krem görünümünü kullanır. Tema proje ayarına değil sahne köklerine bağlıdır, çünkü proje teması atölyenin arayüzünü de değiştirirdi.
+Albüm ayrı kayıt tutmaz. Resimler cihazdaki tamamlanmış bölüm dosyalarından üretilir, böylece eski oyuncuların albümü de dolu açılır. Dosyası olmayan bölüm listelenmez.
+Duraklatma ağacı durdurur. Sahne değişene kadar duraklı kalır, böylece kararma sırasında oyun ilerlemez.

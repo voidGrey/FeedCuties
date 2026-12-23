@@ -5,6 +5,7 @@ const GAME_SETTINGS := preload("res://config/game_settings.tres")
 const LevelSessionModel = preload("res://src/core/level_session.gd")
 const LevelDataModel = preload("res://src/core/level_data.gd")
 const GridPathsModel = preload("res://src/core/grid_paths.gd")
+const Motion := preload("res://src/motion.gd")
 const EncounterRecords = preload("res://src/core/encounter_records.gd")
 const MUTED := Color("#817e91")
 const BOX_COLORS := {"red": Color("#ff515e"), "blue": Color("#3199ff")}
@@ -50,6 +51,7 @@ var _strikes: Array[Dictionary] = []
 var _encounter_records: Dictionary = {}
 var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
+@onready var _pause_menu := $HUD/PauseMenu
 @onready var _speed: Button = $HUD/Speed
 @onready var _slot_booster: Button = $HUD/Boosters/ExtraSlot
 @onready var _slot_rescue: Button = $HUD/Result/Card/Content/ExtraSlot
@@ -71,6 +73,15 @@ func _ready() -> void:
 	_purchase.slot_bought.connect(_add_slot)
 	_slot_booster.pressed.connect(_offer_slot)
 	_slot_rescue.pressed.connect(_offer_slot)
+	_slot_booster.text = "+1 slot  •  %d" % GAME_SETTINGS.slot_price
+	# Atölye önizlemesinin dönecek menüsü yoktur, penceresi kapatılır.
+	$HUD/Pause.visible = _preview_index < 0
+	$HUD/Pause.pressed.connect(_pause)
+	_pause_menu.restart_requested.connect(func():
+		load_level(_level)
+		Transition.reveal())
+	_pause_menu.menu_requested.connect(_open_menu)
+	Motion.bind_presses($HUD)
 	_slot_rescue.text = "+1 slot  •  %d gold" % GAME_SETTINGS.slot_price
 	if not level_file.is_empty():
 		var custom := preload("res://src/core/level_json.gd").load_file(level_file)
@@ -91,10 +102,36 @@ func _continue_or_retry() -> void:
 		return
 	var next := campaign.playable()
 	if next.is_empty():
-		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+		_open_menu()
 		return
 	campaign_number = campaign.current
 	load_level(next)
+	Transition.reveal()
+
+
+func _open_menu() -> void:
+	Transition.to_file("res://scenes/menu.tscn")
+
+
+func _pause() -> void:
+	_pause_menu.open($HUD/Level.text)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _preview_index < 0:
+		_handle_back()
+		get_viewport().set_input_as_handled()
+
+
+func _handle_back() -> void:
+	if _purchase.visible:
+		_purchase.hide()
+	elif _pause_menu.visible:
+		_pause_menu.close()
+	elif _result.visible:
+		_open_menu()
+	else:
+		_pause()
 
 
 func load_level(level: Dictionary) -> void:
@@ -109,6 +146,7 @@ func load_level(level: Dictionary) -> void:
 		for child in layer.get_children():
 			child.free()
 	level_name = str(level["name"])
+	$HUD/Level.text = "Bölüm %d" % campaign_number if campaign_number > 0 else level_name
 	session = LevelDataModel.create_session(level)
 	_carrier_motion.clear()
 	_cooldowns.clear()
@@ -132,11 +170,8 @@ func _notification(what: int) -> void:
 			campaign.flush_time()
 	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN]:
 		_background = false
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if _purchase.visible:
-			_purchase.hide()
-			return
-		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _preview_index < 0:
+		_handle_back()
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_relayout()
 
