@@ -10,11 +10,14 @@ enum Lines { SELECTED, ALL, OFF }
 const NONE := Vector2i(-1, -1)
 const HEADER := 30.0
 const BASE := 118.0
+const BoardView := preload("res://src/board_view.gd")
+const HAMMER := preload("res://art/hammer.svg")
 const PARCEL := preload("res://art/hidden_box_gift.png")
 const TAGS := {"hidden_box": "GİZLİ", "linked_box": "BAĞLI", "hidden_stack": "YIĞIN", "lock_box": "KİLİT"}
 const SHADES := {"hidden_box": Color("e39ad8"), "linked_box": Color("ffcf5c"), "hidden_stack": Color("c5a1ff"), "lock_box": Color("8fc7ff")}
 
 var columns := []
+var hammers := []
 var palette := []
 var unit := BASE
 var selected := NONE
@@ -27,6 +30,13 @@ var game_view := false
 var problem_at := Callable()
 var numbers := {}
 var mates := {}
+## Yığının içindeki kutular ve yığını başlatan kutu.
+var stacked := {}
+## Açıkken sütun sonundaki boş sıra da tıklanabilir. Çekiç aracı kullanır.
+var tail := false:
+	set(value):
+		tail = value
+		_resize()
 var _flash := NONE
 var _flash_left := 0.0
 var _hover := NONE
@@ -46,14 +56,18 @@ func _scroll() -> ScrollContainer:
 
 
 ## Çift numaraları sütun ve sıra düzenini izler.
-func present(next_columns: Array, next_palette: Array) -> void:
+func present(next_columns: Array, next_palette: Array, next_hammers: Array = []) -> void:
 	columns = next_columns
+	hammers = next_hammers
 	palette = next_palette
 	numbers = {}
 	mates = {}
+	stacked = {}
 	var first := {}
 	for ci in columns.size():
 		for bi in columns[ci].size():
+			for inner in range(bi, mini(columns[ci].size(), bi + int(columns[ci][bi].get("stack_size", 0)))):
+				stacked[Vector2i(ci, inner)] = Vector2i(ci, bi)
 			var id: Variant = columns[ci][bi].get("pair_id")
 			if id == null:
 				continue
@@ -69,6 +83,15 @@ func present(next_columns: Array, next_palette: Array) -> void:
 
 func has_box(at: Vector2i) -> bool:
 	return at.x >= 0 and at.x < columns.size() and at.y >= 0 and at.y < columns[at.x].size()
+
+
+## Çekiç, son kutunun arkasındaki boş sıraya da konabilir.
+func has_slot(at: Vector2i) -> bool:
+	return has_box(at) or (at.x >= 0 and at.x < columns.size() and at.y == columns[at.x].size())
+
+
+func hammers_at(at: Vector2i) -> Array:
+	return hammers.filter(func(item): return item.column == at.x and item.row == at.y)
 
 
 func cell_size() -> Vector2:
@@ -89,7 +112,7 @@ func box_at(point: Vector2) -> Vector2i:
 	if point.y < _scroll().scroll_vertical + HEADER:
 		return NONE
 	var at := Vector2i(((point - Vector2(0, HEADER)) / cell_size()).floor())
-	return at if has_box(at) else NONE
+	return at if has_box(at) or (tail and has_slot(at)) else NONE
 
 
 func zoom(next: float) -> void:
@@ -130,6 +153,8 @@ func _process(delta: float) -> void:
 
 func _resize() -> void:
 	var rows: int = columns.reduce(func(most, column): return maxi(most, column.size()), 0)
+	if tail or hammers.any(func(item): return item.row >= rows):
+		rows += 1
 	custom_minimum_size = Vector2(columns.size(), rows) * cell_size() + Vector2(0, HEADER)
 	queue_redraw()
 
@@ -169,6 +194,9 @@ func _draw() -> void:
 	for ci in range(maxi(0, from.x), mini(columns.size(), to.x + 1)):
 		for bi in range(maxi(0, from.y), mini(columns[ci].size(), to.y + 1)):
 			_draw_box(Vector2i(ci, bi))
+		var end := Vector2i(ci, columns[ci].size())
+		if tail or not hammers_at(end).is_empty():
+			_draw_end(end)
 	_draw_lines()
 	for at in mates:
 		if seen.intersects(cell_rect(at)) and not seen.intersects(cell_rect(mates[at])):
@@ -180,13 +208,42 @@ func _text(point: Vector2, caption: String, font_size: int, tint: Color, width :
 	draw_string(get_theme_default_font(), point, caption, align, width, font_size, tint, TextServer.JUSTIFICATION_NONE)
 
 
+func _draw_end(at: Vector2i) -> void:
+	var rect := cell_rect(at)
+	draw_rect(rect, Color("111927"))
+	draw_rect(rect, Color("435675"), false, 1)
+	_text(Vector2(rect.position.x, rect.end.y - 8), "sütun sonu", 12, Color("acbfd7"), rect.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_hammers(at, rect.grow(-5))
+	if at == _hover:
+		draw_rect(rect, Color(1, 1, 1, 0.08))
+	if at in marked:
+		draw_rect(rect.grow(2), Color("ffcf5c"), false, 4)
+	if at == _flash:
+		draw_rect(rect, Color(1, 1, 1, 0.55 * absf(sin(_flash_left * TAU))))
+
+
+# Kutunun önünde çalışan çekiçler, hedef tahtanın rengi ve numarasıyla gösterilir.
+func _draw_hammers(at: Vector2i, area: Rect2) -> void:
+	var own := hammers_at(at)
+	if own.is_empty():
+		return
+	var side := clampf(unit * 0.15, 12, 24)
+	var band := Rect2(area.position, Vector2(area.size.x, side))
+	draw_rect(band, Color("10141de6"))
+	draw_texture_rect(HAMMER, Rect2(band.position, Vector2.ONE * side), false)
+	var caption := "#%d" % own[0].target
+	if own.size() > 1:
+		caption += " +%d" % (own.size() - 1)
+	_text(band.position + Vector2(side + 1, side - 3), caption, roundi(side * 0.75), BoardView.tint(own[0].target), band.size.x - side - 1)
+
+
 func _draw_box(at: Vector2i) -> void:
 	var box: Dictionary = columns[at.x][at.y]
 	var rect := cell_rect(at)
 	var kind: String = box.get("special_type", "")
 	var tint := Color(palette[box.color])
 	var small := clampi(roundi(unit * 0.105), 9, 18)
-	var veiled := game_view and kind == "hidden_box"
+	var veiled := game_view and (kind == "hidden_box" or stacked.has(at))
 	draw_rect(rect, Color("111927"))
 	var swatch := Rect2(rect.position + Vector2(5, 5), Vector2.ONE * (rect.size.y - 10))
 	if veiled:
@@ -199,11 +256,18 @@ func _draw_box(at: Vector2i) -> void:
 	var room := rect.end.x - left - 3
 	_text(Vector2(left, rect.position.y + 4 + small), "S%d K%d" % [at.x + 1, at.y + 1], small, Color("acbfd7"), room)
 	_text(Vector2(left, rect.position.y + 8 + small * 2), "?" if veiled else "renk %d" % (box.color + 1), small, Color("cedded"), room)
+	if stacked.has(at) and stacked[at] != at:
+		_text(Vector2(left, rect.end.y - 5), "yığında", small, SHADES.hidden_stack, room)
+		draw_rect(Rect2(rect.position, Vector2(3, rect.size.y)), SHADES.hidden_stack)
 	if not kind.is_empty():
 		var shade: Color = SHADES.get(kind, Color("83e9cc"))
 		var tag: String = TAGS.get(kind, kind)
 		if box.has("pair_id"):
 			tag = "ÇİFT %d" % numbers.get(box.pair_id, 0)
+		elif kind == "hidden_stack":
+			tag = "YIĞIN %d" % box.get("stack_size", 1)
+		elif box.has("key"):
+			tag = "KİLİT %d" % box.key.id
 		_text(Vector2(left, rect.end.y - 5), tag, small, shade, room)
 		var fixed: bool = box.get("special_fixed", false)
 		# Elle konan düz, otomatik konan kesik çizgiyle çevrilir.
@@ -216,6 +280,7 @@ func _draw_box(at: Vector2i) -> void:
 		var strip := Rect2(swatch.position.x, swatch.end.y - small - 3, swatch.size.x, small + 3)
 		draw_rect(strip, Color("10141dd8"))
 		_text(Vector2(strip.position.x, strip.end.y - 3), "ELLE" if fixed else "OTO", small, shade, strip.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_draw_hammers(at, swatch)
 	if pending != NONE and at != pending:
 		if problem_at.call(at).is_empty():
 			draw_rect(rect.grow(1), Color("5df2a5"), false, 3)

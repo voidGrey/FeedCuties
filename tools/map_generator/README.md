@@ -107,7 +107,7 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 
 ## Özel Bloklar
 
-Gizli ve bağlı kutular üstteki **Özel kutular** sekmesinde düzenlenir. Yığın, kilit, tahta ve generatör için üretim sekmesindeki **Yığın, kilit ve harita nesneleri** bölümünü aç, tür seç, yüzdeyi ve toplam adet sınırını ayarla. Kutuyu seçerek **Elle ekle** ile sabitle veya **Elle sil** ile kaldır. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur.
+Gizli, bağlı ve kilitli kutular, yığınlar ve çekiçler üstteki **Özel kutular** sekmesinde düzenlenir. Tahta ve generatör için üretim sekmesindeki **Yığın, kilit ve harita nesneleri** bölümünü aç, tür seç, yüzdeyi ve toplam adet sınırını ayarla. Kutuyu seçerek **Elle ekle** ile sabitle veya **Elle sil** ile kaldır. Sabit kutular sınıra dahildir. Konum, renk veya birim sayısı uyuşmazsa üretim durur.
 
 Çözülmemiş taslağı .fcmap olarak saklayabilirsin. Çalışma dosyası yalnızca sabit yerleşimleri ve ayarları tutar, otomatikler yeniden üretilir. Yeniden üretimde önce sabit konumlar ayrılır. JSON içe aktarımında kesinleşmiş türler sabit sayılır. Düzeni değiştirdikten sonra **Sırayı doğrula** seçeneğini kullan. Dışa aktarım ve yayın öncesinde kayıtlı sıralar jokersiz oynatılarak kontrol edilir.
 
@@ -115,14 +115,16 @@ Gizli ve bağlı kutular üstteki **Özel kutular** sekmesinde düzenlenir. Yı�
 
 Önce üretim sekmesinde kutuları üret veya kutu metnini yaz.
 
-- **Araçlar:** Kutuyu seçip **Gizli**, **Bağlı** veya **Silgi** düğmesine bas ya da önce aracı seçip kutuya tıkla. **Fırça** açıkken araç art arda uygulanır. Esc önce bekleyen çifti, sonra fırçayı bırakır.
+- **Araçlar:** Kutuyu seçip **Gizli**, **Bağlı**, **Yığın**, **Kilit**, **Çekiç** veya **Silgi** düğmesine bas ya da önce aracı seçip kutuya tıkla. **Fırça** açıkken araç art arda uygulanır. Esc önce bekleyen çifti, sonra fırçayı bırakır.
 - **Bağlama:** İlk uca tıkla. Uygun eşler yeşil çerçeve alır, engelli bir kutunun üzerine gelince nedeni bilgi şeridinde görünür. İkinci tıklama çifti kurar. Çift tıklama veya **Eşine git** diğer uca götürür. Sarı ok, ekran dışındaki eşin yönünü gösterir.
 - **Görünüm:** Düz çerçeve ve ELLE sabit, kesik çerçeve ve OTO otomatik yerleşimdir. Ctrl + tekerlek yakınlaştırır. **Oyundaki görünüm** gizli kutuları paket olarak gösterir. Bağ çizgileri seçili çift, tümü veya kapalı olabilir.
 - **Ayarlar:** Her türün olasılığı ve sınırı ayrıdır. **Otomatikleri yenile** yalnızca o türün otomatiklerini yeniden dağıtır. Kaydedilmesini istediğin otomatikleri **Otomatikleri sabitle** ile sabitle. **Tümünü temizle…** onay ister.
 - **Liste:** Uçlara tıklayarak git, × ile yalnızca niteliği sil. Aramaya `3,5` (sütun, kutu) veya `çift 2` yaz.
 - **Geri alma:** Ctrl+Z ve Ctrl+Y çiftleri ve toplu işlemleri bütün olarak geri alır ve yineler. Yeni belge açılınca geçmiş temizlenir.
 
-Her değişiklik eski çözümü geçersiz kılar. **Görünen sırayı doğrula** otomatikleri yerinden oynatmadan yeniden çözüm arar.
+- **Otomatiği sabitleme:** Otomatik bir yerleşime kendi aracıyla tıklamak onu elle konmuş sayar.
+
+Her değişiklik eski çözümü geçersiz kılar. **Yeniden çözüm ara ve doğrula** düzeni değiştirmeden çözüm arar ve sonucu düğmenin yanında gösterir. Arama durum sınırına takılırsa düğmeye yeniden basmak sınırı 4, 16 ve en çok 64 katına çıkarır. Düzen değişince sınır başa döner.
 
 **Tekrar göster** seçilen türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
 
@@ -134,13 +136,13 @@ Her değişiklik eski çözümü geçersiz kılar. **Görünen sırayı doğrula
 
 ### Gizli kutu yığını
 
-Özel türlerden `hidden_stack` seçin. Yüzdeyi, yığın sınırını, en az ve en çok kutu sayısını belirleyin. “Kalan sayıyı göster” açıksa paket ×N gösterir. Elle eklemek için ön sıranın arkasındaki normal kutuyu seçin. Seçilen kutudan itibaren en çok belirtilen üst sınıra kadar ardışık normal kutular alınır. Alt sınır sağlanmazsa yerleşim reddedilir.
+**Özel kutular** sekmesinde **Yığın** aracıyla ön sıranın arkasındaki normal bir kutuya tıklayın. Tıklanan kutudan itibaren ardışık normal kutular **Gizli yığın** ayarındaki üst sınıra kadar alınır. Alt sınır sağlanmazsa yerleşim reddedilir. Seçili yığının boyutu ve sayacı sağ panelden değişir. “Kalan sayıyı göster” açıksa paket ×N gösterir.
 
 Çalışma dosyası üretim ayarlarını ve sabitleri saklar. Oyun JSON’unda ilk içerik kutusunun `stack_size` alanı kendisi dahil kaç kutunun pakette olduğunu, `show_count` sayacın görünürlüğünü belirtir.
 
 ### Kilit ve anahtar
 
-Özel türlerden `lock_box` seçin. Kilitlenecek sütun ve kutuyu seçip anahtarın sütununu, satırını ve 1–999 arasında benzersiz çift numarasını girin. Hücreler sol üstten 1 ile başlar. Aynı kutuyu tekrar seçerek eşleşmeyi güncelleyebilirsiniz. Bir hücrede tek anahtar bulunur.
+**Özel kutular** sekmesinde **Kilit** aracıyla kutuya tıklayın. Anahtar rastgele bir kaynak hücresine konur. Yerini sağ paneldeki küçük haritaya tıklayarak ya da sütun ve satır yazarak değiştirin. Çift numarası 1–999 arasında ve benzersizdir. Hücreler sol üstten 1 ile başlar. Bir hücrede tek anahtar bulunur.
 
 Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik çiftleri belirler. Her turda uygun sütunlardan rastgele sırayla birer kutu seçilir. Üretim tohumu 0 ise dağılım yeniden seçilir. Aynı pozitif tohum ve aynı ayarlar sonucu tekrarlamanızı sağlar. Üretici anahtarı kaynak hücresine koyar. Boş ve erişilebilir bir hücreye elle koyarsanız kilit başlangıçta açılır. Çözümü doğruladıktan sonra dışa aktarın. JSON içinde kutunun `key` alanı çift numarasını (id) ve sıfırdan başlayan x, y koordinatlarını taşır.
 
@@ -148,7 +150,7 @@ Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik 
 
 Özel türlerden `board` seçin. **Tahta ID** ve **Can** değerini girip **Tahtayı mozaikte boya** ile hücreleri kapatın. Sağ tuş hücreyi tahtadan çıkarır. Bir hücrede tek tahta bulunur. Altındaki kaynak ve anahtar, tahta kalkana kadar görünmez ve toplanamaz.
 
-Çekiç için sütunu ve sırayı seçip **Elle ekle** düğmesine basın. Sıra 1 ilk kutudan önce, sıra 2 ilk kutu alınınca çalışır. Her çekiç seçili ID’ye bir hasar verir ve slot kullanmaz. Tahtayı veya çekici kaldırmak için listeden seçip **Elle sil** kullanın. Tahta silinince çekiçleri de silinir.
+Çekiç için **Özel kutular** sekmesinde **Çekiç** aracını ve vuracağı tahtayı seçip bir kutuya tıklayın. Çekiç o kutunun önüne konur ve kutu ön sıraya gelince çalışır. Sütun sonuna da konabilir. Her çekiç bir hasar verir ve slot kullanmaz. Çekici listedeki × ile veya niteliksiz kutuda **Silgi** ile kaldırın. Tahta silinince çekiçleri de silinir.
 
 Yüzde, uygun hücrelerin tahta başlatma olasılığıdır. Üst sınır sabit tahtaları da sayar. Otomatik tahtalar için can aralığını ve en çok hücre sayısını belirleyin. **Kutuları üret ve doğrula** sabit tahtaları korur ve eksik çekiçlerini tamamlar. **Sırayı doğrula** mevcut tahtaları değiştirmez, çekiç eksikse kaç tane gerektiğini bildirir.
 

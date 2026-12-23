@@ -1,6 +1,6 @@
 extends HBoxContainer
 
-## Gizli ve bağlı kutuları görsel olarak düzenler. Bölüm belgesinin kutularını ve
+## Kutulara yerleşen bütün özel türleri ve çekiçleri görsel olarak düzenler. Bölüm belgesinin kutularını ve
 ## tür ayarlarını doğrudan kullanır. Yerleşim kuralları SpecialBlockRules içindedir.
 signal changed
 signal settings_changed
@@ -8,15 +8,21 @@ signal production_requested
 signal verify_requested
 signal tutorial_requested(kind: String)
 
-enum Tool { SELECT, HIDE, LINK, ERASE }
+enum Tool { SELECT, HIDE, LINK, STACK, LOCK, HAMMER, ERASE }
+enum Verdict { STALE, SOLVED, FAILED }
+const BoardRules := preload("res://src/core/board_rules.gd")
+const KeyPicker := preload("res://tools/map_generator/key_picker.gd")
 const Rules := preload("res://src/core/special_block_rules.gd")
 const Grid := preload("res://tools/map_generator/special_box_grid.gd")
 const NONE := Grid.NONE
-## Bu sekmede ayarlanan türler. Diğerleri yalnızca gösterilir ve silinebilir.
-const KINDS := {"hidden_box": "Gizli kutu", "linked_box": "Bağlı çift"}
-const NAMES := {"hidden_box": "Gizli kutular", "linked_box": "Bağlı çiftler", "hidden_stack": "Gizli yığınlar", "lock_box": "Kilitli kutular"}
+## Olasılığı ve sınırı burada ayarlanan türler. Çekiçler tahtalarla birlikte üretilir.
+const KINDS := {"hidden_box": "Gizli kutu", "linked_box": "Bağlı çift", "hidden_stack": "Gizli yığın", "lock_box": "Kilitli kutu"}
+const NAMES := {"hidden_box": "Gizli kutular", "linked_box": "Bağlı çiftler", "hidden_stack": "Gizli yığınlar", "lock_box": "Kilitli kutular", "hammer": "Çekiçler"}
 const TITLES := {"hidden_box": "Gizli", "linked_box": "Bağlı", "hidden_stack": "Gizli yığın", "lock_box": "Kilitli"}
 const DEFAULTS := {"percent": 0, "limit": 999}
+## Türe özgü sayısal ayarlar: ad, en küçük, varsayılan.
+const EXTRAS := {"linked_box": {"max_gap": ["Azami sıra farkı", 0, 0]},
+	"hidden_stack": {"min_size": ["En az kutu", 1, 1], "max_size": ["En çok kutu", 1, 3]}}
 const HISTORY := 100
 
 var doc := {}
@@ -26,6 +32,15 @@ var scroll := ScrollContainer.new()
 var tool_buttons := []
 var brush := CheckBox.new()
 var fields := {}
+var stack_count := CheckBox.new()
+var hammer_target := OptionButton.new()
+var stack_panel := VBoxContainer.new()
+var stack_size := SpinBox.new()
+var stack_show := CheckBox.new()
+var key_panel := VBoxContainer.new()
+var key_map := KeyPicker.new()
+var key_fields := {}
+var verdict := Label.new()
 var strip := Label.new()
 var zoom_label := Label.new()
 var line_mode := OptionButton.new()
@@ -70,18 +85,26 @@ func _build_left() -> void:
 	_label(left, "Araçlar", 18)
 	var group := ButtonGroup.new()
 	var tips := ["Kutuyu seçer, belgeyi değiştirmez.", "Seçili kutuyu veya tıklayacağın kutuyu gizler.",
-		"İlk ucu, ardından komşu sütundaki eşini seç.", "Yalnızca niteliği siler. Çiftte iki ucu da temizler."]
+		"İlk ucu, ardından komşu sütundaki eşini seç.", "Bu kutudan başlayan gizli yığın kurar. Boyut sınırları Gizli yığın ayarındadır.",
+		"Kutuyu kilitler ve anahtarını boş bir kaynağa koyar. Yerini sağdaki haritadan değiştir.",
+		"Tıklanan kutunun önüne çekiç koyar. Vuracağı tahtayı aşağıdan seç.",
+		"Yalnızca niteliği siler. Çiftte iki ucu da temizler. Niteliksiz kutuda önündeki son çekici kaldırır."]
 	var tools := GridContainer.new()
 	tools.columns = 2
 	left.add_child(tools)
 	for i in Tool.size():
-		var button := _button(tools, ["Seç", "Gizli", "Bağlı", "Silgi"][i], choose_tool.bind(i))
+		var button := _button(tools, ["Seç", "Gizli", "Bağlı", "Yığın", "Kilit", "Çekiç", "Silgi"][i], choose_tool.bind(i))
 		button.toggle_mode = true
 		button.button_group = group
 		button.tooltip_text = tips[i]
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tool_buttons.append(button)
 	tool_buttons[0].button_pressed = true
+	hammer_target.tooltip_text = "Çekicin vuracağı tahta"
+	hammer_target.fit_to_longest_item = false
+	hammer_target.clip_text = true
+	hammer_target.hide()
+	left.add_child(hammer_target)
 	brush.text = "Fırça · art arda uygula"
 	brush.tooltip_text = "Kapalıyken araç bir kez uygulanır. Esc önce bekleyen çifti, sonra fırçayı kapatır."
 	brush.toggled.connect(func(on):
@@ -96,22 +119,26 @@ func _build_left() -> void:
 	redo_button.tooltip_text = "Ctrl+Y"
 	for button in [undo_button, redo_button]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	verify_button = _button(left, "Görünen sırayı doğrula", verify_requested.emit)
-	verify_button.tooltip_text = "Otomatik yerleşimleri yeniden dağıtmadan çözüm arar."
 	for kind in KINDS:
-		var block := _fold(left, KINDS[kind])
-		for entry in [["percent", "Olasılık", 100], ["limit", "Toplam sınır", 999], ["max_gap", "Azami sıra farkı", 999]]:
-			if entry[0] == "max_gap" and kind != "linked_box":
-				continue
+		var block := _fold(left, KINDS[kind], true)
+		var entries := [["percent", "Olasılık", 100, 0], ["limit", "Toplam sınır", 999, 0]]
+		for key in EXTRAS.get(kind, {}):
+			entries.append([key, EXTRAS[kind][key][0], 999, EXTRAS[kind][key][1]])
+		for entry in entries:
 			var row := HBoxContainer.new()
 			block.add_child(row)
 			_label(row, entry[1], 14).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var field := SpinBox.new()
+			field.min_value = entry[3]
 			field.max_value = entry[2]
 			field.suffix = "%" if entry[0] == "percent" else ""
 			field.value_changed.connect(_store.bind(kind, entry[0]))
 			row.add_child(field)
 			fields[kind + "." + entry[0]] = field
+		if kind == "hidden_stack":
+			stack_count.text = "Kalan sayıyı göster"
+			stack_count.toggled.connect(_store_count)
+			block.add_child(stack_count)
 		_button(block, "Otomatikleri yenile", refresh_auto.bind(kind)).tooltip_text = "Yalnızca bu türün otomatik yerleşimlerini yeniden dağıtır. Elle konanlar yerinde kalır."
 		_button(block, "Otomatikleri sabitle", pin_kind.bind(kind)).tooltip_text = "Üretim ve kayıt sabitlenen yerleşimleri korur."
 		_button(block, "Tümünü temizle…", ask_clear.bind(kind))
@@ -148,6 +175,19 @@ func _build_center() -> void:
 	strip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	strip.add_theme_stylebox_override("normal", _surface("1c2534", 8))
 	center.add_child(strip)
+	var proof := HBoxContainer.new()
+	proof.add_theme_constant_override("separation", 10)
+	center.add_child(proof)
+	verify_button = _button(proof, "Yeniden çözüm ara ve doğrula", verify_requested.emit)
+	verify_button.tooltip_text = "Görünen düzeni değiştirmeden çözüm arar. Otomatik yerleşimler yeniden dağıtılmaz."
+	verify_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	verify_button.add_theme_stylebox_override("normal", _surface("147c72", 8))
+	verdict.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	verdict.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	verdict.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	verdict.add_theme_font_size_override("font_size", 14)
+	proof.add_child(verdict)
+	report(Verdict.STALE)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	center.add_child(scroll)
 	scroll.add_child(grid)
@@ -174,6 +214,27 @@ func _build_right() -> void:
 	right.add_child(actions)
 	pin_button = _button(actions, "Sabitle", pin_selected)
 	mate_button = _button(actions, "Eşine git", func(): _open_mate(grid.selected))
+	right.add_child(stack_panel)
+	stack_size.prefix = "Yığındaki kutu"
+	stack_size.min_value = 1
+	stack_size.max_value = 999
+	stack_size.value_changed.connect(func(_value): _store_stack())
+	stack_panel.add_child(stack_size)
+	stack_show.text = "Kalan sayıyı göster"
+	stack_show.toggled.connect(func(_on): _store_stack())
+	stack_panel.add_child(stack_show)
+	right.add_child(key_panel)
+	_label(key_panel, "Anahtarın yeri için haritaya tıkla", 13)
+	key_map.picked.connect(func(cell): set_key({"x": cell.x, "y": cell.y}))
+	key_panel.add_child(key_map)
+	for entry in [["x", "Anahtar sütunu"], ["y", "Anahtar satırı"], ["id", "Çift ID"]]:
+		var field := SpinBox.new()
+		field.prefix = entry[1]
+		field.min_value = 1
+		field.max_value = 999
+		field.value_changed.connect(func(value): set_key({entry[0]: int(value) - (0 if entry[0] == "id" else 1)}))
+		key_panel.add_child(field)
+		key_fields[entry[0]] = field
 	counts.add_theme_font_size_override("font_size", 14)
 	right.add_child(counts)
 	search.placeholder_text = "Ara · 3,5 veya çift 2"
@@ -234,9 +295,21 @@ func config(kind: String) -> Dictionary:
 	return doc.get("special_blocks", {}).get(kind, DEFAULTS)
 
 
+func hammers() -> Array:
+	return [] if is_empty() else doc.get("hammers", [])
+
+
+## Çözümün durumu. Metin boşsa duruma uygun kısa açıklama yazılır.
+func report(state: Verdict, text := "") -> void:
+	verdict.text = text if not text.is_empty() else "Bu düzen henüz doğrulanmadı."
+	verdict.add_theme_color_override("font_color", Color(["ffcf5c", "5df2a5", "ffb4a2"][state]))
+
+
 ## Bağlı çiftin iki ucu tek yerleşim sayılır.
 func total(kind: String, fixed_only := false) -> int:
 	var count := 0
+	if kind == "hammer":
+		return hammers().filter(func(item): return not fixed_only or item.get("fixed", false)).size()
 	for column in columns():
 		for box in column:
 			if box.get("special_type", "") == kind and (not fixed_only or box.get("special_fixed", false)):
@@ -261,17 +334,25 @@ func _set_tool(next: int) -> void:
 		tool_buttons[next].set_pressed_no_signal(true)
 		for i in tool_buttons.size():
 			tool_buttons[i].set_pressed_no_signal(i == next)
+	hammer_target.visible = tool == Tool.HAMMER
+	grid.tail = tool == Tool.HAMMER
 	_guide()
 
 
 func use_box(at: Vector2i) -> void:
-	if not grid.has_box(at):
+	if not grid.has_box(at) and not (tool == Tool.HAMMER and grid.has_slot(at)):
 		return
 	match tool:
 		Tool.SELECT:
 			_select(at)
 		Tool.HIDE:
 			_once(_hide(at))
+		Tool.STACK:
+			_once(_stack(at))
+		Tool.LOCK:
+			_once(_lock(at))
+		Tool.HAMMER:
+			_once(_hammer(at))
 		Tool.ERASE:
 			_once(_erase(at))
 		Tool.LINK:
@@ -300,6 +381,116 @@ func _hide(at: Vector2i) -> bool:
 		box.special_fixed = true)
 	_select(at)
 	return true
+
+
+# Aynı türden otomatik yerleşime tıklamak onu sabitler.
+func _keep(at: Vector2i, kind: String) -> bool:
+	if columns()[at.x][at.y].get("special_fixed", false):
+		return _refuse("%s zaten elle konmuş. Ayrıntısı sağ panelde." % KINDS[kind])
+	_select(at)
+	pin_selected()
+	return true
+
+
+func _stack(at: Vector2i) -> bool:
+	var box: Dictionary = columns()[at.x][at.y]
+	if box.get("special_type", "") == "hidden_stack":
+		return _keep(at, "hidden_stack")
+	var splits := BoardRules.rows_in(hammers(), at.x)
+	var issue := Rules.stack_problem(columns(), at, _setting("hidden_stack", "min_size"), splits)
+	if issue.is_empty():
+		issue = _full("hidden_stack")
+	if not issue.is_empty():
+		return _refuse(issue)
+	_edit(func():
+		_ensure("hidden_stack")
+		box.stack_size = Rules.stack_room(columns()[at.x], at.y, _setting("hidden_stack", "max_size"), splits)
+		box.show_count = config("hidden_stack").get("show_count", true)
+		box.special_type = "hidden_stack"
+		box.special_fixed = true)
+	_select(at)
+	return true
+
+
+func _lock(at: Vector2i) -> bool:
+	var box: Dictionary = columns()[at.x][at.y]
+	if box.get("special_type", "") == "lock_box":
+		return _keep(at, "lock_box")
+	var issue := Rules.lock_problem(columns(), at)
+	if issue.is_empty():
+		issue = _full("lock_box")
+	var key := Rules.free_key(columns(), doc.cells)
+	if issue.is_empty() and key.is_empty():
+		issue = "Anahtar için boş kaynak hücresi kalmadı."
+	if not issue.is_empty():
+		return _refuse(issue)
+	_edit(func():
+		_ensure("lock_box")
+		box.key = key
+		box.special_type = "lock_box"
+		box.special_fixed = true)
+	_select(at)
+	return true
+
+
+## Çekiç, `at` kutusu ön sıraya gelince çalışır. Sütun sonu son kutudan sonrasıdır.
+func _hammer(at: Vector2i) -> bool:
+	if hammer_target.item_count == 0 or hammer_target.selected < 0:
+		return _refuse("Vurulacak tahta yok. Önce harita nesneleri bölümünde bir tahta boyayın.")
+	var item := {"column": at.x, "row": at.y, "target": int(hammer_target.get_selected_metadata()), "fixed": true}
+	var issue := BoardRules.problem(doc.cells, doc.get("boards", []), hammers() + [item], columns())
+	if not issue.is_empty():
+		return _refuse(issue)
+	_edit(func():
+		# Üretim, çekici sabit olan tahtayı da korumalı.
+		BoardRules.find(doc.boards, item.target).fixed = true
+		doc.hammers = hammers() + [item])
+	if grid.has_box(at):
+		_select(at)
+	return true
+
+
+func remove_hammer(item: Dictionary) -> void:
+	_edit(func(): doc.hammers = hammers().filter(func(other): return not is_same(other, item)))
+
+
+# Seçili yığının boyutunu ve sayacını değiştirir.
+func _store_stack() -> void:
+	var at := grid.selected
+	if _loading or not grid.has_box(at) or not columns()[at.x][at.y].has("stack_size"):
+		return
+	var box: Dictionary = columns()[at.x][at.y]
+	var bare: Array = columns()[at.x].duplicate()
+	bare[at.y] = {}
+	var room := Rules.stack_room(bare, at.y, 999, BoardRules.rows_in(hammers(), at.x))
+	if stack_size.value > room:
+		_details()
+		_refuse("Bu yığına en çok %d kutu sığar." % room)
+		return
+	_edit(func():
+		_ensure("hidden_stack")
+		box.stack_size = int(stack_size.value)
+		box.show_count = stack_show.button_pressed
+		box.special_fixed = true, "stack%s" % at)
+
+
+## Seçili kilidin anahtarında yalnızca verilen alanları değiştirir.
+func set_key(change: Dictionary) -> void:
+	var at := grid.selected
+	if _loading or not grid.has_box(at) or not columns()[at.x][at.y].has("key"):
+		return
+	var box: Dictionary = columns()[at.x][at.y]
+	var key := {"id": int(box.key.id), "x": int(box.key.x), "y": int(box.key.y)}
+	key.merge(change, true)
+	var issue := Rules.key_problem(columns(), doc.cells, doc.get("machines", []), at, key)
+	if not issue.is_empty():
+		_details()
+		_refuse(issue)
+		return
+	_edit(func():
+		_ensure("lock_box")
+		box.key = key
+		box.special_fixed = true, "key%s" % at)
 
 
 func _link(at: Vector2i) -> void:
@@ -338,6 +529,10 @@ func pair_problem(at: Vector2i) -> String:
 
 func _erase(at: Vector2i) -> bool:
 	if not columns()[at.x][at.y].has("special_type"):
+		var own := grid.hammers_at(at)
+		if not own.is_empty():
+			remove_hammer(own.back())
+			return true
 		return _refuse("Bu kutuda silinecek nitelik yok.")
 	remove(at)
 	return true
@@ -421,8 +616,9 @@ func refresh_auto(kind: String, seed_value := 0) -> bool:
 	var held := []
 	var blocks := {}
 	var types: Array = doc.get("special_types", []).duplicate()
-	if kind not in types:
-		types.append(kind)
+	for known in KINDS:
+		if known not in types:
+			types.append(known)
 	for other in types:
 		blocks[other] = {"percent": 0, "limit": 2147483647, "max_gap": 2147483647}
 	blocks[kind] = config(kind)
@@ -469,6 +665,20 @@ func _ensure(kind: String) -> void:
 	doc.special_blocks = blocks
 
 
+func _setting(kind: String, key: String) -> int:
+	return int(config(kind).get(key, DEFAULTS[key] if DEFAULTS.has(key) else EXTRAS[kind][key][2]))
+
+
+func _store_count(on: bool) -> void:
+	if _loading or doc.is_empty():
+		return
+	_remember("hidden_stack.show_count")
+	_ensure("hidden_stack")
+	doc.special_blocks.hidden_stack.show_count = on
+	_refresh()
+	settings_changed.emit()
+
+
 func _store(value: float, kind: String, key: String) -> void:
 	if _loading or doc.is_empty():
 		return
@@ -479,12 +689,17 @@ func _store(value: float, kind: String, key: String) -> void:
 	elif key == "max_gap" and _widest_pair() > value:
 		issue = "Sabit çiftlerin sıra farkı bu sınırı aşıyor."
 	if not issue.is_empty():
-		field.set_value_no_signal(config(kind).get(key, DEFAULTS.get(key, 0)))
+		field.set_value_no_signal(_setting(kind, key))
 		_refuse(issue)
 		return
 	_remember(kind + "." + key)
 	_ensure(kind)
 	doc.special_blocks[kind][key] = int(value)
+	# Son değiştirilen yığın sınırı diğerini kendine taşır.
+	if key == "min_size" and _setting(kind, "max_size") < value:
+		doc.special_blocks[kind].max_size = int(value)
+	elif key == "max_size" and _setting(kind, "min_size") > value:
+		doc.special_blocks[kind].min_size = int(value)
 	_guide()
 	_refresh()
 	settings_changed.emit()
@@ -505,7 +720,7 @@ func _snapshot() -> Dictionary:
 	for kind in KINDS:
 		if doc.get("special_blocks", {}).has(kind):
 			blocks[kind] = doc.special_blocks[kind].duplicate()
-	return {"columns": doc.get("columns", []).duplicate(true), "blocks": blocks}
+	return {"columns": doc.get("columns", []).duplicate(true), "blocks": blocks, "hammers": doc.get("hammers", []).duplicate(true)}
 
 
 # Aynı ayarın art arda değişimi tek adımda geri alınır.
@@ -518,8 +733,8 @@ func _remember(tag := "") -> void:
 	_redo.clear()
 
 
-func _edit(action: Callable) -> void:
-	_remember()
+func _edit(action: Callable, tag := "") -> void:
+	_remember(tag)
 	action.call()
 	_refresh()
 	_guide()
@@ -541,6 +756,8 @@ func _travel(from: Array, to: Array) -> void:
 	var state: Dictionary = from.pop_back()
 	_last_tag = ""
 	doc.columns = state.columns
+	# Tahta bu arada haritadan silinmiş olabilir.
+	doc.hammers = state.hammers.filter(func(item): return not BoardRules.find(doc.get("boards", []), item.target).is_empty())
 	var blocks: Dictionary = doc.get("special_blocks", {})
 	for kind in KINDS:
 		blocks.erase(kind)
@@ -609,7 +826,9 @@ func _guide() -> void:
 		strip.text = _first_end() + "\nYeşil çerçeveli bir eş seç, Esc ile vazgeç."
 		return
 	strip.text = ["Kutuya tıkla. Çift tıklama bağlı kutunun eşine gider.", "Gizlenecek kutuya tıkla.",
-		"Çiftin ilk ucuna tıkla.", "Niteliği silinecek kutuya tıkla."][tool]
+		"Çiftin ilk ucuna tıkla.", "Yığının başlayacağı kutuya tıkla. Ön sıra seçilemez.", "Kilitlenecek kutuya tıkla.",
+		"Çekicin önüne konacağı kutuya veya sütun sonuna tıkla." if hammer_target.item_count > 0 else "Vurulacak tahta yok. Önce harita nesneleri bölümünde bir tahta boyayın.",
+		"Niteliği silinecek kutuya tıkla."][tool]
 
 
 func _place(at: Vector2i) -> String:
@@ -617,19 +836,32 @@ func _place(at: Vector2i) -> String:
 
 
 func _refresh() -> void:
-	grid.present(columns(), doc.get("palette", []))
+	grid.present(columns(), doc.get("palette", []), hammers())
+	_fill_targets()
 	if not grid.has_box(grid.selected):
 		grid.selected = NONE
 	grid.marked = []
 	_loading = true
 	for kind in KINDS:
-		for key in ["percent", "limit", "max_gap"]:
-			if fields.has(kind + "." + key):
-				fields[kind + "." + key].value = config(kind).get(key, DEFAULTS.get(key, 0))
+		for key in DEFAULTS.keys() + EXTRAS.get(kind, {}).keys():
+			fields[kind + "." + key].value = _setting(kind, key)
+	stack_count.button_pressed = config("hidden_stack").get("show_count", true)
 	_loading = false
 	_details()
 	_buttons()
 	_list()
+
+
+func _fill_targets() -> void:
+	var before: Variant = hammer_target.get_selected_metadata() if hammer_target.selected >= 0 else null
+	hammer_target.clear()
+	for board in doc.get("boards", []):
+		var hits := hammers().filter(func(item): return item.target == board.id).size()
+		hammer_target.add_item("Tahta %d · %d / %d çekiç" % [board.id, hits, board.hp])
+		hammer_target.set_item_metadata(hammer_target.item_count - 1, int(board.id))
+		if before != null and int(board.id) == before:
+			hammer_target.select(hammer_target.item_count - 1)
+	hammer_target.disabled = hammer_target.item_count == 0
 
 
 func _buttons() -> void:
@@ -643,6 +875,20 @@ func _details() -> void:
 	var box: Dictionary = columns()[at.x][at.y] if at != NONE else {}
 	pin_button.disabled = not box.has("special_type") or box.get("special_fixed", false)
 	mate_button.disabled = not grid.mates.has(at)
+	stack_panel.visible = box.has("stack_size")
+	key_panel.visible = box.has("key")
+	_loading = true
+	if box.has("stack_size"):
+		stack_size.value = box.stack_size
+		stack_show.button_pressed = box.show_count
+	if box.has("key"):
+		key_fields.x.max_value = doc.cells[0].size()
+		key_fields.y.max_value = doc.cells.size()
+		key_fields.x.value = box.key.x + 1
+		key_fields.y.value = box.key.y + 1
+		key_fields.id.value = box.key.id
+		key_map.present(doc, box.key)
+	_loading = false
 	if box.is_empty():
 		details.text = "Seçim yok."
 		return
@@ -651,6 +897,11 @@ func _details() -> void:
 		details.text += "\n%s · %s" % [TITLES.get(box.special_type, box.special_type), "elle" if box.get("special_fixed", false) else "otomatik"]
 	if grid.mates.has(at):
 		details.text += "\nÇift %d · eşi %s" % [grid.numbers[box.pair_id], _place(grid.mates[at])]
+	if grid.stacked.has(at) and grid.stacked[at] != at:
+		details.text += "\n%s kutusundaki yığının içinde" % _place(grid.stacked[at])
+	var own := grid.hammers_at(at)
+	if not own.is_empty():
+		details.text += "\nÖnünde çekiç · tahta %s" % ", ".join(own.map(func(item): return str(int(item.target))))
 
 
 func _list() -> void:
@@ -667,7 +918,7 @@ func _list() -> void:
 				found.get_or_add(kind, []).append(at)
 	var lines := PackedStringArray()
 	for kind in NAMES:
-		if kind in KINDS or found.has(kind):
+		if kind in KINDS or total(kind) > 0:
 			lines.append("%s · %d elle, %d otomatik" % [NAMES[kind], total(kind, true), total(kind) - total(kind, true)])
 	counts.text = "\n".join(lines)
 	var wanted: String = filter.get_selected_metadata() if filter.selected >= 0 else ""
@@ -678,6 +929,32 @@ func _list() -> void:
 		group.get_parent().folding_changed.connect(func(on): _folded[kind] = on)
 		for at in found[kind]:
 			_entry(group, at)
+	if hammers().is_empty() or wanted not in ["", "hammer"]:
+		return
+	var tools := _fold(groups, "%s (%d)" % [NAMES.hammer, hammers().size()], _folded.get("hammer", false))
+	tools.get_parent().folding_changed.connect(func(on): _folded["hammer"] = on)
+	for item in hammers():
+		_hammer_entry(tools, item)
+
+
+func _hammer_entry(parent: Control, item: Dictionary) -> void:
+	var at := Vector2i(item.column, item.row)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	parent.add_child(row)
+	var button := _button(row, "S%d K%d → tahta %d" % [at.x + 1, at.y + 1, item.target], func():
+		if grid.has_box(at):
+			go_to(at)
+		else:
+			grid.focus_box(at))
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 28
+	button.mouse_entered.connect(_mark.bind([at]))
+	button.mouse_exited.connect(_mark.bind([]))
+	_label(row, "elle" if item.get("fixed", false) else "oto", 13)
+	var close := _button(row, "×", remove_hammer.bind(item))
+	close.custom_minimum_size = Vector2(28, 28)
+	close.tooltip_text = "Çekici kaldır"
 
 
 func _entry(parent: Control, at: Vector2i) -> void:

@@ -11,6 +11,8 @@ enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
 ## Doğrulamanın en az bakacağı durum sayısı. Deneme sayısı büyük bölümlerde bu sınırı yükseltir.
 var search_states := 1000
+## Sınıra takılan aramayı yinelerken durum sınırını büyütür.
+var search_depth := 1
 
 signal progress(stage: String, done: int, total: int)
 
@@ -544,7 +546,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 			if missing > 0 and board.cells.any(func(pair): return doc.cells[pair[1]][pair[0]] >= 0):
 				return {"generation_error": "Tahta %d için %d çekiç eksik. Altındaki kaynaklar toplanamaz." % [board.id, missing]}
 		var count: int = doc.columns.reduce(func(sum, column): return sum + column.size(), 0)
-		var found := solve(doc, maxi(search_states, options.attempts * count), self)
+		var found := solve(doc, maxi(search_states, options.attempts * count) * search_depth, self)
 		if cancelled():
 			return {}
 		if found.proven:
@@ -602,7 +604,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 				base = candidate
 	if solutions.size() < options.minimum:
 		if solutions.is_empty() and searched > 0:
-			return {"generation_error": "Arama sınırında (%d durum) çözüm bulunamadı. Bu, çözümün olmadığını kanıtlamaz. Deneme sayısını artırın." % searched}
+			return {"search_limited": true, "generation_error": "Arama sınırında (%d durum) çözüm bulunamadı. Bu, çözümün olmadığını kanıtlamaz. Deneme sayısını artırın." % searched}
 		return {}
 	doc.solutions = solutions
 	doc.settings = options.duplicate(true)
