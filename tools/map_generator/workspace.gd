@@ -88,6 +88,8 @@ static func read(path: String) -> Dictionary:
 		if manual_keys.has(pair):
 			return {}
 		manual_keys[pair] = true
+	if not preload("res://src/core/special_block_rules.gd").valid_keys([manual_specials], doc.cells, true):
+		return {}
 	var gap := int(doc.get("special_blocks", {}).get("linked_box", {}).get("max_gap", 0))
 	if not preload("res://src/core/special_block_rules.gd").valid_pins(manual_specials, gap):
 		return {}

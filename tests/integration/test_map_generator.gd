@@ -673,3 +673,82 @@ func test_manual_stack_workspace() -> void:
 	assert_eq(editor.stack_min.value, 2.0)
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func _key_level() -> Dictionary:
+	var box := {"color": 0, "remaining": 1}
+	var lock := box.duplicate()
+	lock.merge({"special_type": "lock_box", "key": {"id": 1, "x": 0, "y": 0}})
+	return {"version": 1, "name": "Kilit", "palette": ["ff0000"], "slots": 1, "visible": 2,
+		"cells": [[-1], [0], [0]], "columns": [[box], [lock]], "solutions": [[0, 1]]}
+
+
+func test_lock_before_loss_and_solution_replay() -> void:
+	var doc := _key_level()
+	doc.cells = [[-1, 0, 0]]
+	var decoded := Codec.decode(JSON.parse_string(JSON.stringify(doc)))
+	assert_true(Generator.wins(decoded, [1, 0]))
+	doc = _key_level()
+	assert_false(Generator.wins(doc, [0, 1]))
+	doc.columns[1][0].key.y = 2
+	assert_true(Generator.wins(doc, [0, 1]))
+	assert_false(Generator.wins(doc, [1, 0]))
+
+
+func test_independent_keys_and_invalid_ids() -> void:
+	var doc := _key_level()
+	doc.cells = [[-1, 0, 0]]
+	doc.columns = [[doc.columns[1][0], doc.columns[1][0].duplicate(true)]]
+	var back: Dictionary = doc.columns[0][1]
+	back.key.x = 2
+	assert_true(Codec.decode(doc).is_empty())
+	back.key.id = 2
+	back.key.x = 0
+	assert_true(Codec.decode(doc).is_empty())
+	back.key.x = 2
+	doc.columns[0].reverse()
+	var session := LevelData.create_session(Codec.to_level(Codec.decode(doc)))
+	assert_eq(session.unlocked[0].row, 1)
+	assert_eq(session.locked.size(), 1)
+	assert_false(session.select_column(0))
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+	back.key.erase("id")
+	assert_true(Codec.decode(doc).is_empty())
+
+
+func test_manual_key_workspace_and_generation() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	var doc := _key_level()
+	doc.columns[1][0] = doc.columns[0][0].duplicate()
+	doc.special_types = ["lock_box"]
+	editor.title.text = "Kilit"
+	editor._finish(doc)
+	editor.key_y.value = 3
+	editor.special_target.select(1)
+	editor._special_add()
+	editor.special_target.select(0)
+	editor._special_add()
+	assert_eq(editor._manual_special_placements().size(), 1)
+	editor.solutions.text = "1 2"
+	editor.board.doc.solutions = [[0, 1]]
+	assert_false(editor._publication().is_empty())
+	editor.board.doc.columns[1][0].key.y = 0
+	assert_true(editor._publication().is_empty())
+	editor.board.doc.columns[1][0].key.y = 2
+	var path := "user://keys-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	editor._read_work(path)
+	DirAccess.remove_absolute(path)
+	var pins: Array = editor._manual_special_placements()
+	assert_eq(pins[0].key.y, 2.0)
+	var settings := {"manual_placements": pins, "special_blocks": {"lock_box": {"percent": 100, "limit": 2}}}
+	var result := SpecialBlockRules.apply(_key_level().columns, settings, ["lock_box"], 42, doc.cells)
+	assert_eq(result[1][0].key, pins[0].key)
+	assert_ne(int(result[0][0].key.id), 1)
+	assert_eq(result[0][0].key.y, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame

@@ -23,6 +23,10 @@ func present(kind: String, workshop := false) -> void:
 		return
 	_title.text = "Gizli Kutu" if kind == "hidden_box" else kind.capitalize()
 	_description.text = "Paket rengi ve arı sayısını gizler. Ön sıraya gelince açılır." if kind == "hidden_box" else "Bu kutu özel bir özellik taşıyor. Kutunun üstündeki işarete dikkat et."
+	if kind == "lock_box":
+		_title.text = "Kilit ve Anahtar"
+		_description.text = "Arılarla anahtarın yolunu aç. Anahtar aynı numaralı kilide uçar ve kutuyu serbest bırakır."
+		_show_key_path()
 	if kind == "hidden_stack":
 		_title.text = "Gizli Kutu Yığını"
 		_description.text = "Öndeki kutuyu al. Paket her seferinde bir kutu çıkarır. Son kutu çıkınca paket kaybolur."
@@ -56,6 +60,9 @@ func present(kind: String, workshop := false) -> void:
 
 func _confirm_explanation() -> void:
 	_example.get_node("AnimationPlayer").stop()
+	if _kind == "lock_box":
+		_example.get_node("Block/Path").free()
+		_example.get_node("Block").self_modulate = Color.WHITE
 	if _kind == "hidden_stack":
 		_example.get_node("Block/Stack").free()
 		_example.get_node("Block").position.x -= 45
@@ -126,3 +133,31 @@ func _show_stack() -> void:
 	tween.tween_interval(0.7)
 	tween.tween_property(count, "text", "×2", 0)
 	tween.tween_callback(stack.show)
+
+
+func _show_key_path() -> void:
+	var block: TextureRect = _example.get_node("Block")
+	block.self_modulate = Color.TRANSPARENT
+	var path := Node2D.new()
+	path.name = "Path"
+	path.position = block.size / 2
+	block.add_child(path)
+	var obstacle := Sprite2D.new()
+	obstacle.texture = block.texture
+	obstacle.scale = Vector2.ONE * 42 / block.texture.get_width()
+	path.add_child(obstacle)
+	var key := preload("res://src/key_badge.gd").new(1, false)
+	var lock := preload("res://src/key_badge.gd").new(1, true)
+	path.add_child(key)
+	path.add_child(lock)
+	lock.position.x = 72
+	key.position.x = -72
+	var tween := path.create_tween().set_loops()
+	tween.tween_interval(0.5)
+	tween.tween_property(obstacle, "modulate:a", 0.0, 0.35)
+	tween.tween_property(key, "position:x", 72.0, 0.6)
+	tween.tween_property(path, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(func():
+		key.position.x = -72
+		obstacle.modulate.a = 1.0
+		path.modulate.a = 1.0)

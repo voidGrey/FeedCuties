@@ -35,6 +35,8 @@ func selection(index: int) -> Array:
 	var box: Variant = columns[index][0]
 	if not box is Dictionary or int(box.get("remaining", 0)) <= 0 or not slots.has(null):
 		return []
+	if box.has("key"):
+		return []
 	if box.get("special_type") != "linked_box":
 		return [index]
 	if slots.count(null) < 2 or not box.has("pair_id"):

@@ -36,6 +36,7 @@ const PREVIEW_SPEEDS := [1, 2, 3, 5, 8, 10]
 var _preview_index := -1
 var _free := false
 var _background := false
+const KeyBadge = preload("res://src/key_badge.gd")
 var _encounter_records: Dictionary = {}
 var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
@@ -469,6 +470,8 @@ func _box_presentation(column_index: int, box_index: int = 0) -> Dictionary:
 	var data := {"color": color, "label": _color_label(color), "remaining": int(box.get("remaining", 0))}
 	if box.has("special_type") and box.special_type != "hidden_box":
 		data.special_type = box.special_type
+		if box.has("key"):
+			data.key = box.key
 		if box.has("pair_id"):
 			data.pair_id = box.pair_id
 	return data
@@ -479,6 +482,8 @@ func _check_first_encounter() -> void:
 	if encounter.visible:
 		return
 	var visible_boxes: Array = []
+	if not session.locked.is_empty() or not session.unlocked.is_empty():
+		visible_boxes.append({"special_type": "lock_box"})
 	for slot in session.boxes.slots:
 		if slot is Dictionary:
 			visible_boxes.append(slot)
@@ -617,6 +622,7 @@ func _refresh_boxes() -> void:
 	_refresh_links($World/Slots)
 	_result.visible = _flights.is_empty() and not message.is_empty()
 	_check_first_encounter()
+	_refresh_keys()
 	if not message.is_empty():
 		campaign.flush_time()
 		if campaign_number > 0:
@@ -662,8 +668,51 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 		special.add_theme_constant_override("outline_size", 4)
 		box.add_child(special)
 	box.set_meta("pair_id", data.get("pair_id", ""))
-	special.visible = data.get("pair_id") == null and not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
+	var lock := box.get_node_or_null("Lock")
+	if lock and (not data.has("key") or lock.number != int(data.key.id)):
+		lock.free()
+		lock = null
+	if data.has("key") and not lock:
+		lock = KeyBadge.new(int(data.key.id), true)
+		lock.name = "Lock"
+		lock.scale = Vector2.ONE * CUBE.get_width() / 48.0
+		box.add_child(lock)
+	if lock:
+		count.hide()
+		box.modulate.a = 1.0
+	special.visible = not lock and data.get("pair_id") == null and not data.get("hidden", false) and not str(data.get("special_type", "")).is_empty()
 	special.text = "Gizli Kutu" if data.get("hidden", false) else str(data.get("special_type", "")).replace("_", " ").capitalize()
+
+
+func _key_marker(id: int, cell: Vector2i) -> Node2D:
+	var name_id := "Key_%d" % id
+	var marker := $World/Sources.get_node_or_null(name_id) as Node2D
+	if not marker:
+		marker = KeyBadge.new(id, false)
+		marker.name = name_id
+		$World/Sources.add_child(marker)
+	marker.position = _board_cell_center(cell)
+	marker.scale = Vector2.ONE * clampf(_board_cell_rect(cell.x, cell.y).size.x / 42.0, 0.55, 1.2)
+	return marker
+
+
+func _refresh_keys() -> void:
+	for box in session.locked:
+		_key_marker(int(box.key.id), Vector2i(box.key.x, box.key.y))
+	for event in session.unlocked:
+		var marker: Node2D = _key_marker(int(event.id), event.cell)
+		var stack: Array = display_regions.box_stacks[event.column]
+		var target: Vector2 = stack[mini(event.row, stack.size() - 1)].get_center()
+		var lock := KeyBadge.new(int(event.id), true)
+		lock.position = target
+		lock.scale = marker.scale
+		$World/Boxes.add_child(lock)
+		var tween := marker.create_tween()
+		tween.tween_property(marker, "position", target, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_callback(lock.queue_free)
+		tween.tween_property(marker, "scale", Vector2.ZERO, 0.12)
+		tween.tween_callback(marker.queue_free)
+	session.unlocked.clear()
 
 
 func _sync_carriers() -> void:

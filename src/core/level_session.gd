@@ -12,6 +12,8 @@ var exits: Array
 var shared_limit: int
 var per_slot := 0
 var _frontiers := {}
+var locked: Array[Dictionary] = []
+var unlocked: Array[Dictionary] = []
 var _remaining := 0
 var boxes: BoxSlots
 var carriers: Array[Dictionary] = []
@@ -38,7 +40,32 @@ func _init(
 	boxes = SlotModel.new(box_columns, slot_count)
 	exits = slot_exits.duplicate()
 	shared_limit = maxi(carrier_limit, 0)
+	for column in boxes.columns:
+		for box in column:
+			if box.has("key"):
+				locked.append(box)
+	_open_keys()
 	_update_outcome()
+
+
+func _open_keys() -> void:
+	if locked.is_empty():
+		return
+	var entry: Vector2i = exits[0]
+	if not _frontiers.has(entry):
+		_frontiers[entry] = GridPaths.Frontier.new(grid, entry)
+	for box in locked.duplicate():
+		var cell := Vector2i(box.key.x, box.key.y)
+		if grid[cell.y][cell.x] != null or not _frontiers[entry].distances.has(cell):
+			continue
+		for ci in boxes.columns.size():
+			var row := boxes.columns[ci].find(box)
+			if row >= 0:
+				unlocked.append({"cell": cell, "id": box.key.id, "column": ci, "row": row})
+				break
+		locked.erase(box)
+		box.erase("key")
+		box.erase("special_type")
 
 
 func select_column(column_index: int) -> bool:
@@ -84,6 +111,7 @@ func collect_source(carrier_id: Variant) -> bool:
 	_remaining -= 1
 	for frontier in _frontiers.values():
 		frontier.opened(grid, source)
+	_open_keys()
 	_reassign_targets()
 	_update_outcome()
 	return true

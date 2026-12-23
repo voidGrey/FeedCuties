@@ -94,3 +94,8 @@ Eski bölüm dosyalarındaki süre yok sayılır. Böylece hız ayarı tüm böl
 
 Yığın, bölüm sütunundaki ardışık normal kutuları kapsar. Böylece renk kapasitesi ve çözüm sırası değişmez.
 BoxSlots her oturumda bu aralığı kendi kopyasında paketler. Son kutu çıktığında paketi kaldırır.
+
+### 033 · Kilit ve anahtar
+
+Anahtarın hücresi ve çift numarası kilitli kutuda tutulur. Böylece sütun ilerlediğinde eşleşme korunur ve ayrı bir anahtar listesi gerekmez.
+LevelSession başlangıçta ve kaynak kaldırıldığında mevcut yol bilgisini kullanarak kayıp kararından önce kilitleri açar. Animasyon süreleri çözücüyü etkilemez.

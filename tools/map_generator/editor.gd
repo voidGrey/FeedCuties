@@ -116,6 +116,9 @@ var replay := OptionButton.new()
 var special_kind := OptionButton.new()
 var special_percent := SpinBox.new()
 var pair_gap := SpinBox.new()
+var key_x := SpinBox.new()
+var key_y := SpinBox.new()
+var key_id := SpinBox.new()
 var stack_min := SpinBox.new()
 var stack_max := SpinBox.new()
 var stack_count := CheckBox.new()
@@ -330,6 +333,13 @@ func _ready() -> void:
 	pair_gap.max_value = 999
 	pair_gap.value_changed.connect(_store_special_settings)
 	special_group.add_child(pair_gap)
+	key_x.prefix = "Anahtar sütunu"
+	key_y.prefix = "Anahtar satırı"
+	key_id.prefix = "Çift ID"
+	for field in [key_x, key_y, key_id]:
+		field.min_value = 1
+		field.max_value = 999
+		special_group.add_child(field)
 	for control in [stack_min, stack_max]:
 		control.min_value = 1
 		control.max_value = 999
@@ -1175,6 +1185,7 @@ func _verified() -> bool:
 	board.doc.name = title.text.strip_edges()
 	var doc := Codec.decode(_game_export_doc())
 	if doc.is_empty() or doc.get("solutions", []).is_empty():
+		status.text = "Bölüm verisini, anahtar hücrelerini, benzersiz çift ID’lerini ve çözümü kontrol edin."
 		return false
 	for order in doc.solutions:
 		if not order is Array or not Generator.wins(doc, order):
@@ -1192,6 +1203,8 @@ func _refresh_special_targets() -> void:
 		kinds.append("linked_box")
 	if not board.doc.is_empty() and "hidden_stack" not in kinds:
 		kinds.append("hidden_stack")
+	if not board.doc.is_empty() and "lock_box" not in kinds:
+		kinds.append("lock_box")
 	pair_target.clear()
 	var previous := special_kind.text
 	special_kind.clear()
@@ -1214,6 +1227,8 @@ func _refresh_special_targets() -> void:
 		for bi in board.doc.columns[ci].size():
 			var box: Dictionary = board.doc.columns[ci][bi]
 			special_target.add_item("Sütun %d · Kutu %d · renk %d" % [ci + 1, bi + 1, int(box.get("color", 0)) + 1])
+			if box.has("key"):
+				special_target.set_item_text(special_target.item_count - 1, "Kilit %d · S%d K%d · Anahtar (%d,%d)" % [box.key.id, ci + 1, bi + 1, box.key.x + 1, box.key.y + 1])
 			special_target.set_item_metadata(special_target.item_count - 1, [ci, bi])
 			pair_target.add_item("Eş · sütun %d · kutu %d" % [ci + 1, bi + 1])
 			pair_target.set_item_metadata(pair_target.item_count - 1, [ci, bi])
@@ -1236,6 +1251,8 @@ func _manual_special_placements() -> Array:
 			if box.get("special_fixed", false) and box.has("special_type"):
 				placements.append({"column": ci, "box": bi, "color": box.color,
 					"remaining": box.remaining, "type": box.special_type})
+				if box.has("key"):
+					placements.back().key = box.key.duplicate()
 				if box.has("stack_size"):
 					placements.back().stack_size = box.stack_size
 					placements.back().show_count = box.show_count
@@ -1252,6 +1269,11 @@ func _on_special_kind_changed(index: int) -> void:
 	_loading_special_settings = true
 	pair_target.visible = kind == "linked_box"
 	pair_gap.visible = pair_target.visible
+	for field in [key_x, key_y, key_id]:
+		field.visible = kind == "lock_box"
+	if kind == "lock_box":
+		key_x.max_value = board.doc.cells[0].size()
+		key_y.max_value = board.doc.cells.size()
 	for control in [stack_min, stack_max, stack_count]:
 		control.visible = kind == "hidden_stack"
 	stack_min.set_value_no_signal(config.get("min_size", 1))
@@ -1352,6 +1374,16 @@ func _special_add() -> void:
 		mate.special_type = kind
 		mate.special_fixed = true
 		config.max_gap = int(pair_gap.value)
+	elif kind == "lock_box":
+		var key := {"x": int(key_x.value) - 1, "y": int(key_y.value) - 1, "id": int(key_id.value)}
+		for column in board.doc.columns:
+			for other in column:
+				if is_same(box, other) or not other.has("key"):
+					continue
+				if other.key.id == key.id or (other.key.x == key.x and other.key.y == key.y):
+					status.text = "Her kilit için farklı bir ID ve anahtar hücresi seçin."
+					return
+		box.key = key
 	elif kind == "hidden_stack":
 		var room := preload("res://src/core/special_block_rules.gd").stack_room(board.doc.columns[target[0]], target[1], int(stack_max.value))
 		if room < stack_min.value:
@@ -1385,6 +1417,7 @@ func _special_remove() -> void:
 	for column in board.doc.columns:
 		for item in column:
 			if is_same(box, item) or (id != null and item.get("pair_id") == id):
+				item.erase("key")
 				item.erase("stack_size")
 				item.erase("show_count")
 				item.erase("special_type")
