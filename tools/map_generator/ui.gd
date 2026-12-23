@@ -133,6 +133,7 @@ static func text_area(parent: Node, area: TextEdit) -> void:
 static func tool_button(parent: Node, caption: String, icon_name: String, action: Callable, primary := false) -> Button:
 	var control := button(parent, caption, action, primary)
 	control.icon = icon(icon_name)
+	control.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return control
 
 

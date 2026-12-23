@@ -265,6 +265,7 @@ func open(next: Dictionary, reason := "") -> void:
 	scroll.visible = ready
 	empty_text.text = reason if not reason.is_empty() else "Henüz kutu yok. Önce üretim adımında kutuları üret."
 	_refresh()
+	_guide()
 
 
 func is_empty() -> bool:
@@ -925,9 +926,9 @@ func _list() -> void:
 				found.get_or_add(kind, []).append(at)
 	var lines := PackedStringArray()
 	for kind in NAMES:
-		if kind in KINDS or total(kind) > 0:
+		if total(kind) > 0:
 			lines.append("%s · %d elle, %d otomatik" % [NAMES[kind], total(kind, true), total(kind) - total(kind, true)])
-	counts.text = "\n".join(lines)
+	counts.text = "Henüz özel kutu yok." if lines.is_empty() else "\n".join(lines)
 	var wanted: String = filter.get_selected_metadata() if filter.selected >= 0 else ""
 	for kind in found:
 		if not wanted.is_empty() and kind != wanted:

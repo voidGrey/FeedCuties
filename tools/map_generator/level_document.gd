@@ -60,6 +60,7 @@ static func ensure_kinds(doc: Dictionary) -> void:
 	doc.special_types = kinds
 
 
+## Sütun ve kutu sırasındadır. Kutular henüz kurulmadıysa bekleyen listeyi verir.
 static func manual_placements(doc: Dictionary) -> Array:
 	var placements: Array = doc.get("manual_specials", []).duplicate(true)
 	for ci in doc.get("columns", []).size():

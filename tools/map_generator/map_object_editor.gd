@@ -104,7 +104,7 @@ func _build_left() -> void:
 	rebuild_button = Ui.button(left, "Kutuları üret ve doğrula", rebuild_requested.emit)
 	rebuild_button.tooltip_text = "Otomatik tahta, çekiç ve generatörleri kutularla birlikte yeniden üretir. Elle konanlar korunur."
 	for key in SETTINGS:
-		var block := Ui.fold(left, NAMES[key] + " · otomatik")
+		var block := Ui.fold(left, NAMES[key] + " · otomatik üretim", true)
 		for entry in SETTINGS[key]:
 			var field := SpinBox.new()
 			field.min_value = entry[3]
