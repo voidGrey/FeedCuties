@@ -411,6 +411,10 @@ func can_play_column(column: int) -> bool:
 	return not session.boxes.selection(column).is_empty()
 
 
+func has_won() -> bool:
+	return session.outcome == LevelSessionModel.Outcome.Result.WIN
+
+
 func is_in_motion() -> bool:
 	return not _flights.is_empty() or not session.carriers.is_empty()
 

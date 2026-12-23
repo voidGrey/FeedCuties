@@ -115,6 +115,7 @@ static func to_level(doc: Dictionary) -> Dictionary:
 	var columns: Array = doc.columns.duplicate(true)
 	for column in columns:
 		for box in column:
+			box.erase("replay_targets")
 			box.color = str(box.color)
 	return {"name": doc.name, "difficulty": int(doc.get("difficulty", 0)), "grid": grid, "pit": entry, "exits": exits,
 		"columns": columns, "slot_count": doc.slots, "carrier_limit": doc.slots * doc.get("parallel", 3),

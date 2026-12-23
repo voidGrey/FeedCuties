@@ -370,18 +370,23 @@ func _mix(doc: Dictionary, options: Dictionary, order: Array, steps: Array) -> A
 	return order
 
 
-static func _settle(level: LevelSession, job: RefCounted) -> bool:
+static func _settle(level: LevelSession, job: RefCounted, recording := false) -> bool:
 	while not level.carriers.is_empty():
 		if job and job.cancelled():
 			return false
 		var id: int = level.carriers[0].id
+		if recording:
+			var carrier: Dictionary = level.carriers[0]
+			level.boxes.slots[carrier.slot].recorded_targets[carrier.source] = true
 		if not level.depart(id) or not level.collect_source(id) or not level.deliver_to_pit(id):
 			return false
 	return true
 
 
-static func wins(doc: Dictionary, order: Array, job: RefCounted = null) -> bool:
-	var level := Data.create_session(Codec.to_level(doc))
+static func wins(doc: Dictionary, order: Array, job: RefCounted = null, preview: Dictionary = {}) -> bool:
+	var recording := not preview.is_empty()
+	var level := Data.create_session(preview if recording else Codec.to_level(doc))
+	var next_box := {}
 	var step := 0
 	for col in order:
 		if job:
@@ -389,7 +394,18 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null) -> bool:
 				return false
 			job.progress.emit("Seçim sırası sınanıyor", step, order.size())
 		step += 1
-		if not level.select_column(col) or not _settle(level, job):
+		if not level.select_column(col):
+			return false
+		if recording:
+			# Gerçek giriş sırası bağlı kutuları ve yığından çıkan kutuları da kapsar.
+			for slot in level.boxes.entered:
+				var column: int = level.boxes.entered[slot]
+				var row: int = next_box.get(column, 0)
+				var targets := {}
+				level.boxes.slots[slot].recorded_targets = targets
+				preview.columns[column][row].replay_targets = targets
+				next_box[column] = row + 1
+		if not _settle(level, job, recording):
 			return false
 	return level.outcome == Outcome.Result.WIN
 
@@ -415,15 +431,15 @@ static func _pair_order(columns: Array, order: Array) -> Array:
 func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary:
 	if rebuild and not Codec._integer(options.get("min_units", 1), 1, options.get("units", 0)):
 		return {}
-	var has_special_types: bool = options.get("special_types", []) is Array and not options.get("special_types", []).is_empty()
-	if has_special_types and not rebuild:
-		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, int(options.get("seed", 1)), doc.cells)
-		if doc.columns.is_empty():
-			return {"generation_error": "Elle sabitlenen özel blok yerleşimi artık aynı kutuya uymuyor veya tür sınırı aşılıyor."}
 	if options.get("seed", 0) > 0:
 		rng.seed = options.seed
 	elif options.has("seed"):
 		rng.randomize()
+	var has_special_types: bool = options.get("special_types", []) is Array and not options.get("special_types", []).is_empty()
+	if has_special_types and not rebuild:
+		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells)
+		if doc.columns.is_empty():
+			return {"generation_error": "Elle sabitlenen özel blok yerleşimi artık aynı kutuya uymuyor veya tür sınırı aşılıyor."}
 	var solutions := []
 	var base := []
 	if not rebuild:
@@ -451,7 +467,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		if rebuild and (i == 0 or (i % 8 == 0 and solutions.size() <= 1)):
 			base = _build(doc, options)
 			if has_special_types and not base.is_empty():
-				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, int(options.get("seed", 1)), doc.cells)
+				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells)
 				if doc.columns.is_empty():
 					return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
 				base = _pair_order(doc.columns, base)

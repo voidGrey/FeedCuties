@@ -252,13 +252,25 @@ static func _fill_keys(columns: Array, cells: Array, rng: RandomNumberGenerator,
 		for x in cells[y].size():
 			if cells[y][x] >= 0 and not used.has(Vector2i(x, y)):
 				candidates.append(Vector2i(x, y))
-	var id := 1
+	var pools := []
 	for column in columns:
+		var eligible := []
 		for box in column:
-			if candidates.is_empty() or limit <= 0:
-				return
-			if box.has("special_type") or rng.randi_range(1, 100) > chance:
-				continue
+			if not box.has("special_type") and rng.randi_range(1, 100) <= chance:
+				eligible.append(box)
+		if not eligible.is_empty():
+			pools.append(eligible)
+
+	# Her turda uygun sütunların her birinden en fazla bir kutu seç.
+	var id := 1
+	while not pools.is_empty() and not candidates.is_empty() and limit > 0:
+		var pending := pools.duplicate()
+		pools.clear()
+		while not pending.is_empty() and not candidates.is_empty() and limit > 0:
+			var pool: Array = pending.pop_at(rng.randi_range(0, pending.size() - 1))
+			var box: Dictionary = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+			if not pool.is_empty():
+				pools.append(pool)
 			while ids.has(id):
 				id += 1
 			var cell: Vector2i = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
