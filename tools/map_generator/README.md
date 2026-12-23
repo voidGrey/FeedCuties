@@ -131,7 +131,7 @@ Bütün özel türler üstteki **Özel nesneler** sekmesindedir. **Kutular** gö
 
 Her değişiklik eski çözümü geçersiz kılar. **Görünen sırayı doğrula** otomatikleri yerinden oynatmadan yeniden çözüm arar.
 
-**Tekrar göster** seçilen türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
+**İlk karşılaşmayı göster** o türün anlatımını açar. Önizlemede anlatım açıkken oyun ve otomatik seçimler durur. Onaylar oyuncu kaydını değiştirmez.
 
 ### Bağlı kutular
 
