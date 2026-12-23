@@ -347,7 +347,7 @@ func _ready() -> void:
 	_text_area(queue, boxes)
 	boxes.text_changed.connect(_invalidate)
 	_button(queue, "Sırayı doğrula", _generate.bind(false))
-	var special_group := _fold(sidebar, "Yığın, kilit ve harita nesneleri")
+	var special_group := _fold(groups, "Yığın, kilit ve harita nesneleri")
 	_label(special_group, "Gizli ve bağlı kutular: Özel kutular sekmesi", 13)
 	var special_row := _row(special_group)
 	special_kind.add_item("Tür bulunmuyor")
@@ -415,6 +415,8 @@ func _ready() -> void:
 	special_percent.editable = false
 	special_limit.editable = false
 	special_target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	special_target.fit_to_longest_item = false
+	special_target.clip_text = true
 	special_actions.add_child(special_target)
 	_button(special_actions, "Elle ekle", _special_add)
 	_button(special_actions, "Elle sil", _special_remove)
@@ -1404,6 +1406,7 @@ func _refresh_special_targets() -> void:
 		special_percent.editable = false
 		special_limit.editable = false
 		special_summary.text = "Henüz özel blok türü eklenmedi."
+		_show_special_fields("")
 		return
 	special_kind.disabled = false
 	special_percent.editable = true
@@ -1455,23 +1458,28 @@ func _manual_special_placements() -> Array:
 	return placements
 
 
-func _on_special_kind_changed(index: int) -> void:
-	if index < 0 or index >= special_kind.item_count:
-		return
-	var kind := special_kind.get_item_text(index)
-	var config: Dictionary = board.doc.get("special_blocks", {}).get(kind, {"percent": 0, "limit": 999})
-	_loading_special_settings = true
+# Yalnızca seçilen türün alanlarını gösterir. Tür yoksa hepsi gizlenir.
+func _show_special_fields(kind: String) -> void:
 	for field in [key_x, key_y, key_id]:
 		field.visible = kind == "lock_box"
-	if kind == "lock_box":
-		key_x.max_value = board.doc.cells[0].size()
-		key_y.max_value = board.doc.cells.size()
 	for control in [stack_min, stack_max, stack_count]:
 		control.visible = kind == "hidden_stack"
 	for control in [board_paint, board_id, board_hp, hammer_column, hammer_row, board_min, board_max, board_size]:
 		control.visible = kind == "board"
 	for control in [machine_place, machine_area, machine_id, machine_color, machine_capacity, machine_min, machine_max, machine_reach]:
 		control.visible = kind == "machine"
+
+
+func _on_special_kind_changed(index: int) -> void:
+	if index < 0 or index >= special_kind.item_count:
+		return
+	var kind := special_kind.get_item_text(index)
+	var config: Dictionary = board.doc.get("special_blocks", {}).get(kind, {"percent": 0, "limit": 999})
+	_loading_special_settings = true
+	_show_special_fields(kind)
+	if kind == "lock_box":
+		key_x.max_value = board.doc.cells[0].size()
+		key_y.max_value = board.doc.cells.size()
 	machine_min.set_value_no_signal(config.get("min_capacity", 3))
 	machine_max.set_value_no_signal(config.get("max_capacity", 8))
 	machine_reach.set_value_no_signal(config.get("reach", 2))
