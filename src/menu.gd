@@ -63,8 +63,11 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	%Gold.text = str(LevelDownloads.gold)
 	%Amount.text = str(LevelDownloads.gold)
-	%Wood.texture = Looks.art(LevelDownloads.looks, "floor")
-	_bee.costume = Looks.art(LevelDownloads.looks, "bee")
+	var floor_item := Looks.worn(LevelDownloads.looks, "floor")
+	%Wood.texture = floor_item.art
+	Looks.tint_text(_title, floor_item)
+	%Store.tint_text(floor_item)
+	_bee.dress(Looks.worn(LevelDownloads.looks, "unit"), Looks.worn(LevelDownloads.looks, "hat"))
 	_refresh_play()
 	_refresh_preview()
 

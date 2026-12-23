@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Süsleme odası. Kostüm, zemin ve kutlama birlikte denenir, satın alınan hemen kullanılır.
+## Süsleme odası. Bütün eşyalar birlikte denenir, satın alınan hemen kullanılır.
 
 ## Kayıt yazılamadı.
 signal failed
@@ -9,20 +9,28 @@ const Looks := preload("res://src/looks.gd")
 const Bee := preload("res://src/bee.gd")
 const Effects := preload("res://src/effects.gd")
 const PARTY_COLORS := [Color("ff6f91"), Color("ffcf34"), Color("59c8f0"), Color("7cc95f"), Color("8364ce")]
-## Arının çizim alanı 22 birimdir. Önizlemede bu kadar büyütülür.
-const BEE_SHARE := 0.021
+const NO_HAT: Dictionary = Looks.ITEMS.hat.no_hat
+## Önizleme alanının kısa kenarına göre birimin ve kutuların boyu.
+const UNIT_SHARE := 0.019
+const BOX_SHARE := 0.24
+const BOX_COLORS := [Color("ff8f6b"), Color("6fc3ee"), Color("fff9ee")]
 
 var account: Node
-var _kind := "bee"
+var _kind := "unit"
 ## Türe göre önizlemede görünen eşya.
 var _tried := {}
-var _bee := Bee.new()
+var _unit := Bee.new()
+var _boxes: Array[Sprite2D] = []
 var _effects := Effects.new()
 var _time := 0.0
 
 
 func _ready() -> void:
-	%Stage.add_child(_bee)
+	for color in BOX_COLORS:
+		var box := _box(Looks.ITEMS.box.cube, color)
+		_boxes.append(box)
+		%Stage.add_child(box)
+	%Stage.add_child(_unit)
 	%Stage.add_child(_effects)
 	for kind in Looks.KINDS:
 		%Kinds.get_node(kind.capitalize()).pressed.connect(_choose_kind.bind(kind))
@@ -32,7 +40,7 @@ func _ready() -> void:
 func open(wallet: Node) -> void:
 	account = wallet
 	_tried = account.looks.worn.duplicate()
-	_choose_kind("bee")
+	_choose_kind("unit")
 
 
 func _process(delta: float) -> void:
@@ -40,9 +48,27 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	var area: Vector2 = %Stage.size
-	_bee.scale = Vector2.ONE * minf(area.x, area.y) * BEE_SHARE
-	_bee.position = area * Vector2(0.5, 0.56) + Vector2(0, sin(_time * 2.4) * 6)
-	_bee.pose(Vector2.ZERO, _time * 90, Color.TRANSPARENT)
+	var side := minf(area.x, area.y)
+	_unit.scale = Vector2.ONE * side * UNIT_SHARE
+	_unit.position = area * Vector2(0.5, 0.42) + Vector2(0, sin(_time * 2.4) * 6)
+	_unit.pose(Vector2.ZERO, _time * 90, Color.TRANSPARENT)
+	for i in _boxes.size():
+		_boxes[i].scale = Vector2.ONE * side * BOX_SHARE / _boxes[i].texture.get_width()
+		_boxes[i].position = Vector2(area.x / 2 + (i - 1) * side * BOX_SHARE * 1.15, area.y - side * BOX_SHARE * 0.68)
+
+
+# Oyundaki kutunun küçük örneği.
+func _box(item: Dictionary, color: Color) -> Sprite2D:
+	var box := Sprite2D.new()
+	box.self_modulate = color
+	box.add_child(Sprite2D.new())
+	_dress_box(box, item)
+	return box
+
+
+func _dress_box(box: Sprite2D, item: Dictionary) -> void:
+	box.texture = item.art
+	box.get_child(0).texture = item.top
 
 
 func _choose_kind(kind: String) -> void:
@@ -64,17 +90,28 @@ func _add_tile(id: String) -> void:
 	tile.unique_name_in_owner = false
 	tile.get_node("Rows/Title").text = Looks.ITEMS[_kind][id].title
 	var picture: TextureRect = tile.get_node("Rows/Picture")
-	var art: Texture2D = Looks.ITEMS[_kind][id].art
-	if _kind == "bee":
-		var bee := Bee.new()
-		bee.costume = art
-		bee.scale = Vector2.ONE * 1.9
-		bee.position = Vector2(picture.custom_minimum_size.y * 0.72, 36)
-		bee.pose(Vector2.ZERO, 0, Color.TRANSPARENT)
-		picture.get_node("Pin").add_child(bee)
-	else:
-		picture.texture = art
-		if _kind == "party":
+	var item: Dictionary = Looks.ITEMS[_kind][id]
+	var pin := picture.get_node("Pin")
+	match _kind:
+		"unit", "hat":
+			var unit := Bee.new()
+			if _kind == "unit":
+				unit.dress(item, NO_HAT)
+			else:
+				unit.dress(Looks.ITEMS.unit[_tried.unit], item)
+			unit.scale = Vector2.ONE * 1.9
+			unit.position = Vector2(44, 36)
+			unit.pose(Vector2.ZERO, 0, Color.TRANSPARENT)
+			pin.add_child(unit)
+		"box":
+			var box := _box(item, BOX_COLORS[1])
+			box.scale = Vector2.ONE * 54 / item.art.get_width()
+			box.position = Vector2(44, 30)
+			pin.add_child(box)
+		"floor":
+			picture.texture = item.art
+		"party":
+			picture.texture = item.art
 			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			picture.self_modulate = PARTY_COLORS[Looks.ITEMS.party.keys().find(id)]
 	tile.pressed.connect(_try.bind(id))
@@ -103,10 +140,10 @@ func _buy() -> void:
 
 
 func _refresh() -> void:
-	for kind in Looks.KINDS:
-		var tab: Button = %Kinds.get_node(kind.capitalize())
-		tab.theme_type_variation = &"PurpleButton" if kind == _kind else &"TileButton"
-	_bee.costume = Looks.ITEMS.bee[_tried.bee].art
+	%Kinds.get_node(_kind.capitalize()).button_pressed = true
+	_unit.dress(Looks.ITEMS.unit[_tried.unit], Looks.ITEMS.hat[_tried.hat])
+	for box in _boxes:
+		_dress_box(box, Looks.ITEMS.box[_tried.box])
 	%Floor.texture = Looks.ITEMS.floor[_tried.floor].art
 	var trying := false
 	for kind in Looks.KINDS:

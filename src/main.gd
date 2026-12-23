@@ -83,8 +83,10 @@ func _ready() -> void:
 	$FirstEncounter.answered.connect(_on_first_encounter_answered)
 	if not campaign:
 		campaign = LevelDownloads
-	$Wood.texture = Looks.art(campaign.looks, "floor")
-	_victory.party = Looks.art(campaign.looks, "party")
+	var floor_item := Looks.worn(campaign.looks, "floor")
+	$Wood.texture = floor_item.art
+	Looks.tint_text($HUD/Level, floor_item)
+	_victory.party = Looks.worn(campaign.looks, "party").art
 	_purchase.bought.connect(_cycle_speed)
 	_speed.pressed.connect(_cycle_speed)
 	_purchase.joker_confirmed.connect(_on_joker_confirmed)
@@ -1314,10 +1316,18 @@ func _show_box(layer: Node, key: String, rect: Rect2, data: Dictionary, waiting 
 			gone.free()
 		return
 	var hammer: bool = data.get("special_type") == "hammer"
-	var box := _sprite(layer, key, HAMMER if hammer else (HIDDEN_BOX if data.get("hidden", false) else CUBE), rect, Color.WHITE if data.get("hidden", false) else _presentation_color(data.color))
+	var skin := Looks.worn(campaign.looks, "box")
+	var plain: bool = not hammer and not data.get("hidden", false)
+	var box := _sprite(layer, key, HAMMER if hammer else (skin.art if plain else HIDDEN_BOX), rect, Color.WHITE if data.get("hidden", false) else _presentation_color(data.color))
 	box.modulate.a = 1.0
 	if waiting:
 		box.scale *= WAITING_SCALE
+	var top := box.get_node_or_null("Top") as Sprite2D
+	if not top:
+		top = Sprite2D.new()
+		top.name = "Top"
+		box.add_child(top)
+	top.texture = skin.top if plain else null
 	var count := box.get_node_or_null("Count") as Label
 	if not count:
 		count = Label.new()
@@ -1416,7 +1426,7 @@ func _sync_carriers() -> void:
 		var unit := $World/Carriers.get_node_or_null(key) as Bee
 		if not unit:
 			unit = Bee.new()
-			unit.costume = Looks.art(campaign.looks, "bee")
+			unit.dress(Looks.worn(campaign.looks, "unit"), Looks.worn(campaign.looks, "hat"))
 			unit.name = key
 			unit.set_meta("carrier_id", id)
 			$World/Carriers.add_child(unit)

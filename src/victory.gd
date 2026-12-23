@@ -12,7 +12,7 @@ const HOLD_SECONDS := 0.35
 var playing := false
 var done := false
 ## Konfeti parçalarının biçimi.
-var party: Texture2D = preload("res://art/looks/confetti.svg")
+var party: Texture2D = preload("res://art/looks/party/confetti.svg")
 var _tween: Tween
 
 

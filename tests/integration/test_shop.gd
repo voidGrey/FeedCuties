@@ -103,6 +103,7 @@ func test_failed_save_keeps_gold_and_reports() -> void:
 	shop.back()
 	_press("%LooksDoor")
 	var room := shop.get_node("%Dressing")
+	room.get_node("%Kinds/Hat").pressed.emit()
 	room.get_node("%Items/bow").pressed.emit()
 	room.get_node("%Buy").pressed.emit()
 	assert_eq(wallet.looks, Looks.start())
@@ -132,18 +133,19 @@ func test_look_is_tried_bought_worn_and_survives_restart() -> void:
 	var room := shop.get_node("%Dressing")
 	assert_eq(room.get_node("%Buy").text, "Kullanımda")
 	assert_false(room.get_node("%Trying").visible)
+	room.get_node("%Kinds/Hat").pressed.emit()
 	room.get_node("%Items/crown").pressed.emit()
 	assert_true(room.get_node("%Trying").visible)
 	assert_true(room.get_node("%Buy").disabled)
 	room.get_node("%Items/bow").pressed.emit()
-	assert_eq(wallet.looks.worn.bee, "plain")
+	assert_eq(wallet.looks.worn.hat, "no_hat")
 	room.get_node("%Buy").pressed.emit()
 	assert_eq(wallet.gold, 100)
-	assert_eq(wallet.looks, {"owned": ["bow"], "worn": {"bee": "bow", "floor": "wood", "party": "confetti"}})
-	assert_false(wallet.buy_look("bee", "bow"))
-	assert_false(wallet.wear("floor", "night"))
-	room.get_node("%Items/plain").pressed.emit()
-	assert_eq(wallet.looks.worn.bee, "plain")
+	assert_eq(wallet.looks, {"owned": ["bow"], "worn": {"unit": "bee", "hat": "bow", "floor": "wood", "box": "cube", "party": "confetti"}})
+	assert_false(wallet.buy_look("hat", "bow"))
+	assert_false(wallet.wear("floor", "space"))
+	room.get_node("%Items/no_hat").pressed.emit()
+	assert_eq(wallet.looks.worn.hat, "no_hat")
 	room.get_node("%Items/bow").pressed.emit()
 	var again := _wallet(wallet.directory)
 	again.start()
@@ -154,8 +156,8 @@ func test_look_is_tried_bought_worn_and_survives_restart() -> void:
 func test_bad_saved_looks_fall_back_to_free_items() -> void:
 	assert_eq(Looks.parse(null), Looks.start())
 	assert_eq(Looks.parse({"owned": 3, "worn": []}), Looks.start())
-	var parsed := Looks.parse({"owned": ["night", "gone", 5], "worn": {"bee": "crown", "floor": "night", "party": 7}})
-	assert_eq(parsed, {"owned": ["night"], "worn": {"bee": "plain", "floor": "night", "party": "confetti"}})
+	var parsed := Looks.parse({"owned": ["space", "gone", 5], "worn": {"hat": "crown", "floor": "space", "party": 7}})
+	assert_eq(parsed, {"owned": ["space"], "worn": {"unit": "bee", "hat": "no_hat", "floor": "space", "box": "cube", "party": "confetti"}})
 
 
 func test_item_ids_are_unique_and_only_first_item_is_free() -> void:
@@ -168,11 +170,16 @@ func test_item_ids_are_unique_and_only_first_item_is_free() -> void:
 
 
 func test_game_shows_worn_looks() -> void:
-	wallet.looks = {"owned": ["bow", "night", "stars"], "worn": {"bee": "bow", "floor": "night", "party": "stars"}}
+	wallet.looks = {"owned": ["dragon", "bow", "space", "cat", "stars"],
+		"worn": {"unit": "dragon", "hat": "bow", "floor": "space", "box": "cat", "party": "stars"}}
 	var game := preload("res://scenes/main.tscn").instantiate()
 	game.campaign = wallet
 	add_child_autofree(game)
-	assert_eq(game.get_node("Wood").texture, Looks.ITEMS.floor.night.art)
+	assert_eq(game.get_node("Wood").texture, Looks.ITEMS.floor.space.art)
+	assert_eq(game.get_node("HUD/Level").get_theme_color("font_color"), Looks.DARK_FLOOR_TEXT)
+	var box := game.get_node("World/Boxes/Box_0_0") as Sprite2D
+	assert_eq(box.texture, Looks.ITEMS.box.cat.art)
+	assert_eq(box.get_node("Top").texture, Looks.ITEMS.box.cat.top)
 	assert_eq(game._victory.party, Looks.ITEMS.party.stars.art)
 
 

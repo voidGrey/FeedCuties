@@ -47,6 +47,12 @@ func back() -> bool:
 	return true
 
 
+## Zeminin üstünde kalan yazıların rengi.
+func tint_text(floor_item: Dictionary) -> void:
+	for label: Label in [%Note, %Explain]:
+		Looks.tint_text(label, floor_item)
+
+
 func _show_page(page: String) -> void:
 	_page = page
 	for child in TITLES:
@@ -72,7 +78,7 @@ func _refresh() -> void:
 	var timer := "%02d:%02d" % [floori(left / 60.0), left % 60]
 	%SpeedSummary.text = "Kalan sürem %s" % timer
 	%TimeLeft.text = timer
-	%LooksSummary.text = ", ".join(Looks.KINDS.map(func(kind): return "%d %s" % [Looks.ITEMS[kind].size(), Looks.COUNTED[kind]]))
+	%LooksSummary.text = "Birim, şapka, zemin, kutu ve kutlama"
 	_refresh_packs()
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sjjtt7n68flp"
-path="res://.godot/imported/confetti.svg-8f4781ea0d7f7332bf7a8cfff238e306.ctex"
+uid="uid://begpwug5a04vn"
+path="res://.godot/imported/crate_top.svg-c3ab79793db6b89bf21211d7e812d9b0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/looks/confetti.svg"
-dest_files=["res://.godot/imported/confetti.svg-8f4781ea0d7f7332bf7a8cfff238e306.ctex"]
+source_file="res://art/looks/boxes/crate_top.svg"
+dest_files=["res://.godot/imported/crate_top.svg-c3ab79793db6b89bf21211d7e812d9b0.ctex"]
 
 [params]
 

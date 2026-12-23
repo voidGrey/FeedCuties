@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdlu5edquibjo"
-path="res://.godot/imported/star.svg-aebfd5ddfe6a7cd42bc4820a5e160eef.ctex"
+uid="uid://d0nuk1ftiwa3p"
+path="res://.godot/imported/honey_top.svg-77dedd091f1bc8f126adfdaa631bca42.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/looks/star.svg"
-dest_files=["res://.godot/imported/star.svg-aebfd5ddfe6a7cd42bc4820a5e160eef.ctex"]
+source_file="res://art/looks/boxes/honey_top.svg"
+dest_files=["res://.godot/imported/honey_top.svg-77dedd091f1bc8f126adfdaa631bca42.ctex"]
 
 [params]
 

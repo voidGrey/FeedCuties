@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bggqsnwo3k6eg"
-path="res://.godot/imported/party.svg-9111edfb674c524038add286779699a3.ctex"
+uid="uid://b6d0do4k6jtke"
+path="res://.godot/imported/garden.svg-a007ad44559bbfd53d0f3cb50dbd9c41.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/looks/party.svg"
-dest_files=["res://.godot/imported/party.svg-9111edfb674c524038add286779699a3.ctex"]
+source_file="res://art/looks/floors/garden.svg"
+dest_files=["res://.godot/imported/garden.svg-a007ad44559bbfd53d0f3cb50dbd9c41.ctex"]
 
 [params]
 

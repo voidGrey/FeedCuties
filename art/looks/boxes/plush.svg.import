@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cx60u4ur7tijv"
-path="res://.godot/imported/heart.svg-0d4cdc1312487b2e3986f392eb9cafa5.ctex"
+uid="uid://gd2kdrkfe6ga"
+path="res://.godot/imported/plush.svg-b5f9cdf391307838aa220530b2eece4e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/looks/heart.svg"
-dest_files=["res://.godot/imported/heart.svg-0d4cdc1312487b2e3986f392eb9cafa5.ctex"]
+source_file="res://art/looks/boxes/plush.svg"
+dest_files=["res://.godot/imported/plush.svg-b5f9cdf391307838aa220530b2eece4e.ctex"]
 
 [params]
 

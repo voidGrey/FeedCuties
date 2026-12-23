@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8boo4tkyg10l"
-path="res://.godot/imported/night.svg-100a0d8010ebcc4d9bd1ea9380ebbc42.ctex"
+uid="uid://djxx7r78mq2gf"
+path="res://.godot/imported/crystal.svg-3980d36cd36408c98eceece2c5570bb7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/looks/night.svg"
-dest_files=["res://.godot/imported/night.svg-100a0d8010ebcc4d9bd1ea9380ebbc42.ctex"]
+source_file="res://art/looks/boxes/crystal.svg"
+dest_files=["res://.godot/imported/crystal.svg-3980d36cd36408c98eceece2c5570bb7.ctex"]
 
 [params]
 

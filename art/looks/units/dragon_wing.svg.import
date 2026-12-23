@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6c3exodptsc6"
-path="res://.godot/imported/meadow.svg-4e28ad21a97419f0861984a564466a7d.ctex"
+uid="uid://ctglvffip5yl2"
+path="res://.godot/imported/dragon_wing.svg-318993b536efdfe0c998289c5654103f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/looks/meadow.svg"
-dest_files=["res://.godot/imported/meadow.svg-4e28ad21a97419f0861984a564466a7d.ctex"]
+source_file="res://art/looks/units/dragon_wing.svg"
+dest_files=["res://.godot/imported/dragon_wing.svg-318993b536efdfe0c998289c5654103f.ctex"]
 
 [params]
 

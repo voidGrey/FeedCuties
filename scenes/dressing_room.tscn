@@ -34,6 +34,40 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
+[sub_resource type="StyleBoxFlat" id="Tab"]
+content_margin_left = 2.0
+content_margin_top = 4.0
+content_margin_right = 2.0
+content_margin_bottom = 7.0
+bg_color = Color(1, 0.973, 0.925, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.851, 0.718, 0.612, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="TabOn"]
+content_margin_left = 2.0
+content_margin_top = 4.0
+content_margin_right = 2.0
+content_margin_bottom = 7.0
+bg_color = Color(0.514, 0.392, 0.808, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 5
+border_color = Color(0.337, 0.247, 0.58, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="ButtonGroup" id="Tabs"]
+
 [node name="DressingRoom" type="VBoxContainer"]
 theme_override_constants/separation = 10
 script = ExtResource("script")
@@ -94,30 +128,91 @@ theme_override_font_sizes/font_size = 15
 [node name="Kinds" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
-[node name="Bee" type="Button" parent="Kinds"]
-layout_mode = 2
+[node name="Unit" type="Button" parent="Kinds"]
 custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+toggle_mode = true
+button_group = SubResource("Tabs")
 theme_type_variation = &"TileButton"
-theme_override_font_sizes/font_size = 17
-text = "Arı"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("Tab")
+theme_override_styles/hover = SubResource("Tab")
+theme_override_styles/pressed = SubResource("TabOn")
+theme_override_styles/hover_pressed = SubResource("TabOn")
+text = "Birim"
+
+[node name="Hat" type="Button" parent="Kinds"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+toggle_mode = true
+button_group = SubResource("Tabs")
+theme_type_variation = &"TileButton"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("Tab")
+theme_override_styles/hover = SubResource("Tab")
+theme_override_styles/pressed = SubResource("TabOn")
+theme_override_styles/hover_pressed = SubResource("TabOn")
+text = "Şapka"
 
 [node name="Floor" type="Button" parent="Kinds"]
-layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+toggle_mode = true
+button_group = SubResource("Tabs")
 theme_type_variation = &"TileButton"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("Tab")
+theme_override_styles/hover = SubResource("Tab")
+theme_override_styles/pressed = SubResource("TabOn")
+theme_override_styles/hover_pressed = SubResource("TabOn")
 text = "Zemin"
 
-[node name="Party" type="Button" parent="Kinds"]
-layout_mode = 2
+[node name="Box" type="Button" parent="Kinds"]
 custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
 size_flags_horizontal = 3
+clip_text = true
+toggle_mode = true
+button_group = SubResource("Tabs")
 theme_type_variation = &"TileButton"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("Tab")
+theme_override_styles/hover = SubResource("Tab")
+theme_override_styles/pressed = SubResource("TabOn")
+theme_override_styles/hover_pressed = SubResource("TabOn")
+text = "Kutu"
+
+[node name="Party" type="Button" parent="Kinds"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+toggle_mode = true
+button_group = SubResource("Tabs")
+theme_type_variation = &"TileButton"
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_styles/normal = SubResource("Tab")
+theme_override_styles/hover = SubResource("Tab")
+theme_override_styles/pressed = SubResource("TabOn")
+theme_override_styles/hover_pressed = SubResource("TabOn")
 text = "Kutlama"
 
 [node name="Shelf" type="ScrollContainer" parent="."]

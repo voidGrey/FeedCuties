@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c40vt1dtv3dy1"
-path="res://.godot/imported/tophat.svg-e3467020a48de07cba8db456d47658cf.ctex"
+uid="uid://m1qf7041ranh"
+path="res://.godot/imported/plush_top.svg-15a6f77438edb4ae96b13cd34c1cdc46.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/looks/tophat.svg"
-dest_files=["res://.godot/imported/tophat.svg-e3467020a48de07cba8db456d47658cf.ctex"]
+source_file="res://art/looks/boxes/plush_top.svg"
+dest_files=["res://.godot/imported/plush_top.svg-15a6f77438edb4ae96b13cd34c1cdc46.ctex"]
 
 [params]
 

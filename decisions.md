@@ -166,7 +166,8 @@ Temel anlatım oyunu durdurmaz ve özel kutu anlatımlarından önce biter. İki
 ### Reyonlu mağaza ve süsleme odası
 
 Mağaza bir giriş ekranı ve bölüm başına bir sayfadan oluşur. Mustafa üç taslak arasından bunu seçti. Yeni bir bölüm diğer sayfaları sıkıştırmaz.
-Süs eşyaları `src/looks.gd` listesindedir, kayda yalnızca kimlikleri yazılır. Süsler kuralları ve kutu renklerini değiştirmez. Zeminler açık tonludur, çünkü başlıklar koyu yazıyla doğrudan üstünde durur.
+Süs eşyaları `src/looks.gd` listesindedir, kayda yalnızca kimlikleri yazılır. Süsler kuralları ve kutu renklerini değiştirmez. Kutu görünümü iki katmandır: `art` bölümün rengine boyanır, `top` boyanmadan üstüne çizilir. Bütün birimlerin başı aynı noktadadır, böylece her şapka her birime uyar.
+Koyu zeminler `dark` ile işaretlenir, doğrudan zemine yazılan başlıklar orada açık renge döner.
 Orta hız paketi sunucudan, ek paketler `config/game_settings.tres` dosyasından gelir. Böylece `fc_economy` tablosu değişmeden yeni paket eklenebildi.
 
 ### Jokerler
