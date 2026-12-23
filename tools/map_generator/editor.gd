@@ -373,7 +373,7 @@ func _ready() -> void:
 	_text_area(right, solutions)
 	solutions.editable = false
 	parallel_replay.text = "Paralel deneme"
-	parallel_replay.tooltip_text = "Boş slotları hemen doldurur. Takılırsa çözüm doğrulanan sırayla baştan oynatılır."
+	parallel_replay.tooltip_text = "Boş slotları hemen doldurur. Her kutu doğrulanan çözümdeki kaynaklarını toplar."
 	right.add_child(parallel_replay)
 	var playback := _row(right)
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1178,7 +1178,7 @@ func _finish(doc: Dictionary) -> void:
 	status.text = "%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir." % lines.size()
 
 
-func _verified() -> bool:
+func _verified(preview = null) -> bool:
 	if busy or solutions.text.is_empty() or title.text.strip_edges().is_empty():
 		status.text = "Bölüm adını girin ve önce kutuları doğrulayın."
 		return false
@@ -1187,8 +1187,12 @@ func _verified() -> bool:
 	if doc.is_empty() or doc.get("solutions", []).is_empty():
 		status.text = "Bölüm verisini, anahtar hücrelerini, benzersiz çift ID’lerini ve çözümü kontrol edin."
 		return false
-	for order in doc.solutions:
-		if not order is Array or not Generator.wins(doc, order):
+	for index in doc.solutions.size():
+		var order = doc.solutions[index]
+		var record: bool = preview != null and index == replay.selected
+		if record:
+			preview.merge(Codec.to_level(doc))
+		if not order is Array or not Generator.wins(doc, order, null, preview if record else {}):
 			status.text = "Çözüm güncel değil. Kutuları yeniden doğrulayın."
 			return false
 	return true
@@ -1475,7 +1479,8 @@ func _save(path: String) -> void:
 
 
 func _play(automatic := false) -> void:
-	if not _verified():
+	var preview := {}
+	if not _verified(preview if automatic else null):
 		return
 	var window := Window.new()
 	window.title = board.doc.name
@@ -1486,19 +1491,13 @@ func _play(automatic := false) -> void:
 	window.close_requested.connect(window.queue_free)
 	add_child(window)
 	var game := Game.instantiate()
-	game.setup_preview(Codec.to_level(board.doc))
+	game.setup_preview(preview if automatic else Codec.to_level(board.doc))
 	window.add_child(game)
 	window.popup_centered(Vector2i(360, 700))
 	if automatic:
 		game.set_process_input(false)
 		var order: Array = board.doc.solutions[replay.selected]
-		if await _play_order(game, order, parallel_replay.button_pressed):
-			return
-		if not is_instance_valid(game):
-			return
-		status.text = "Hedef sırası değişti. Çözüm doğrulanan sırayla baştan oynatılıyor."
-		game.restart_solver_replay()
-		if not await _play_order(game, order, false) and is_instance_valid(game):
+		if not await _play_order(game, order, parallel_replay.button_pressed) and is_instance_valid(game):
 			status.text = "Kayıtlı seçim uygulanamadı. Kutuları yeniden doğrulayın."
 
 

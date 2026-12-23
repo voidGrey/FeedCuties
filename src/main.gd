@@ -33,7 +33,6 @@ var _cooldowns := {}
 const CARRIER_STEP_SECONDS := 0.35
 var _manual := false
 const PREVIEW_SPEEDS := [1, 2, 3, 5, 8, 10]
-var _solver_replay := false
 var _preview_index := -1
 var _free := false
 var _background := false
@@ -47,11 +46,6 @@ var encounter_records_path := ENCOUNTERS_PATH
 func setup_preview(level: Dictionary) -> void:
 	starting_level = level
 	_preview_index = 0
-
-
-func restart_solver_replay() -> void:
-	_solver_replay = true
-	load_level(_level)
 
 
 func _ready() -> void:
@@ -200,10 +194,7 @@ func _advance_carriers(delta: float) -> void:
 		_refresh_links($World/Slots)
 	if session.carriers.is_empty() and _carrier_motion.is_empty():
 		return
-	# Doğrulayıcı ilk taşıyıcıyı teslimata kadar tamamlar.
 	for carrier in session.carriers:
-		if _solver_replay and carrier.id != session.carriers[0].id:
-			break
 		var carrier_id: int = carrier["id"]
 		if _carrier_motion.has(carrier_id):
 			continue

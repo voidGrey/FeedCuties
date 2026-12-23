@@ -754,7 +754,7 @@ func test_manual_key_workspace_and_generation() -> void:
 	await get_tree().process_frame
 
 
-func test_parallel_replay_recovers_when_second_exit_misses_key() -> void:
+func test_parallel_replay_keeps_key_target_across_exits() -> void:
 	var window := Window.new()
 	add_child_autofree(window)
 	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
@@ -778,6 +778,9 @@ func test_parallel_replay_recovers_when_second_exit_misses_key() -> void:
 	game.set_process(false)
 	game.get_node("FirstEncounter")._confirm_explanation()
 	var first = game.session
+	await get_tree().process_frame
+	assert_eq(first.carriers.size(), 2)
+	assert_eq(first.carriers[1].source, Vector2i(1, 0))
 	game._cycle_speed()
 	var speed: String = game.get_node("HUD/Speed").text
 	for frame in 80:
@@ -785,7 +788,7 @@ func test_parallel_replay_recovers_when_second_exit_misses_key() -> void:
 		await get_tree().process_frame
 		if game.session.outcome == LevelOutcome.Result.WIN:
 			break
-	assert_ne(game.session, first)
+	assert_eq(game.session, first)
 	assert_eq(game.get_node("HUD/Speed").text, speed)
 	assert_eq(game.session.outcome, LevelOutcome.Result.WIN)
 	preview.queue_free()

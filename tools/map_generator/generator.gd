@@ -370,18 +370,23 @@ func _mix(doc: Dictionary, options: Dictionary, order: Array, steps: Array) -> A
 	return order
 
 
-static func _settle(level: LevelSession, job: RefCounted) -> bool:
+static func _settle(level: LevelSession, job: RefCounted, recording := false) -> bool:
 	while not level.carriers.is_empty():
 		if job and job.cancelled():
 			return false
 		var id: int = level.carriers[0].id
+		if recording:
+			var carrier: Dictionary = level.carriers[0]
+			level.boxes.slots[carrier.slot].recorded_targets[carrier.source] = true
 		if not level.depart(id) or not level.collect_source(id) or not level.deliver_to_pit(id):
 			return false
 	return true
 
 
-static func wins(doc: Dictionary, order: Array, job: RefCounted = null) -> bool:
-	var level := Data.create_session(Codec.to_level(doc))
+static func wins(doc: Dictionary, order: Array, job: RefCounted = null, preview: Dictionary = {}) -> bool:
+	var recording := not preview.is_empty()
+	var level := Data.create_session(preview if recording else Codec.to_level(doc))
+	var next_box := {}
 	var step := 0
 	for col in order:
 		if job:
@@ -389,7 +394,18 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null) -> bool:
 				return false
 			job.progress.emit("Seçim sırası sınanıyor", step, order.size())
 		step += 1
-		if not level.select_column(col) or not _settle(level, job):
+		if not level.select_column(col):
+			return false
+		if recording:
+			# Gerçek giriş sırası bağlı kutuları ve yığından çıkan kutuları da kapsar.
+			for slot in level.boxes.entered:
+				var column: int = level.boxes.entered[slot]
+				var row: int = next_box.get(column, 0)
+				var targets := {}
+				level.boxes.slots[slot].recorded_targets = targets
+				preview.columns[column][row].replay_targets = targets
+				next_box[column] = row + 1
+		if not _settle(level, job, recording):
 			return false
 	return level.outcome == Outcome.Result.WIN
 
