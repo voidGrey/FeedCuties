@@ -163,6 +163,12 @@ Geri gelen resim tek doku ve gölgelendiriciyle çizilir. Binlerce hücreyi ayr�
 Gizli paketler sütunla kaymaz, yeni yerlerinde belirir. Yerinde kalan yığının arkasındaki kutular da kıpırdamaz.
 Temel anlatım oyunu durdurmaz ve özel kutu anlatımlarından önce biter. İki anlatım aynı anda ekrana gelmez.
 
+### Reyonlu mağaza ve süsleme odası
+
+Mağaza bir giriş ekranı ve bölüm başına bir sayfadan oluşur. Mustafa üç taslak arasından bunu seçti. Yeni bir bölüm diğer sayfaları sıkıştırmaz.
+Süs eşyaları `src/looks.gd` listesindedir, kayda yalnızca kimlikleri yazılır. Süsler kuralları ve kutu renklerini değiştirmez. Zeminler açık tonludur, çünkü başlıklar koyu yazıyla doğrudan üstünde durur.
+Orta hız paketi sunucudan, ek paketler `config/game_settings.tres` dosyasından gelir. Böylece `fc_economy` tablosu değişmeden yeni paket eklenebildi.
+
 ### Jokerler
 
 Her joker renk dengesini korur: silinen kaynağın karşılığı olan birim aynı anda düşer. Aksi hâlde artan kutular slotları kilitlerdi. Joker, geçerli hedef seçilince ve kayıt başarılı olunca harcanır.

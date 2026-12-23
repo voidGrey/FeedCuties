@@ -3,7 +3,15 @@ extends Node2D
 const BODY := preload("res://art/bee.svg")
 const WING := preload("res://art/bee_wing.svg")
 const FRAME := Rect2(-11, -11, 22, 22)
+## Kostüm gövdeyle aynı ölçekte çizilir, bu alan başın üstünü kaplar.
+const COSTUME_FRAME := Rect2(-5.28, -18.48, 18.48, 18.48)
 const HINGE := Vector2(-3, -1)
+
+## Süsleme odasında seçilen kostüm. Sade arıda boştur.
+var costume: Texture2D:
+	set(value):
+		costume = value
+		queue_redraw()
 
 var _flap := 0.0
 var _color: Color
@@ -23,3 +31,5 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	draw_circle(Vector2(0, 5.3), 5.3, _color, true, -1, true)
 	draw_texture_rect(BODY, FRAME, false)
+	if costume:
+		draw_texture_rect(costume, COSTUME_FRAME, false)

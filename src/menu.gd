@@ -3,14 +3,13 @@ extends Control
 const MAIN_SCENE := "res://scenes/main.tscn"
 const Motion := preload("res://src/motion.gd")
 const Preferences := preload("res://src/preferences.gd")
-const Purchase := preload("res://src/purchase.gd")
+const Looks := preload("res://src/looks.gd")
 const Bee := preload("res://src/bee.gd")
 const BEE_SECONDS := 9.0
 
 @onready var _home: Control = %Home
 @onready var _page: Control = %Page
 @onready var _title: Label = %Title
-@onready var _purchase := $Purchase
 
 var _page_name := ""
 var _preview_key := ""
@@ -20,12 +19,12 @@ var _bee_time := 0.0
 
 func _ready() -> void:
 	Preferences.apply()
-	%Pack.pressed.connect(_purchase.open.bind(LevelDownloads))
 	%Play.pressed.connect(_open_game)
 	%Shop.pressed.connect(_open_shop)
 	%Album.pressed.connect(_open_album)
 	%Settings.pressed.connect(_open_settings)
-	%Back.pressed.connect(_show_home)
+	%Back.pressed.connect(_leave_page)
+	%Store.title_changed.connect(func(title: String): _title.text = title)
 	Motion.bind_presses(self)
 	resized.connect(_fit_preview)
 	_fit_preview()
@@ -63,11 +62,9 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	%Gold.text = str(LevelDownloads.gold)
-	var offer: Dictionary = LevelDownloads.settings
-	%PackDetails.text = "Arılar %s 3 kat hızlı uçar." % Purchase.duration_text(offer.seconds)
-	var left := ceili(LevelDownloads.seconds)
-	%PackLeft.text = "Kalan sürem  %02d:%02d" % [floori(left / 60.0), left % 60]
-	%Pack.text = "Satın al  •  %d" % offer.price
+	%Amount.text = str(LevelDownloads.gold)
+	%Wood.texture = Looks.art(LevelDownloads.looks, "floor")
+	_bee.costume = Looks.art(LevelDownloads.looks, "bee")
 	_refresh_play()
 	_refresh_preview()
 
@@ -118,6 +115,7 @@ func _open_game() -> void:
 
 func _open_shop() -> void:
 	_show_page("Mağaza", "shop")
+	%Store.open(LevelDownloads)
 
 
 func _open_album() -> void:
@@ -135,9 +133,19 @@ func _show_page(title: String, page_name: String) -> void:
 	_home.hide()
 	_page.show()
 	%OptionsCard.visible = page_name == "settings"
-	%PackCard.visible = page_name == "shop"
+	%Store.visible = page_name == "shop"
+	%Purse.visible = page_name == "shop"
+	%Balance.visible = page_name != "shop"
+	# Mağazada başlık bakiyeye yer bırakır.
+	_title.add_theme_font_size_override("font_size", 23 if page_name == "shop" else 30)
 	%Gallery.visible = page_name == "album"
 	Motion.fade_in(_page)
+
+
+## Reyondan mağaza girişine, diğer sayfalardan ana ekrana döner.
+func _leave_page() -> void:
+	if _page_name != "shop" or not %Store.back():
+		_show_home()
 
 
 func _show_home() -> void:
@@ -160,11 +168,9 @@ func _notification(what: int) -> void:
 
 
 func _handle_back() -> void:
-	if _purchase.visible:
-		_purchase.hide()
-	elif %Gallery.close_viewer():
+	if %Gallery.close_viewer():
 		return
 	elif not _page_name.is_empty():
-		_show_home()
+		_leave_page()
 	elif OS.get_name() == "Android":
 		get_tree().quit()

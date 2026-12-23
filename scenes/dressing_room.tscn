@@ -1,0 +1,215 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/dressing_room.gd" id="script"]
+[ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
+
+[sub_resource type="StyleBoxFlat" id="Mask"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="Border"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.973, 0.925, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="Chosen"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.514, 0.392, 0.808, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[node name="DressingRoom" type="VBoxContainer"]
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="Frame" type="Panel" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+custom_minimum_size = Vector2(0, 180)
+theme_override_styles/panel = SubResource("Mask")
+clip_children = 2
+
+[node name="Floor" type="TextureRect" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Stage" type="Control" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Border" type="Panel" parent="Frame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Border")
+
+[node name="Trying" type="PanelContainer" parent="Frame"]
+unique_name_in_owner = true
+layout_mode = 1
+theme_type_variation = &"PillPanel"
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 100.0
+offset_bottom = 40.0
+
+[node name="Text" type="Label" parent="Frame/Trying"]
+layout_mode = 2
+text = " Deneniyor"
+theme_override_font_sizes/font_size = 15
+
+[node name="Kinds" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Bee" type="Button" parent="Kinds"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+theme_type_variation = &"TileButton"
+theme_override_font_sizes/font_size = 17
+text = "Arı"
+
+[node name="Floor" type="Button" parent="Kinds"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+theme_type_variation = &"TileButton"
+theme_override_font_sizes/font_size = 17
+text = "Zemin"
+
+[node name="Party" type="Button" parent="Kinds"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+theme_type_variation = &"TileButton"
+theme_override_font_sizes/font_size = 17
+text = "Kutlama"
+
+[node name="Shelf" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 132)
+vertical_scroll_mode = 0
+horizontal_scroll_mode = 3
+
+[node name="Items" type="HBoxContainer" parent="Shelf"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Tile" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+custom_minimum_size = Vector2(104, 126)
+mouse_filter = 1
+theme_type_variation = &"TileButton"
+
+[node name="Rows" type="VBoxContainer" parent="Tile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+mouse_filter = 2
+theme_override_constants/separation = -4
+
+[node name="Picture" type="TextureRect" parent="Tile/Rows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 60)
+size_flags_vertical = 3
+clip_contents = true
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Pin" type="Control" parent="Tile/Rows/Picture"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Tile/Rows"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+
+[node name="State" type="HBoxContainer" parent="Tile/Rows"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="Coin" type="TextureRect" parent="Tile/Rows/State"]
+layout_mode = 2
+custom_minimum_size = Vector2(17, 17)
+mouse_filter = 2
+texture = ExtResource("coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Tile/Rows/State"]
+layout_mode = 2
+text = ""
+theme_override_font_sizes/font_size = 14
+
+[node name="Chosen" type="Panel" parent="Tile"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Chosen")
+
+[node name="Buy" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 56)
+theme_type_variation = &"GreenButton"
+theme_override_font_sizes/font_size = 20
+icon = ExtResource("coin")
+theme_override_constants/icon_max_width = 26
+icon_alignment = 2
+expand_icon = true
+text = "Satın al"

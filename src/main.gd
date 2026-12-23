@@ -22,6 +22,7 @@ var starting_level: Dictionary = LevelDataModel.PLAYABLE_EXAMPLE
 var display_regions: Dictionary = {}
 const CUBE := preload("res://art/cube.png")
 const Bee := preload("res://src/bee.gd")
+const Looks := preload("res://src/looks.gd")
 const Effects := preload("res://src/effects.gd")
 const Victory := preload("res://src/victory.gd")
 const WOOD_BITS := [Color("c98a50"), Color("a56a3a"), Color("7a4a2b")]
@@ -82,6 +83,8 @@ func _ready() -> void:
 	$FirstEncounter.answered.connect(_on_first_encounter_answered)
 	if not campaign:
 		campaign = LevelDownloads
+	$Wood.texture = Looks.art(campaign.looks, "floor")
+	_victory.party = Looks.art(campaign.looks, "party")
 	_purchase.bought.connect(_cycle_speed)
 	_speed.pressed.connect(_cycle_speed)
 	_purchase.joker_confirmed.connect(_on_joker_confirmed)
@@ -1413,6 +1416,7 @@ func _sync_carriers() -> void:
 		var unit := $World/Carriers.get_node_or_null(key) as Bee
 		if not unit:
 			unit = Bee.new()
+			unit.costume = Looks.art(campaign.looks, "bee")
 			unit.name = key
 			unit.set_meta("carrier_id", id)
 			$World/Carriers.add_child(unit)

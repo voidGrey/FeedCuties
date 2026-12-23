@@ -11,6 +11,8 @@ const HOLD_SECONDS := 0.35
 
 var playing := false
 var done := false
+## Konfeti parçalarının biçimi.
+var party: Texture2D = preload("res://art/looks/confetti.svg")
 var _tween: Tween
 
 
@@ -54,7 +56,7 @@ func play(colors: Array, rect: Rect2, pit: Vector2, effects: Effects) -> void:
 		Feedback.play("win")
 		Feedback.vibrate(120)
 		for side in [0.12, 0.88]:
-			effects.confetti(rect.position + rect.size * Vector2(side, 0.75), palette.keys(), 0.5 - side))
+			effects.confetti(rect.position + rect.size * Vector2(side, 0.75), palette.keys(), 0.5 - side, party))
 	_tween.tween_property(material, "shader_parameter/shine", 1.7, SHINE_SECONDS).from(-0.25)
 	_tween.tween_interval(HOLD_SECONDS)
 	_tween.tween_callback(_finish)

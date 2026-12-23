@@ -10,5 +10,6 @@ pick_price = 30
 bomb_price = 50
 color_price = 90
 start_jokers = 1
+extra_speed_packs = Array[Vector2i]([Vector2i(300, 30), Vector2i(1800, 120)])
 start_gold = 100
 max_slots = 7

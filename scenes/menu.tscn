@@ -11,7 +11,7 @@
 [ext_resource type="Texture2D" path="res://art/menu/back.svg" id="back"]
 [ext_resource type="PackedScene" path="res://scenes/options.tscn" id="options"]
 [ext_resource type="PackedScene" path="res://scenes/album.tscn" id="gallery"]
-[ext_resource type="PackedScene" path="res://scenes/purchase.tscn" id="purchase"]
+[ext_resource type="PackedScene" path="res://scenes/shop.tscn" id="store"]
 
 [sub_resource type="ShaderMaterial" id="picture"]
 shader = ExtResource("shader")
@@ -27,6 +27,7 @@ theme = ExtResource("theme")
 script = ExtResource("script")
 
 [node name="Wood" type="TextureRect" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -257,9 +258,37 @@ text = "Ayarlar"
 horizontal_alignment = 1
 
 [node name="Balance" type="Control" parent="Page/Rows/Header"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(52, 0)
 layout_mode = 2
 mouse_filter = 2
+
+[node name="Purse" type="PanelContainer" parent="Page/Rows/Header"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(92, 44)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"PillPanel"
+
+[node name="Row" type="HBoxContainer" parent="Page/Rows/Header/Purse"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="Page/Rows/Header/Purse/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Amount" type="Label" parent="Page/Rows/Header/Purse/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "0"
+horizontal_alignment = 1
 
 [node name="OptionsCard" type="PanelContainer" parent="Page/Rows"]
 unique_name_in_owner = true
@@ -269,55 +298,12 @@ size_flags_vertical = 6
 [node name="Options" parent="Page/Rows/OptionsCard" instance=ExtResource("options")]
 layout_mode = 2
 
-[node name="PackCard" type="PanelContainer" parent="Page/Rows"]
+[node name="Store" parent="Page/Rows" instance=ExtResource("store")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 6
-
-[node name="Rows" type="VBoxContainer" parent="Page/Rows/PackCard"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Name" type="Label" parent="Page/Rows/PackCard/Rows"]
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-text = "3× Hızlandırma"
-horizontal_alignment = 1
-
-[node name="PackDetails" type="Label" parent="Page/Rows/PackCard/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="PackLeft" type="Label" parent="Page/Rows/PackCard/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_alignment = 1
-
-[node name="Pack" type="Button" parent="Page/Rows/PackCard/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 56)
-layout_mode = 2
-theme_type_variation = &"GreenButton"
-theme_override_font_sizes/font_size = 20
-icon = ExtResource("coin")
-expand_icon = true
-theme_override_constants/icon_max_width = 26
-icon_alignment = 2
-size_flags_horizontal = 4
-text = "Satın al"
-
-[node name="Hint" type="Label" parent="Page/Rows/PackCard/Rows"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Gold, bölüm kazandıkça gelir."
-horizontal_alignment = 1
+size_flags_vertical = 3
 
 [node name="Gallery" parent="Page/Rows" instance=ExtResource("gallery")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-
-[node name="Purchase" parent="." instance=ExtResource("purchase")]
-layout_mode = 1
