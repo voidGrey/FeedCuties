@@ -142,3 +142,9 @@ Taslak ayrı dosyaya yazılır, çünkü otomatik kayıt kullanıcının dosyas�
 
 Bölüm numarası oyuncunun ilerlemesidir, bu yüzden ayrı bir sıra alanı eklenmedi. `fc_reorder` kayıtları mevcut numaralar arasında tek işlemde taşır ve sürümleri denetler.
 Sürüm kayda değil numaraya aittir. Numaranın bölümü değişince sürümü artar, eski oyun sürümleri de yeni dosyayı indirir.
+
+### 039 · Zorluk hedefi ve ölçümü
+
+Zorluk, ayar değerleriyle değil yapay oyuncuların kazanma oranıyla tanımlanır. Aynı ayarlar farklı görsellerde çok farklı zorluk verir. Üretici bu yüzden birkaç dizilimi oynatıp hedefe en yakın olanı seçer.
+Oyuncular LevelSession kurallarını kullanır, ikinci bir kural seti yoktur. Her oyunun tohumu sabittir, sonuç çekirdek sayısına göre değişmez.
+Kutu boyları sıra kurulmadan belirlenir. Erişilebilen kaynağa göre küçülen kutular sütunları uzatıyor ve bölümü kolaylaştırıyordu.

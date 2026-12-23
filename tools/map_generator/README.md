@@ -114,6 +114,27 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 - **Damlalık** hücre rengini alıp fırçaya döner. Ctrl+Z veya araç çubuğundaki **Geri al** son 20 boyama işlemini geri alabilir. Mozaik yeniden kurulduğunda geçmiş temizlenir.
 - Görsel işleme ve bölüm üretimi sırasında ilerleme çubuğu geçerli aşamayı gösterir. Günlükte geçen süreyi ve denemeleri izle. **İptal et** devam eden işi bir sonraki kontrol noktasında sonlandırır.
 
+### Zorluk ölçümü
+
+Her doğrulamadan sonra bölümü iki yapay oyuncu 60'ar kez oynar. Sonuç **Üretim** sekmesinin sağında, seçilen zorluğun hedefiyle birlikte görünür.
+
+- **Rastgele oyuncu** seçilebilir kutulardan birini kura ile alır. Oranı yüksekse bölüm düşünmeden geçilir.
+- **Dikkatli oyuncu** ön sırada hedefleri en çok açılmış kutuyu seçer ama ilerisini hesaplamaz.
+- **Tahmini süre**, boşalan slot bir saniye içinde doldurulursa ve hız paketi kullanılmazsa geçerlidir.
+
+| Zorluk | Slot | Rastgele kazanma hedefi | Dikkatli kazanma hedefi |
+| --- | --- | --- | --- |
+| Easy | 4 | %15–40 | %90–100 |
+| Normal | 4 | %4–18 | %75–100 |
+| Hard | 3 | %0–6 | %35–100 |
+| Extreme | 3 | %0–2 | %5–90 |
+
+**Kutuları üret ve doğrula** en fazla **Ölçülecek dizilim** kadar dağılımı 30'ar oyunla dener, hedefe en yakın olanı seçer. Seçilen sıra, arılar farklı sırayla varınca da kazandırıyorsa kabul edilir. Hedef tutmazsa slotu azalt veya **Tuzak kutu %** değerini artır. Az renkli görsellerde rastgele oyuncuyu durdurmak zordur.
+
+Kutular 15–50 birim alır. Bir rengin toplamı 15'ten azsa o renk tek ve küçük bir kutu olur. Bu sınırdan önce kaydedilen çalışmalar açılınca değerler aralığa çekilir. Hazır kutu metni değişmez.
+
+İş penceresi bütün işin kalan yüzdesini, bulunan ve gereken çözüm sayısını ve kalan süreyi gösterir. Süre üst sınırdır. Çözüm erken bulunursa iş daha önce biter.
+
 ### Renk sırası
 
 **Öncelik** menüsünde renk örneklerine tıklayarak bir veya birkaç renk seç. Seçilen renklerden uygun kutu yoksa otomatik seçim devreye girer. **Tüm renkler** bekleyen kutu tercihine bakmadan tüm uygun kutular arasından rastgele seçer. Her rengin taşınması garanti edilmez. **Otomatik** seçimi temizler. Çalışma dosyası seçimi saklar. Yeni görsel açıldığında seçim sıfırlanır.
@@ -125,7 +146,7 @@ Ayar başlıkları tıklanınca açılır ve kapanır. Ctrl + tekerlek imlecin �
 - **Renk karıştırma %** uygun bir hamlede öne alma denemesi olasılığıdır. 0 kapatır. Taşınacak kutu sayısını garanti etmez.
 - **Öne alma (hamle)** çözüm sırasında kaç seçim ileri bakılacağını belirler. Aynı kutu grubunda ikinci bir taşıma yapılmaz.
 - **Bekleyen kutu tercihi %** erişilebilir kaynak sayısına göre seçim yapma olasılığıdır. Önce hiç hedefi olmayan, ardından kısmen çalışabilen kutular tercih edilir. 0 tüm uygun renkler arasından rastgele seçer. Görsel veya palet değişince bu hesap yeniden yapılır.
-- Easy, Normal, Hard ve Extreme sırasıyla %0, %20, %45 ve %75 ile başlar. Eski çalışmalarda karıştırma kapalı açılır. Karışık sıra doğrulanamazsa üretici ilk geçerli sırayı kullanır. Elle düzenlenmiş kutuları doğrulamak sıralamayı değiştirmez.
+- Easy, Normal, Hard ve Extreme sırasıyla %0, %20, %30 ve %60 ile başlar. Eski çalışmalarda karıştırma kapalı açılır. Karışık sıra doğrulanamazsa üretici ilk geçerli sırayı kullanır. Elle düzenlenmiş kutuları doğrulamak sıralamayı değiştirmez.
 
 ### Oynatma hızı
 

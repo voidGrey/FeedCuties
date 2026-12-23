@@ -23,9 +23,16 @@ signal overall(fraction: float, found: int, needed: int)
 
 ## Çözüm sayısı hedefi. İlerleme bildirimi için tutulur.
 var needed := 1
+## Dizilimler ölçülürken iç adımlar günlüğü doldurmasın.
+var quiet := false
 ## Toplam işte ağaç aramasının veya dizilim denemelerinin ve ardından çözüm aramasının payı.
 const SOLVE_SHARE := 0.6
 const ORDER_SHARE := 0.3
+## Bir kutu dağılımında denenecek özel yerleşim sayısı.
+const PLACEMENTS := 6
+const PLACEMENT_STATES := 150
+## Üretilen sıranın farklı varış sıralarıyla denenme sayısı.
+const ARRIVALS := 16
 
 var _lock := Mutex.new()
 var _cancelled := false
@@ -290,7 +297,8 @@ func _build(doc: Dictionary, options: Dictionary) -> Array:
 	while level.outcome != Outcome.Result.WIN:
 		if cancelled():
 			return []
-		progress.emit("Kaynaklar kutulara dağıtılıyor", assigned, total)
+		if not quiet:
+			progress.emit("Kaynaklar kutulara dağıtılıyor", assigned, total)
 		var available := level.available_counts()
 		var open := available.duplicate()
 		var extra := level.refill_counts()
@@ -437,7 +445,8 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null, preview:
 		if job:
 			if job.cancelled():
 				return false
-			job.progress.emit("Seçim sırası sınanıyor", step, order.size())
+			if not job.quiet:
+				job.progress.emit("Seçim sırası sınanıyor", step, order.size())
 		step += 1
 		if not level.select_column(col):
 			return false
@@ -468,8 +477,9 @@ static func solve(doc: Dictionary, limit: int, job: RefCounted = null) -> Dictio
 		if job:
 			if job.cancelled():
 				return {"order": [], "proven": false, "states": seen.size()}
-			job.progress.emit("Seçim ağacı aranıyor", seen.size(), limit)
-			job.overall.emit(SOLVE_SHARE * seen.size() / limit, 0, job.needed)
+			if not job.quiet:
+				job.progress.emit("Seçim ağacı aranıyor", seen.size(), limit)
+				job.overall.emit(SOLVE_SHARE * seen.size() / limit, 0, job.needed)
 		var move: Dictionary = pending.pop_back()
 		var level: LevelSession = move.level.branch()
 		var order: Array = move.order + [move.column]
@@ -529,7 +539,9 @@ func _measure(doc: Dictionary) -> Dictionary:
 	var preview := Codec.to_level(doc)
 	if not wins(doc, order, self, preview):
 		return {}
-	var result := Difficulty.measure(doc, Difficulty.PLAYS, self)
+	var start := SOLVE_SHARE + ORDER_SHARE
+	var result := Difficulty.measure(doc, Difficulty.PLAYS, self, func(part):
+		overall.emit(lerpf(start, 1.0, part), doc.solutions.size(), needed))
 	if not result.is_empty():
 		result.seconds = roundi(Difficulty.seconds(doc, order, preview))
 	return result
@@ -542,18 +554,37 @@ func _lay_out(doc: Dictionary, options: Dictionary, pinned: Dictionary) -> Dicti
 		doc[key] = pinned[key].duplicate(true)
 	var held := MapObjects.begin(doc, options, rng)
 	var order := _build(doc, options)
-	if special and not order.is_empty():
-		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
-		if doc.columns.is_empty():
-			return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
-		order = _pair_order(doc.columns, order)
-	if not order.is_empty() and (special or not held.is_empty()):
-		var config: Dictionary = options.get("special_blocks", {}).get("board", {})
-		if not MapObjects.place(doc, held, config, order, rng) \
-				or not MachineRules.problem(doc.cells, doc.palette.size(), doc.machines, doc.boards, doc.columns).is_empty() \
-				or not wins(doc, order, self):
-			order = []
-	return {"order": order}
+	if order.is_empty() or (not special and held.is_empty()):
+		return {"order": order}
+	var plain: Array = doc.columns
+	var before := {"boards": doc.boards, "hammers": doc.hammers}
+	var config: Dictionary = options.get("special_blocks", {}).get("board", {})
+	# Bağlı kutular ve kilitler sırayı bozabilir. Aynı kutularda başka yerleşimleri de dene.
+	for i in PLACEMENTS:
+		if cancelled():
+			break
+		for key in before:
+			doc[key] = before[key].duplicate(true)
+		doc.columns = plain
+		var next := order
+		if special:
+			doc.columns = SpecialBlockRules.apply(plain, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
+			if doc.columns.is_empty():
+				return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
+			next = _pair_order(doc.columns, order)
+			if not wins(doc, next, self):
+				# Bağlı uçlar aynı anda öne gelmiyor olabilir. Kısa bir aramayla başka sıra bul.
+				var noisy := not quiet
+				quiet = true
+				next = solve(doc, PLACEMENT_STATES, self).order
+				quiet = not noisy
+				if next.is_empty():
+					continue
+		if MapObjects.place(doc, held, config, next, rng) \
+				and MachineRules.problem(doc.cells, doc.palette.size(), doc.machines, doc.boards, doc.columns).is_empty() \
+				and wins(doc, next, self):
+			return {"order": next}
+	return {"order": []}
 
 
 ## Dizilimleri ölçer, kazanma oranı hedefe en yakın olanı belgeye koyar. Tuzak payını
@@ -566,26 +597,34 @@ func _closest(doc: Dictionary, options: Dictionary, pinned: Dictionary, goal: Ar
 	for i in total:
 		if cancelled() or least == 0:
 			break
-		progress.emit("Zorluğa uygun dizilim aranıyor", i, total)
+		if i == 0:
+			progress.emit("Zorluğa uygun dizilim aranıyor", 0, 0)
 		overall.emit(SOLVE_SHARE * i / total, int(not best.is_empty()), needed)
 		var layout := _lay_out(doc, tuned, pinned)
 		if layout.has("generation_error"):
 			return layout
 		if layout.order.is_empty():
 			continue
-		var measured := Difficulty.measure(doc, 30, self)
+		var found := int(not best.is_empty())
+		var measured := Difficulty.measure(doc, 30, self, func(part):
+			overall.emit(SOLVE_SHARE * (i + part) / total, found, needed))
 		if measured.is_empty():
 			break
+		progress.emit("Dizilim %d / %d  ·  rastgele %%%d, dikkatli %%%d kazandı" % [i + 1, total, measured.random, measured.careful], 0, 0)
 		var miss := Difficulty.miss(measured, goal)
-		if miss < least:
+		if miss < least and Difficulty.survives_arrivals(doc, layout.order, ARRIVALS, self):
 			least = miss
 			best = {"order": layout.order, "columns": doc.columns}
 			for key in pinned:
 				best[key] = doc[key]
 		if measured.random > goal[1] or measured.careful > goal[3]:
+			# Tuzaklar yetmediğinde sıranın kendisi de bekleyen kutu istemeli.
+			if tuned.traps >= 100:
+				tuned.shuffle = mini(90, tuned.get("shuffle", 0) + 15)
 			tuned.traps = mini(100, tuned.traps + 8)
 		elif measured.random < goal[0] or measured.careful < goal[2]:
 			tuned.traps = maxi(0, tuned.traps - 8)
+			tuned.shuffle = maxi(0, tuned.get("shuffle", 0) - 15)
 	for key in best:
 		if key != "order":
 			doc[key] = best[key]
@@ -616,6 +655,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		if doc.columns.is_empty():
 			return {"generation_error": "Elle sabitlenen özel blok yerleşimi artık aynı kutuya uymuyor veya tür sınırı aşılıyor."}
 	needed = options.minimum
+	quiet = false
 	var pinned := {"boards": boards, "hammers": hammers, "machines": machines}
 	var solutions := []
 	var base := []
@@ -653,6 +693,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 		searched = found.states
 	var goal: Array = options.get("goal", [])
 	if rebuild and not goal.is_empty():
+		quiet = true
 		var closest := _closest(doc, options, pinned, goal)
 		if closest.has("generation_error"):
 			return closest
@@ -672,6 +713,8 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 				return layout
 			base = layout.order
 			solutions = []
+			if not Difficulty.survives_arrivals(doc, base, ARRIVALS, self):
+				base = []
 			if not base.is_empty():
 				solutions.append(base)
 		else:
@@ -700,6 +743,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 			return {"search_limited": true, "generation_error": "Arama sınırında (%d durum) çözüm bulunamadı. Bu, çözümün olmadığını kanıtlamaz. Deneme sayısını artırın." % searched}
 		return {}
 	doc.solutions = solutions
+	quiet = true
 	progress.emit("Zorluk ölçülüyor", 0, 0)
 	overall.emit(SOLVE_SHARE + ORDER_SHARE, solutions.size(), options.minimum)
 	doc.measured = _measure(doc)

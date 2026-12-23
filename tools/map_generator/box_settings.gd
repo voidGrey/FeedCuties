@@ -2,13 +2,17 @@ extends "res://tools/map_generator/settings_list.gd"
 
 ## Kutuların nasıl üretileceği: zorluk hazır ayarı, kutu ölçüleri, renk sırası ve çözüm araması.
 const GAME_SETTINGS := preload("res://config/game_settings.tres")
+const Difficulty := preload("res://tools/map_generator/difficulty.gd")
+## Kutudaki birim sınırları. Küçük kutular sütunları gereksiz uzatır.
+const FEWEST := 15
+const MOST := 50
+## Başlangıç değerleri. Asıl zorluğu Difficulty.GOALS içindeki kazanma oranları belirler.
 const PRESETS := {
-	"Easy": [5, 5, 4, 16, 10, 2, 0, 4],
-	"Normal": [4, 4, 3, 24, 30, 1, 20, 8],
-	"Hard": [3, 4, 2, 32, 50, 1, 45, 16],
-	"Extreme": [2, 3, 1, 40, 70, 1, 75, 32],
+	"Easy": {"slots": 4, "columns": 4, "visible": 3, "cover": 0, "shuffle": 0, "lookahead": 8, "traps": 80, "minimum": 2},
+	"Normal": {"slots": 4, "columns": 4, "visible": 3, "cover": 0, "shuffle": 20, "lookahead": 12, "traps": 90, "minimum": 1},
+	"Hard": {"slots": 3, "columns": 4, "visible": 3, "cover": 0, "shuffle": 30, "lookahead": 12, "traps": 90, "minimum": 1},
+	"Extreme": {"slots": 3, "columns": 4, "visible": 2, "cover": 0, "shuffle": 60, "lookahead": 12, "traps": 100, "minimum": 1},
 }
-const DIFFICULTY := ["slots", "columns", "visible", "units", "cover", "minimum", "shuffle", "lookahead"]
 const MIX_PRESETS := {"Kapalı": [0, 8, 80], "Hafif": [20, 8, 80],
 	"Dengeli": [45, 12, 60], "Yoğun": [75, 16, 80]}
 const FIELDS := {
@@ -16,8 +20,10 @@ const FIELDS := {
 	"parallel": ["Aynı anda yola çıkan", 3, "Her kutudan aynı anda kaynağa gidebilen birim sayısı. Dönenler sayılmaz."],
 	"columns": ["Kutu sütunu", 4, "Alt bölümde yan yana duran kutu kuyruklarının sayısı."],
 	"visible": ["Görünen sıra", 3, "Her sütunda öndeki kutu dahil kaç sıra gösterileceği."],
-	"min_units": ["Kutudaki minimum birim", 12, "Erişilebilir kaynak bu sayıdan azsa kutu küçülür."],
-	"units": ["Kutudaki azami birim", 24, "Kutu miktarı minimum ve azami değerler arasında rastgele seçilir."],
+	"min_units": ["Kutudaki minimum birim", FEWEST, "Bir renk toplamda bundan azsa tek ve daha küçük bir kutu alır."],
+	"units": ["Kutudaki azami birim", MOST, "Kutu miktarı minimum ve azami değerler arasında rastgele seçilir."],
+	"traps": ["Tuzak kutu %", 80, "Ön sırada görünen ama o anda hedefi yetersiz olan kutuların payı. Artınca rastgele seçim slotları kilitler. Üretim, hedef kazanma oranına yaklaşmak için bu değeri kaydırır."],
+	"layouts": ["Ölçülecek dizilim", 10, "Zorluğa en yakın dizilim için en fazla kaç farklı kutu dağılımının ölçüleceği."],
 	"cover": ["Üst üste dizme %", 30, "Üretilen kutunun bir öncekiyle aynı sütuna eklenme olasılığı."],
 	"shuffle": ["Renk karıştırma %", 20, "Uygun bir seçimde ilerideki farklı bir rengi öne alma olasılığı. Öncelik henüz açılmamış renklerde. 0 kapatır."],
 	"lookahead": ["Öne alma (hamle)", 8, "Bir kutunun çözüm sırasındaki yerinden en fazla kaç hamle önce sunulabileceği."],
@@ -41,13 +47,16 @@ func _init() -> void:
 	Ui.label(self, "Zorluk", 18)
 	for caption in Codec.DIFFICULTIES:
 		preset.add_item(caption)
-	preset.tooltip_text = "Kutu dağılımını ve çözüm hedefini değiştirir. Görselin çözünürlüğünü korur."
+	preset.tooltip_text = "Kutu dağılımını ve hedef kazanma oranını değiştirir. Görselin çözünürlüğünü korur."
 	preset.item_selected.connect(apply_preset)
 	add_child(preset)
 	var group := Ui.fold(self, "Kutular ve birimler")
 	Ui.label(group, "Çıkış aralığı · %d ms (oyun ayarı)" % GAME_SETTINGS.spawn_ms, 14)
-	for key in ["slots", "parallel", "columns", "visible", "min_units", "units"]:
+	for key in ["slots", "parallel", "columns", "visible"]:
 		add_field(group, key, FIELDS[key], 1)
+	add_field(group, "min_units", FIELDS.min_units, FEWEST, MOST)
+	add_field(group, "units", FIELDS.units, FEWEST, MOST)
+	add_field(group, "traps", FIELDS.traps, 0, 100)
 	add_field(group, "cover", FIELDS.cover, 0, 100)
 	group = Ui.fold(self, "Renk sırası", true)
 	var quick := MenuButton.new()
@@ -67,6 +76,7 @@ func _init() -> void:
 	add_field(group, "lookahead", FIELDS.lookahead, 1)
 	add_field(group, "blocked_bias", FIELDS.blocked_bias, 0, 100)
 	group = Ui.fold(self, "Çözüm araması", true)
+	add_field(group, "layouts", FIELDS.layouts, 1)
 	add_field(group, "minimum", FIELDS.minimum, 1)
 	add_field(group, "attempts", FIELDS.attempts, 1)
 	add_field(group, "seed", FIELDS.seed, 0)
@@ -74,16 +84,18 @@ func _init() -> void:
 
 
 func default_of(key: String) -> int:
-	if key == "min_units":
-		return ceili(default_of("units") * 0.5)
-	var index := DIFFICULTY.find(key)
-	return FIELDS[key][1] if index < 0 else PRESETS[preset.text][index]
+	return PRESETS[preset.text].get(key, FIELDS[key][1])
+
+
+## Üretimin yaklaşacağı kazanma oranları.
+func goal() -> Array:
+	return Difficulty.GOALS[preset.text]
 
 
 func apply_preset(index: int) -> void:
 	preset.select(index)
 	for key in fields:
-		if key in DIFFICULTY or key == "min_units":
+		if PRESETS[preset.text].has(key) or key in ["min_units", "units"]:
 			fields[key].value = default_of(key)
 		resets[key].tooltip_text = "Varsayılana dön  ·  %d" % default_of(key)
 
@@ -97,10 +109,18 @@ func apply_mix(index: int) -> void:
 
 ## Eski kayıtlarda bulunmayan alanları tamamlar, ardından sınırları denetler.
 func problem(settings: Dictionary) -> String:
-	settings.merge({"shuffle": 0, "lookahead": 8, "blocked_bias": 80})
+	settings.merge({"shuffle": 0, "lookahead": 8, "blocked_bias": 80, "traps": 80, "layouts": 10})
+	_limit_units(settings)
+	return super(settings)
+
+
+# Sınırlardan önce kaydedilen çalışmalar da yeni aralıkta üretilir.
+func _limit_units(settings: Dictionary) -> void:
 	if Codec._integer(settings.get("units"), 1, LARGEST):
 		settings.merge({"min_units": ceili(settings.units * 0.5)})
-	return super(settings)
+		settings.units = clampi(settings.units, FEWEST, MOST)
+	if Codec._integer(settings.get("min_units"), 1, LARGEST):
+		settings.min_units = clampi(settings.min_units, FEWEST, MOST)
 
 
 ## Kayıttaki öncelikli renkler. Geçersizse null döner. `priority_color` eski tek renkli biçimdir.
@@ -128,8 +148,7 @@ func load_document(doc: Dictionary) -> void:
 		for key in FIELDS:
 			if doc.settings.get(key) is float:
 				settings[key] = doc.settings[key]
-		if not doc.settings.has("min_units"):
-			settings.min_units = ceili(settings.get("units", fields.units.value) * 0.5)
+		_limit_units(settings)
 	settings.merge({"slots": doc.slots, "parallel": doc.parallel, "visible": doc.visible,
 		"columns": doc.columns.size()}, true)
 	write(settings)

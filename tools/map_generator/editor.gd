@@ -12,6 +12,7 @@ const MosaicPanel := preload("res://tools/map_generator/mosaic_panel.gd")
 const PalettePanel := preload("res://tools/map_generator/palette_panel.gd")
 const SpecialBoxes := preload("res://tools/map_generator/special_box_editor.gd")
 const MapObjects := preload("res://tools/map_generator/map_object_editor.gd")
+const DifficultyPanel := preload("res://tools/map_generator/difficulty_panel.gd")
 const JobPanel := preload("res://tools/map_generator/job_panel.gd")
 const StatusBar := preload("res://tools/map_generator/status_bar.gd")
 const Canvas := preload("res://tools/map_generator/canvas.gd")
@@ -36,6 +37,7 @@ var special_boxes := SpecialBoxes.new()
 var map_objects := MapObjects.new()
 var publisher := Publisher.new()
 var jobs := JobPanel.new()
+var difficulty_panel := DifficultyPanel.new()
 var drafts := DraftKeeper.new()
 var save_state := Label.new()
 var leave_dialog := ConfirmationDialog.new()
@@ -165,6 +167,7 @@ func _build_production() -> void:
 	boxes.text_changed.connect(_invalidate)
 	Ui.button(queue, "Sırayı doğrula", _generate.bind(false))
 	var right := Ui.card(output, 245)
+	right.add_child(difficulty_panel)
 	Ui.label(right, "Çözüm sıraları", 18)
 	Ui.label(right, "Soldan sağa sütun numaraları", 13)
 	Ui.text_area(right, solutions)
@@ -388,12 +391,14 @@ func _forget_solutions() -> void:
 	replay.clear()
 	search_depth = 1
 	special_boxes.report(SpecialBoxes.Verdict.STALE)
+	difficulty_panel.clear()
 
 
 func _invalidate() -> void:
 	if board.doc.is_empty():
 		return
 	board.doc.solutions = []
+	board.doc.erase("measured")
 	_forget_solutions()
 	mosaic.refresh()
 	status.warn("Değişiklikleri doğrulayın veya kutuları yeniden üretin.")
@@ -488,6 +493,7 @@ func _generate(rebuild: bool, keep := keep_layout) -> void:
 	options.special_blocks = board.doc.get("special_blocks", {}).duplicate(true)
 	options.manual_placements = Document.manual_placements(board.doc)
 	options.priority_colors = box_settings.priority_colors.duplicate()
+	options.goal = box_settings.goal()
 	if options.slots > Image.MAX_WIDTH or options.columns > Image.MAX_WIDTH:
 		status.error("Slot veya sütun sayısı Godot'un görüntü genişliğini aşıyor.")
 		return
@@ -581,6 +587,7 @@ func _finish(doc: Dictionary) -> void:
 		lines.append("  ".join(order.map(func(col): return str(col + 1))))
 	solutions.text = "\n\n".join(lines)
 	status.success("%d sıra tek tek seçimle doğrulandı. Paralel denemede hedef sırası değişebilir." % lines.size())
+	difficulty_panel.present(doc, box_settings.preset.text)
 	if not lines.is_empty():
 		special_boxes.report(SpecialBoxes.Verdict.SOLVED, "Doğrulandı · %d çözüm sırası bulundu." % lines.size())
 

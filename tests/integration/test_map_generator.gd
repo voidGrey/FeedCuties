@@ -463,7 +463,7 @@ func test_mix_menu_roundtrip_and_palette_undo() -> void:
 	assert_true(editor.Workspace.save(path, data, null))
 	editor._read_work(path)
 	assert_eq(editor.box_settings.priority_colors, [1])
-	assert_eq(int(editor.fields.min_units.value), 9)
+	assert_eq([editor.fields.min_units.value, editor.fields.units.value], [15.0, 17.0])
 	editor.box_settings.select_priority(0)
 	assert_eq(editor.box_settings.priority_colors, [])
 	DirAccess.remove_absolute(path)
@@ -471,14 +471,16 @@ func test_mix_menu_roundtrip_and_palette_undo() -> void:
 	await get_tree().process_frame
 
 
-func test_box_limits_allow_only_accessible_remainder_below_minimum() -> void:
+func test_box_goes_below_minimum_only_when_the_color_cannot_be_divided() -> void:
 	var doc := {"version": 1, "name": "Tek renk", "palette": ["ff0000"], "cells": [[0, 0, 0, 0, 0, 0, 0]],
 		"slots": 1, "visible": 1}
 	var options := {"columns": 1, "units": 3, "min_units": 3, "minimum": 1,
 		"attempts": 1, "seed": 1, "cover": 0}
 	var generator := Generator.new()
 	var result := generator.generate(doc, options, true)
-	assert_eq(result.columns[0].map(func(box): return box.remaining), [3, 3, 1])
+	var sizes: Array = result.columns[0].map(func(box): return box.remaining)
+	sizes.sort()
+	assert_eq(sizes, [2, 2, 3])
 	result.spawn_ms = 999
 	result.settings.spawn_ms = 999
 	var decoded := Codec.decode(result)

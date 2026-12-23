@@ -20,7 +20,10 @@ static func piles(doc: Dictionary, low: int, high: int, rng: RandomNumberGenerat
 
 static func split(total: int, low: int, high: int, rng: RandomNumberGenerator) -> Array:
 	var fewest := ceili(float(total) / high)
-	var count := rng.randi_range(fewest, maxi(fewest, floori(float(total) / low)))
+	# Ortalama boy aralığın ortasında kalır. Alt sınıra yığılan kutular sütunları uzatır.
+	var middle := (low + high) / 2.0
+	var size := rng.randf_range((low + middle) / 2.0, (high + middle) / 2.0)
+	var count := clampi(roundi(total / size), fewest, maxi(fewest, floori(float(total) / low)))
 	var sizes := []
 	for i in count:
 		sizes.append(floori(float(total) / count) + int(i < total % count))

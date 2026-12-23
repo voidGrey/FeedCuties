@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Çözüm sırasını bozmadan kutuları sütunlara dağıtır. Tuzak, o hamlede öne gelmiş ama
 ## hedefleri henüz açılmamış kutudur. Yanlış seçilirse slotu tutar.
-const TRIES := 400
+const TRIES := 1200
 
 
 ## Her adım {color, size, open} taşır. `open`, hamleden önce renk başına açık kaynak sayısıdır.

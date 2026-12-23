@@ -50,6 +50,9 @@
 | [İlk karşılaşma](scenes/first_encounter.tscn) · [Cihaz kaydı](src/core/encounter_records.gd) | Görünür türlerin sırayla anlatımı, duraklatma ve cihazdaki onaylar |
 | [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
 | [generator.gd](tools/map_generator/generator.gd) | Görsel oranını koruyan mozaik üretimi, palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama. `solve` çözümsüzlüğü arama sınırından ayırır |
+| [box_sizes.gd](tools/map_generator/box_sizes.gd) · [trap_layout.gd](tools/map_generator/trap_layout.gd) | Renkleri 15–50 birimlik kutulara böler, çözüm sırasını bozmadan tuzak payına göre sütunlara dağıtır |
+| [difficulty.gd](tools/map_generator/difficulty.gd) · [Panel](tools/map_generator/difficulty_panel.gd) · [Test](tests/integration/test_difficulty.gd) | Rastgele ve dikkatli yapay oyuncularla kazanma oranı, tahmini süre ve zorluk hedefleri |
+| [job_estimate.gd](tools/map_generator/job_estimate.gd) | Uzun işlerin kalan yüzdesi ve süresi. Pencereyi [job_panel.gd](tools/map_generator/job_panel.gd) çizer |
 | [special_box_editor.gd](tools/map_generator/special_box_editor.gd) · [special_box_grid.gd](tools/map_generator/special_box_grid.gd) · [Test](tests/integration/test_special_box_editor.gd) | Özel kutular sekmesi. İlki bütün kutu türlerinin ve çekiçlerin araçlarını, ayarları, geçmişi, listeyi ve doğrulama sonucunu, ikincisi sütunların çizimini ve gezinmeyi yönetir. Kurallar special_block_rules.gd içindedir |
 | [key_picker.gd](tools/map_generator/key_picker.gd) | Seçili kilidin anahtarını küçük mozaik üzerinde yerleştirir |
 | [map_object_editor.gd](tools/map_generator/map_object_editor.gd) · [Test](tests/integration/test_map_object_editor.gd) | Harita nesneleri sekmesi. Tahta ve generatörlerin araçları, ayarları ve listesi. Boyama ve geçmiş canvas.gd içindedir |

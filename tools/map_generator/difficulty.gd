@@ -27,7 +27,8 @@ const FLIGHT_SECONDS := 0.32
 
 
 ## Yüzdeler ve kaybedilen oyunlarda toplanabilen kaynak payı.
-static func measure(doc: Dictionary, plays := PLAYS, job: RefCounted = null) -> Dictionary:
+## `tick`, biten oyun payını 0–1 arasında alır ve iş parçacığından çağrılır.
+static func measure(doc: Dictionary, plays := PLAYS, job: RefCounted = null, tick := Callable()) -> Dictionary:
 	var level := Codec.to_level(doc)
 	var results := []
 	results.resize(plays * 2)
@@ -40,6 +41,8 @@ static func measure(doc: Dictionary, plays := PLAYS, job: RefCounted = null) -> 
 			for index in range(worker, results.size(), workers):
 				if job and job.cancelled():
 					return
+				if worker == 0 and tick.is_valid():
+					tick.call(float(index) / results.size())
 				results[index] = _play(level, index % 2 == 1, index + 1))
 		threads.append(thread)
 	for thread in threads:
@@ -97,6 +100,29 @@ static func _play(level: Dictionary, careful: bool, seed: int) -> float:
 	if session.outcome == Outcome.Result.WIN:
 		return 1.0
 	return minf(1.0 - float(session.remaining()) / total, 0.999)
+
+
+## Oyunda arılar kayıttaki sırayla varmaz. Sıra, varışlar karışınca da her oyunda kazandırıyor mu?
+static func survives_arrivals(doc: Dictionary, order: Array, plays: int, job: RefCounted = null) -> bool:
+	var level := Codec.to_level(doc)
+	var rng := RandomNumberGenerator.new()
+	for play in plays:
+		rng.seed = play + 1
+		var session := Data.create_session(level)
+		for column in order:
+			if (job and job.cancelled()) or not session.select_column(column):
+				return false
+			while not session.carriers.is_empty():
+				var carrier: Dictionary = session.carriers[rng.randi_range(0, session.carriers.size() - 1)]
+				if not carrier.has("color"):
+					session.depart(carrier.id)
+				elif not carrier.get("loaded", false):
+					session.collect_source(carrier.id)
+				else:
+					session.deliver_to_pit(carrier.id)
+		if session.outcome != Outcome.Result.WIN:
+			return false
+	return true
 
 
 static func _choose(session: LevelSession, careful: bool, rng: RandomNumberGenerator) -> int:

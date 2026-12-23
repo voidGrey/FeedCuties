@@ -343,7 +343,7 @@ func test_manual_edit_survives_save_export_and_replay_and_blocks_unsolvable_draf
 	assert_eq(editor.board.doc.machines.size(), 1)
 	# Elle ikinci bir tahta ekle ve çekicini bağla.
 	var used: Array = editor.board.doc.boards[0].cells
-	var free: Array = [[4, 0], [5, 0], [4, 1]].filter(func(pair): return pair not in used)
+	var free: Array = [[4, 0], [5, 0], [4, 1], [5, 1], [3, 1], [6, 1]].filter(func(pair): return pair not in used)
 	editor.board.board_id = 9
 	editor.board.board_hp = 1
 	editor.board._paint_board(Vector2i(free[0][0], free[0][1]), true)
