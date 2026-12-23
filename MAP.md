@@ -36,6 +36,7 @@
 | [src/core/grid_paths.gd](src/core/grid_paths.gd) | GridPaths.reachable_sources ile kaynakları sıralar, route_to_source_neighbor ve route ile dört yönlü gidiş ve teslimat rotalarını üretir |
 | [tests/unit/test_grid_paths.gd](tests/unit/test_grid_paths.gd) | Dört yönlü yürüyüş, teslimat, renk, eşit mesafe ve girdi bütünlüğü |
 | [feedback.gd](src/feedback.gd) · [Test](tests/integration/test_feedback.gd) | Feedback autoload’u. Ses, müzik ve titreşimin tek çıkışı. Çok sık yinelenen sesi atlar, bütün düğmelere basma sesi verir |
+| [test_touch_scroll.gd](tests/integration/test_touch_scroll.gd) | Kaydırılan alanların parmakla kayması ve hafif titreyen dokunuşun kaybolmaması |
 | [make_audio.py](tools/audio/make_audio.py) · [art/audio/](art/audio/) | Bütün sesleri ve müziği sıfırdan üreten betik ve çıktıları |
 | [effects.gd](src/effects.gd) | Oyun sahnesinin kısa tepkileri. Patlama, kırık, konfeti, sarsıntı |
 | [victory.gd](src/victory.gd) · [picture.gdshader](art/picture.gdshader) | Kazanınca resmi çukurdan başlayarak geri getirir ve kutlar. Bitince sonuç kartı açılır |

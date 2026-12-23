@@ -265,6 +265,7 @@ func _choice_card(id: String, item: Dictionary, note: String, color: Color) -> B
 	button.name = id
 	button.theme_type_variation = &"TileButton"
 	button.custom_minimum_size = Vector2(0, 100)
+	button.mouse_filter = MOUSE_FILTER_PASS
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	row.offset_left = 10
@@ -293,6 +294,8 @@ func _choice_card(id: String, item: Dictionary, note: String, color: Color) -> B
 
 func _info_row(icons: Array, title: String, effect: String, badge: String) -> PanelContainer:
 	var panel := PanelContainer.new()
+	# Yakalayan bir satır tekerleği geçirir ama parmakla kaydırmayı durdurur.
+	panel.mouse_filter = MOUSE_FILTER_PASS
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color("fff4e4")
 	box.set_corner_radius_all(16)
@@ -309,6 +312,7 @@ func _info_row(icons: Array, title: String, effect: String, badge: String) -> Pa
 	if icons.size() > 1:
 		var space := Control.new()
 		space.custom_minimum_size.x = 6
+		space.mouse_filter = MOUSE_FILTER_IGNORE
 		row.add_child(space)
 	row.add_child(_texts(title, effect, ""))
 	if not badge.is_empty():
@@ -361,6 +365,7 @@ func _look_picture(id: String) -> Control:
 		return picture
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(48, 48)
+	holder.mouse_filter = MOUSE_FILTER_IGNORE
 	var bee := Bee.new()
 	bee.dress(item if kind == "unit" else Looks.ITEMS.unit.bee, item if kind == "hat" else Looks.ITEMS.hat.no_hat)
 	bee.scale = Vector2.ONE * 2
