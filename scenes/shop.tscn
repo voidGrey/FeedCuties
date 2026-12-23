@@ -1,0 +1,426 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/shop.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/dressing_room.tscn" id="dressing"]
+[ext_resource type="Texture2D" path="res://art/jokers/bomb.svg" id="bomb"]
+[ext_resource type="Texture2D" path="res://art/jokers/color.svg" id="color"]
+[ext_resource type="Texture2D" path="res://art/menu/coin.svg" id="coin"]
+[ext_resource type="Texture2D" path="res://art/menu/back.svg" id="back"]
+[ext_resource type="Texture2D" path="res://art/bee.svg" id="bee"]
+[ext_resource type="Texture2D" path="res://art/bee_wing.svg" id="wing"]
+[ext_resource type="Texture2D" path="res://art/looks/hats/crown.svg" id="crown"]
+
+[sub_resource type="StyleBoxFlat" id="Row"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 12.0
+bg_color = Color(0.965, 0.882, 0.808, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 6
+border_color = Color(1, 0.973, 0.925, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="Shop" type="VBoxContainer"]
+theme_override_constants/separation = 10
+script = ExtResource("script")
+
+[node name="Hub" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="JokerDoor" type="Button" parent="Hub"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 120)
+size_flags_vertical = 3
+theme_type_variation = &"TileButton"
+
+[node name="Row" type="HBoxContainer" parent="Hub/JokerDoor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 18.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = -13.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Texts" type="VBoxContainer" parent="Hub/JokerDoor/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Hub/JokerDoor/Row/Texts"]
+layout_mode = 2
+text = "Jokerler"
+theme_override_font_sizes/font_size = 23
+
+[node name="JokerSummary" type="Label" parent="Hub/JokerDoor/Row/Texts"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Elinde 0 joker var"
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Bomb" type="TextureRect" parent="Hub/JokerDoor/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(46, 46)
+mouse_filter = 2
+texture = ExtResource("bomb")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Color" type="TextureRect" parent="Hub/JokerDoor/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(46, 46)
+mouse_filter = 2
+texture = ExtResource("color")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Go" type="TextureRect" parent="Hub/JokerDoor/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(22, 22)
+mouse_filter = 2
+texture = ExtResource("back")
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+self_modulate = Color(0.345, 0.208, 0.29, 1)
+
+[node name="SpeedDoor" type="Button" parent="Hub"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 120)
+size_flags_vertical = 3
+theme_type_variation = &"TileButton"
+
+[node name="Row" type="HBoxContainer" parent="Hub/SpeedDoor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 18.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = -13.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Texts" type="VBoxContainer" parent="Hub/SpeedDoor/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Hub/SpeedDoor/Row/Texts"]
+layout_mode = 2
+text = "Hızlandırma"
+theme_override_font_sizes/font_size = 23
+
+[node name="SpeedSummary" type="Label" parent="Hub/SpeedDoor/Row/Texts"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Kalan sürem 00:00"
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Times" type="Label" parent="Hub/SpeedDoor/Row"]
+layout_mode = 2
+text = "3×"
+theme_override_font_sizes/font_size = 46
+
+[node name="Go" type="TextureRect" parent="Hub/SpeedDoor/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(22, 22)
+mouse_filter = 2
+texture = ExtResource("back")
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+self_modulate = Color(0.345, 0.208, 0.29, 1)
+
+[node name="LooksDoor" type="Button" parent="Hub"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 120)
+size_flags_vertical = 3
+theme_type_variation = &"TileButton"
+
+[node name="Row" type="HBoxContainer" parent="Hub/LooksDoor"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 18.0
+offset_top = 10.0
+offset_right = -14.0
+offset_bottom = -13.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Texts" type="VBoxContainer" parent="Hub/LooksDoor/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Hub/LooksDoor/Row/Texts"]
+layout_mode = 2
+text = "Süsleme odası"
+theme_override_font_sizes/font_size = 23
+
+[node name="LooksSummary" type="Label" parent="Hub/LooksDoor/Row/Texts"]
+unique_name_in_owner = true
+layout_mode = 2
+text = ""
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Bee" type="Control" parent="Hub/LooksDoor/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(96, 96)
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Wing" type="TextureRect" parent="Hub/LooksDoor/Row/Bee"]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("wing")
+expand_mode = 1
+offset_top = 16.0
+offset_right = 84.0
+offset_bottom = 100.0
+
+[node name="Body" type="TextureRect" parent="Hub/LooksDoor/Row/Bee"]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("bee")
+expand_mode = 1
+offset_top = 16.0
+offset_right = 84.0
+offset_bottom = 100.0
+
+[node name="Crown" type="TextureRect" parent="Hub/LooksDoor/Row/Bee"]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("crown")
+expand_mode = 1
+offset_left = 21.84
+offset_top = -12.56
+offset_right = 92.4
+offset_bottom = 58.0
+
+[node name="Go" type="TextureRect" parent="Hub/LooksDoor/Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(22, 22)
+mouse_filter = 2
+texture = ExtResource("back")
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+self_modulate = Color(0.345, 0.208, 0.29, 1)
+
+[node name="Jokers" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="JokerRows" type="VBoxContainer" parent="Jokers"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="JokerRow" type="PanelContainer" parent="Jokers/JokerRows"]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+mouse_filter = 1
+theme_override_styles/panel = SubResource("Row")
+
+[node name="Rows" type="VBoxContainer" parent="Jokers/JokerRows/JokerRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Top" type="HBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Jokers/JokerRows/JokerRow/Rows/Top"]
+layout_mode = 2
+custom_minimum_size = Vector2(44, 44)
+mouse_filter = 2
+texture = ExtResource("bomb")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = -6
+
+[node name="Name" type="HBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts/Name"]
+layout_mode = 2
+text = "Joker"
+theme_override_font_sizes/font_size = 18
+
+[node name="Owned" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts/Name"]
+layout_mode = 2
+text = "elinde ×0"
+theme_override_font_sizes/font_size = 14
+
+[node name="Effect" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Top/Texts"]
+layout_mode = 2
+text = ""
+theme_override_font_sizes/font_size = 14
+
+[node name="Bottom" type="HBoxContainer" parent="Jokers/JokerRows/JokerRow/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Less" type="Button" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+theme_type_variation = &"TileButton"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_disabled_color = Color(0.345, 0.208, 0.29, 0.3)
+text = "−"
+
+[node name="Count" type="Label" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
+layout_mode = 2
+text = "1"
+custom_minimum_size = Vector2(28, 0)
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
+
+[node name="More" type="Button" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+theme_type_variation = &"TileButton"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_disabled_color = Color(0.345, 0.208, 0.29, 0.3)
+text = "+"
+
+[node name="Buy" type="Button" parent="Jokers/JokerRows/JokerRow/Rows/Bottom"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+theme_type_variation = &"GreenButton"
+theme_override_font_sizes/font_size = 20
+icon = ExtResource("coin")
+theme_override_constants/icon_max_width = 22
+text = "0"
+expand_icon = true
+alignment = 1
+
+[node name="Speed" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Clock" type="PanelContainer" parent="Speed"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Speed/Clock"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Times" type="Label" parent="Speed/Clock/Rows"]
+layout_mode = 2
+text = "3×"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 52
+
+[node name="Caption" type="Label" parent="Speed/Clock/Rows"]
+layout_mode = 2
+text = "Kalan sürem"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+
+[node name="TimeLeft" type="Label" parent="Speed/Clock/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "00:00"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 36
+
+[node name="Packs" type="HBoxContainer" parent="Speed"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Pack" type="PanelContainer" parent="Speed/Packs"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("Row")
+
+[node name="Rows" type="VBoxContainer" parent="Speed/Packs/Pack"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Time" type="Label" parent="Speed/Packs/Pack/Rows"]
+layout_mode = 2
+text = "10 dk"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 21
+
+[node name="Buy" type="Button" parent="Speed/Packs/Pack/Rows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+theme_type_variation = &"GreenButton"
+theme_override_font_sizes/font_size = 18
+theme_override_constants/h_separation = 3
+icon = ExtResource("coin")
+theme_override_constants/icon_max_width = 22
+expand_icon = true
+text = "50"
+
+[node name="Explain" type="Label" parent="Speed"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Arılar 3 kat hızlı uçar. Süre yalnız oyunda 3× açıkken azalır."
+horizontal_alignment = 1
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Dressing" parent="." instance=ExtResource("dressing")]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+size_flags_vertical = 3
+
+[node name="Note" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Gold, bölüm kazandıkça gelir."
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 14

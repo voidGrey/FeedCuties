@@ -7,6 +7,7 @@ const MosaicImage := preload("res://src/core/mosaic_image.gd")
 const Server := preload("res://src/supabase.gd")
 const GAME_SETTINGS := preload("res://config/game_settings.tres")
 const Jokers := preload("res://src/core/jokers.gd")
+const Looks := preload("res://src/looks.gd")
 const PACK := 100
 const LEAD := 10
 const LIMIT := 5242880
@@ -17,6 +18,8 @@ var gold: int = GAME_SETTINGS.start_gold
 var seconds := 0.0
 ## Joker adına göre eldeki adet.
 var jokers := Jokers.gift(GAME_SETTINGS.start_jokers)
+## Süsleme odasındaki eşyalar ve kullanılanlar. Biçimi looks.gd belirler.
+var looks := Looks.start()
 var settings := {"price": 50, "seconds": 600, "easy": 20, "normal": 40, "hard": 70, "extreme": 100}
 const REWARDS := ["easy", "normal", "hard", "extreme"]
 var _dirty := false
@@ -57,6 +60,7 @@ func start() -> void:
 						for kind in Jokers.KINDS:
 							if Codec._integer(stock.get(kind), 0, Jokers.MAX_STOCK):
 								jokers[kind] = int(stock[kind])
+					looks = Looks.parse(state.get("looks"))
 	sync_levels()
 
 
@@ -78,27 +82,64 @@ func _store(path: String, text: String) -> bool:
 	return ok and DirAccess.rename_absolute(temp, path) == OK
 
 
-func _save(level: int, balance: int, time: float, stock := jokers) -> bool:
-	var state := {"level": level, "gold": balance, "seconds": time, "jokers": stock}
+func _save(level: int, balance: int, time: float, stock := jokers, style := looks) -> bool:
+	var state := {"level": level, "gold": balance, "seconds": time, "jokers": stock, "looks": style}
 	if not _store(directory + "/progress", JSON.stringify(state)):
 		return false
 	current = level
 	gold = balance
 	seconds = time
 	jokers = stock
+	looks = style
 	_dirty = false
 	return true
 
 
+## Satıştaki hız paketleri, kısadan uzuna. Orta paketin fiyatı ve süresi sunucudan gelir.
+func speed_packs() -> Array[Dictionary]:
+	var packs: Array[Dictionary] = [{"seconds": settings.seconds, "price": settings.price}]
+	for extra: Vector2i in GAME_SETTINGS.extra_speed_packs:
+		packs.append({"seconds": extra.x, "price": extra.y})
+	packs.sort_custom(func(a, b): return a.seconds < b.seconds)
+	return packs
+
+
+## Teklif satıştaki paketlerden biriyle aynı değilse alınmaz. Fiyat ekrandayken değişmiş olabilir.
 func buy(offer: Dictionary) -> bool:
-	if offer != settings or gold < settings.price or not _save(current, gold - settings.price, seconds + settings.seconds):
+	var pack := {"seconds": offer.get("seconds"), "price": offer.get("price")}
+	if not pack in speed_packs() or gold < pack.price or not _save(current, gold - pack.price, seconds + pack.seconds):
 		return false
 	changed.emit()
 	return true
 
 
-func buy_joker(kind: String, price: int) -> bool:
-	if price <= 0 or gold < price or not _save(current, gold - price, seconds, _stock_with(kind, 1)):
+func buy_joker(kind: String, price: int, count := 1) -> bool:
+	if price <= 0 or count <= 0 or gold < price * count or not _save(current, gold - price * count, seconds, _stock_with(kind, count)):
+		return false
+	changed.emit()
+	return true
+
+
+## Satın alınan eşya hemen kullanılır.
+func buy_look(kind: String, id: String) -> bool:
+	var price: int = Looks.ITEMS[kind][id].price
+	if Looks.owns(looks, kind, id) or gold < price:
+		return false
+	var style := looks.duplicate(true)
+	style.owned.append(id)
+	style.worn[kind] = id
+	if not _save(current, gold - price, seconds, jokers, style):
+		return false
+	changed.emit()
+	return true
+
+
+func wear(kind: String, id: String) -> bool:
+	if not Looks.owns(looks, kind, id):
+		return false
+	var style := looks.duplicate(true)
+	style.worn[kind] = id
+	if not _save(current, gold, seconds, jokers, style):
 		return false
 	changed.emit()
 	return true

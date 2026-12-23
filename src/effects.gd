@@ -2,6 +2,8 @@ extends Node2D
 
 ## Oyun olaylarının kısa süreli görsel tepkileri. Kuralları ve yerleşimi değiştirmez.
 const CUBE := preload("res://art/cube.png")
+## Konfeti parçalarının en küçük ve en büyük kenarı.
+const CONFETTI_SIDES := Vector2(9, 17)
 
 
 ## Büyüyerek kaybolan kare.
@@ -31,9 +33,10 @@ func burst(center: Vector2, colors: Array, amount := 14) -> void:
 	bits.emitting = true
 
 
-## Yukarı fırlayıp süzülen konfeti. `lean` yatay yönü verir.
-func confetti(from: Vector2, colors: Array, lean: float) -> void:
+## Yukarı fırlayıp süzülen konfeti. `lean` yatay yönü, `shape` parçaların biçimini verir.
+func confetti(from: Vector2, colors: Array, lean: float, shape: Texture2D) -> void:
 	var bits := _particles(from, colors, 70)
+	bits.texture = shape
 	bits.lifetime = 2.6
 	bits.direction = Vector2(lean, -1.0)
 	bits.spread = 28.0
@@ -42,8 +45,8 @@ func confetti(from: Vector2, colors: Array, lean: float) -> void:
 	bits.damping_min = 60.0
 	bits.damping_max = 140.0
 	bits.gravity = Vector2(0, 330)
-	bits.scale_amount_min = 4.0
-	bits.scale_amount_max = 8.0
+	bits.scale_amount_min = CONFETTI_SIDES.x / shape.get_width()
+	bits.scale_amount_max = CONFETTI_SIDES.y / shape.get_width()
 	bits.emitting = true
 
 
