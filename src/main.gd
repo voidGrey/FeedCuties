@@ -359,7 +359,7 @@ func _input(event: InputEvent) -> void:
 	var position := Vector2(-1.0, -1.0)
 	if event is InputEventScreenTouch and event.pressed:
 		position = event.position
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		position = event.position
 	if position.x < 0.0:
 		return
