@@ -4,6 +4,8 @@ const Codec := preload("res://src/core/level_json.gd")
 const Data := preload("res://src/core/level_data.gd")
 const Outcome := preload("res://src/core/level_outcome.gd")
 const SpecialBlockRules := preload("res://src/core/special_block_rules.gd")
+const BoardRules := preload("res://src/core/board_rules.gd")
+const MapObjects := preload("res://tools/map_generator/map_objects.gd")
 enum Sampling { LANCZOS, POINT, DOMINANT, BOX, TRILINEAR, OUTLINE }
 
 signal progress(stage: String, done: int, total: int)
@@ -295,8 +297,14 @@ func _build(doc: Dictionary, options: Dictionary) -> Array:
 		doc.columns[col].append({"color": int(color), "remaining": size})
 		order.append(col)
 		level.boxes.columns[col].append({"color": color, "remaining": size})
+		for hammer in doc.get("hammers", []):
+			if hammer.column == col and hammer.row == doc.columns[col].size():
+				level.boxes.columns[col].append(BoardRules.item(hammer.target))
 		assigned += size
 		if not level.select_column(col) or not _settle(level, self):
+			return []
+	for hammer in doc.get("hammers", []):
+		if hammer.row > doc.columns[hammer.column].size():
 			return []
 	if not steps.is_empty():
 		return _mix(doc, options, order, steps)
@@ -401,6 +409,8 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null, preview:
 			for slot in level.boxes.entered:
 				var column: int = level.boxes.entered[slot]
 				var row: int = next_box.get(column, 0)
+				while preview.columns[column][row].get("special_type") == "hammer":
+					row += 1
 				var targets := {}
 				level.boxes.slots[slot].recorded_targets = targets
 				preview.columns[column][row].replay_targets = targets
@@ -436,8 +446,15 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 	elif options.has("seed"):
 		rng.randomize()
 	var has_special_types: bool = options.get("special_types", []) is Array and not options.get("special_types", []).is_empty()
+	var boards: Array = doc.get("boards", [])
+	var hammers: Array = doc.get("hammers", [])
+	var issue := BoardRules.problem(doc.cells, boards, hammers, null if rebuild else doc.columns)
+	if rebuild and issue.is_empty() and hammers.any(func(hammer): return hammer.column >= options.columns):
+		issue = "Bir çekiç var olmayan sütunda duruyor."
+	if not issue.is_empty():
+		return {"generation_error": issue}
 	if has_special_types and not rebuild:
-		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells)
+		doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, hammers)
 		if doc.columns.is_empty():
 			return {"generation_error": "Elle sabitlenen özel blok yerleşimi artık aynı kutuya uymuyor veya tür sınırı aşılıyor."}
 	var solutions := []
@@ -465,13 +482,20 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 			break
 		progress.emit("Deneme %d / %d   ·   %d çözüm bulundu" % [i + 1, options.attempts, solutions.size()], 0, 0)
 		if rebuild and (i == 0 or (i % 8 == 0 and solutions.size() <= 1)):
+			doc.boards = boards.duplicate(true)
+			doc.hammers = hammers.duplicate(true)
+			var held := MapObjects.begin(doc)
 			base = _build(doc, options)
 			if has_special_types and not base.is_empty():
-				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells)
+				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, rng.randi(), doc.cells, doc.hammers)
 				if doc.columns.is_empty():
 					return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
 				base = _pair_order(doc.columns, base)
-				if not wins(doc, base, self):
+			if not base.is_empty() and (has_special_types or not held.is_empty()):
+				var config: Dictionary = options.get("special_blocks", {}).get("board", {})
+				if not MapObjects.place(doc, held, config, base, rng):
+					base = []
+				elif not BoardRules.problem(doc.cells, doc.boards, doc.hammers, doc.columns).is_empty() or not wins(doc, base, self):
 					base = []
 			solutions = []
 			if not base.is_empty():
@@ -498,6 +522,11 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 				solutions.append(candidate)
 				base = candidate
 	if solutions.size() < options.minimum:
+		if not rebuild:
+			for board in boards:
+				var missing: int = board.hp - hammers.filter(func(hammer): return hammer.target == board.id).size()
+				if missing > 0 and board.cells.any(func(pair): return doc.cells[pair[1]][pair[0]] >= 0):
+					return {"generation_error": "Tahta %d için %d çekiç eksik. Altındaki kaynaklar toplanamaz." % [board.id, missing]}
 		return {}
 	doc.solutions = solutions
 	doc.settings = options.duplicate(true)

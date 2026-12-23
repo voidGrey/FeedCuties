@@ -1,7 +1,11 @@
 extends RefCounted
 
+## Kutuya değil haritaya yerleşen türler. Bunları map_objects.gd üretir.
+const MAP_KINDS := ["board"]
+const BoardRules := preload("res://src/core/board_rules.gd")
 
-static func apply(columns: Array, settings: Dictionary, available_types: Array, seed: int, cells: Array = []) -> Array:
+
+static func apply(columns: Array, settings: Dictionary, available_types: Array, seed: int, cells: Array = [], hammers: Array = []) -> Array:
 	var result := columns.duplicate(true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -73,7 +77,7 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 				_reserve(column, i, reserved)
 	for type_value in available_types:
 		var kind := str(type_value)
-		if not configs.get(kind) is Dictionary:
+		if kind in MAP_KINDS or not configs.get(kind) is Dictionary:
 			continue
 		var config: Dictionary = configs[kind]
 		var chance := clampi(int(config.get("percent", 0)), 0, 100)
@@ -90,7 +94,8 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 		if kind == "lock_box":
 			_fill_keys(result, cells, rng, chance, maximum - count)
 			continue
-		for column in result:
+		for ci in result.size():
+			var column: Array = result[ci]
 			for bi in range(column.size()):
 				var box: Dictionary = column[bi]
 				if kind in ["hidden_box", "hidden_stack"] and bi == 0:
@@ -100,7 +105,7 @@ static func apply(columns: Array, settings: Dictionary, available_types: Array, 
 				if not box.has("special_type") and rng.randi_range(1, 100) <= chance:
 					if kind == "hidden_stack":
 						var minimum := int(config.get("min_size", 1))
-						var room := stack_room(column, bi, int(config.get("max_size", 3)))
+						var room := stack_room(column, bi, int(config.get("max_size", 3)), BoardRules.rows_in(hammers, ci))
 						if room < minimum or minimum < 1:
 							continue
 						box.stack_size = rng.randi_range(minimum, room)
@@ -120,9 +125,12 @@ static func _reserve(column: Array, start: int, reserved: Array) -> void:
 		reserved.append(column[i])
 
 
-static func stack_room(column: Array, start: int, maximum: int) -> int:
+## Yığın, `splits` içindeki çekiç satırlarının üzerinden uzanamaz.
+static func stack_room(column: Array, start: int, maximum: int, splits: Array = []) -> int:
 	var size := 0
 	while size < maximum and start + size < column.size() and not column[start + size].has("special_type"):
+		if size > 0 and start + size in splits:
+			break
 		size += 1
 	return size
 

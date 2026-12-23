@@ -91,14 +91,29 @@ func select_column(column_index: int) -> bool:
 		entered[start] = column
 		var queue := columns[column]
 		slots[start] = queue.pop_front()
-		if not queue.is_empty() and queue[0].get("special_type") == "hidden_stack":
-			var contents: Array = queue[0].contents
-			var next: Dictionary = contents.pop_front()
-			if contents.is_empty():
-				queue.pop_front()
-			queue.push_front(next)
+		_open_stack(queue)
 		start += 1
 	return true
+
+
+## Ön sıradaki çekici sütundan alır. Slot kullanmaz. Çekiç yoksa boş sözlük döner.
+func take_hammer(index: int) -> Dictionary:
+	var queue := columns[index]
+	if queue.is_empty() or queue[0].get("special_type") != "hammer":
+		return {}
+	var hammer: Dictionary = queue.pop_front()
+	_open_stack(queue)
+	return hammer
+
+
+func _open_stack(queue: Array) -> void:
+	if queue.is_empty() or queue[0].get("special_type") != "hidden_stack":
+		return
+	var contents: Array = queue[0].contents
+	var next: Dictionary = contents.pop_front()
+	if contents.is_empty():
+		queue.pop_front()
+	queue.push_front(next)
 
 
 ## Kutudan çıkan birimleri düşer. Son birim çıktığında slot boşalır.

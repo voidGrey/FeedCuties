@@ -130,3 +130,13 @@ Tür seçip uygun kutu başına yüzdeyi ve toplam adet sınırını ayarla. Kut
 Özel türlerden `lock_box` seçin. Kilitlenecek sütun ve kutuyu seçip anahtarın sütununu, satırını ve 1–999 arasında benzersiz çift numarasını girin. Hücreler sol üstten 1 ile başlar. Aynı kutuyu tekrar seçerek eşleşmeyi güncelleyebilirsiniz. Bir hücrede tek anahtar bulunur.
 
 Elle yerleşimler .fcmap dosyasında saklanır. Yüzde ve üst sınır otomatik çiftleri belirler. Her turda uygun sütunlardan rastgele sırayla birer kutu seçilir. Üretim tohumu 0 ise dağılım yeniden seçilir. Aynı pozitif tohum ve aynı ayarlar sonucu tekrarlamanızı sağlar. Üretici anahtarı kaynak hücresine koyar. Boş ve erişilebilir bir hücreye elle koyarsanız kilit başlangıçta açılır. Çözümü doğruladıktan sonra dışa aktarın. JSON içinde kutunun `key` alanı çift numarasını (id) ve sıfırdan başlayan x, y koordinatlarını taşır.
+
+### Çekiç ve tahta
+
+Özel türlerden `board` seçin. **Tahta ID** ve **Can** değerini girip **Tahtayı mozaikte boya** ile hücreleri kapatın. Sağ tuş hücreyi tahtadan çıkarır. Bir hücrede tek tahta bulunur. Altındaki kaynak ve anahtar, tahta kalkana kadar görünmez ve toplanamaz.
+
+Çekiç için sütunu ve sırayı seçip **Elle ekle** düğmesine basın. Sıra 1 ilk kutudan önce, sıra 2 ilk kutu alınınca çalışır. Her çekiç seçili ID’ye bir hasar verir ve slot kullanmaz. Tahtayı veya çekici kaldırmak için listeden seçip **Elle sil** kullanın. Tahta silinince çekiçleri de silinir.
+
+Yüzde, uygun hücrelerin tahta başlatma olasılığıdır. Üst sınır sabit tahtaları da sayar. Otomatik tahtalar için can aralığını ve en çok hücre sayısını belirleyin. **Kutuları üret ve doğrula** sabit tahtaları korur ve eksik çekiçlerini tamamlar. **Sırayı doğrula** mevcut tahtaları değiştirmez, çekiç eksikse kaç tane gerektiğini bildirir.
+
+Oyun JSON’unda `boards` listesi `id`, `hp` ve `cells` ([x, y] çiftleri), `hammers` listesi `column`, `row` ve `target` alanlarını taşır. Koordinatlar ve sıralar sıfırdan başlar.
