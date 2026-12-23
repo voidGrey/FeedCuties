@@ -394,6 +394,24 @@ static func wins(doc: Dictionary, order: Array, job: RefCounted = null) -> bool:
 	return level.outcome == Outcome.Result.WIN
 
 
+## Önceki tek kutuluk sırayı, iki ucun da öne geldiği hamlelere indir.
+static func _pair_order(columns: Array, order: Array) -> Array:
+	var rows := {}
+	var seen := {}
+	var result := []
+	for col in order:
+		var row: int = rows.get(col, 0)
+		if row >= columns[col].size():
+			return order
+		rows[col] = row + 1
+		var box: Dictionary = columns[col][row]
+		if box.has("pair_id") and not seen.has(box.pair_id):
+			seen[box.pair_id] = true
+			continue
+		result.append(col)
+	return result
+
+
 func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary:
 	if rebuild and not Codec._integer(options.get("min_units", 1), 1, options.get("units", 0)):
 		return {}
@@ -409,11 +427,16 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 	var solutions := []
 	var base := []
 	if not rebuild:
+		var box_count := 0
+		for column in doc.columns:
+			box_count += column.size()
 		for order in doc.get("solutions", []):
 			if cancelled():
 				return {}
 			if order is Array and order.all(func(v): return Codec._integer(v, 0, doc.columns.size() - 1)):
 				var indices: Array = order.map(func(v): return int(v))
+				if indices.size() == box_count:
+					indices = _pair_order(doc.columns, indices)
 				if not solutions.has(indices) and wins(doc, indices, self):
 					solutions.append(indices)
 					base = indices
@@ -429,8 +452,11 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 			base = _build(doc, options)
 			if has_special_types and not base.is_empty():
 				doc.columns = SpecialBlockRules.apply(doc.columns, options, options.special_types, int(options.get("seed", 1)))
-				if doc.columns.is_empty() or not wins(doc, base, self):
+				if doc.columns.is_empty():
 					return {"generation_error": "Elle sabitlenen özel blok yerleşimi aynı kutuya uymuyor, çakışıyor veya çözümü geçersiz kılıyor."}
+				base = _pair_order(doc.columns, base)
+				if not wins(doc, base, self):
+					base = []
 			solutions = []
 			if not base.is_empty():
 				solutions.append(base)
@@ -445,6 +471,7 @@ func generate(doc: Dictionary, options: Dictionary, rebuild: bool) -> Dictionary
 					var saved: int = candidate[j]
 					candidate[j] = candidate[other]
 					candidate[other] = saved
+				candidate = _pair_order(doc.columns, candidate)
 			elif candidate.size() > 1:
 				var a := rng.randi_range(0, candidate.size() - 2)
 				var b := rng.randi_range(a + 1, mini(candidate.size() - 1, a + 4))

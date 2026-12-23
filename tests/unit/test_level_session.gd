@@ -166,3 +166,48 @@ func test_outcome_is_loss_when_only_top_box_is_invalid() -> void:
 	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
 	assert_false(session.select_column(0))
 	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+
+
+func _linked_columns() -> Array:
+	return [[{"color": "blue", "remaining": 1, "special_type": "linked_box", "pair_id": "p"}],
+		[{"color": "red", "remaining": 2, "special_type": "linked_box", "pair_id": "p"}]]
+
+
+func test_scattered_slots_keep_active_bees_targets_and_priority() -> void:
+	var grid := [[null, {"color": "red"}], [null, {"color": "red"}]]
+	var session := Session.new(grid, Vector2i.ZERO, _linked_columns(), 4, [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO], 2)
+	session.boxes.slots[3] = {"color": "red", "remaining": 3}
+	session.boxes.slots[1] = {"color": "blue", "remaining": 1}
+	session.slot_order.append_array([3, 1])
+	session._reassign_targets()
+	assert_eq(session.carriers.size(), 2)
+	assert_true(session.depart(session.carriers[0].id))
+	var before := session.carriers.duplicate(true)
+	assert_true(session.select_column(0))
+	assert_eq(session.slot_order, [1, 0, 2, 3])
+	for bee in before:
+		bee.slot = 1
+	assert_eq(session.carriers, before)
+	assert_true(session.depart(session.carriers[1].id))
+	assert_eq(session.boxes.slots[1].remaining, 1)
+	assert_eq(session.boxes.slots[3].remaining, 2)
+
+
+func test_one_free_slot_allows_alternative_or_delivery_then_loses() -> void:
+	var columns := _linked_columns()
+	columns.append([{"color": "green", "remaining": 1}])
+	var session := Session.new([[null, {"color": "red"}]], Vector2i.ZERO, columns, 2, [Vector2i.ZERO, Vector2i.ZERO], 1)
+	assert_true(session.select_column(2))
+	var before := session.boxes.columns.duplicate(true)
+	assert_false(session.select_column(1))
+	assert_eq(session.boxes.columns, before)
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+	session.carriers.append({"id": 10, "slot": 0, "loaded": true, "color": "green"})
+	session._update_outcome()
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+	assert_true(session.deliver_to_pit(10))
+	assert_eq(session.outcome, LevelOutcome.Result.LOSS)
+	session.boxes.columns[2].append({"color": "red", "remaining": 1})
+	session._update_outcome()
+	assert_eq(session.outcome, LevelOutcome.Result.CONTINUE)
+	assert_true(session.select_column(2))

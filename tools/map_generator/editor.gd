@@ -115,6 +115,8 @@ var preset := OptionButton.new()
 var replay := OptionButton.new()
 var special_kind := OptionButton.new()
 var special_percent := SpinBox.new()
+var pair_gap := SpinBox.new()
+var pair_target := OptionButton.new()
 var special_limit := SpinBox.new()
 var special_target := OptionButton.new()
 var special_summary := Label.new()
@@ -321,6 +323,11 @@ func _ready() -> void:
 	special_limit.value = 999
 	special_limit.custom_minimum_size.x = 88
 	special_row.add_child(special_limit)
+	pair_gap.prefix = "Azami sıra farkı"
+	pair_gap.max_value = 999
+	pair_gap.value_changed.connect(_store_special_settings)
+	special_group.add_child(pair_gap)
+	special_group.add_child(pair_target)
 	var special_actions := _row(special_group)
 	special_target.add_item("Tür bulunmuyor")
 	special_target.disabled = true
@@ -822,6 +829,8 @@ func _import_specials(doc: Dictionary) -> void:
 				kinds.append(kind)
 			if not settings.has(kind):
 				settings[kind] = {"percent": 0, "limit": 999}
+			if kind == "linked_box":
+				settings[kind].max_gap = 999
 			box.special_fixed = true
 	doc.special_types = kinds
 	doc.special_blocks = settings
@@ -1167,6 +1176,10 @@ func _refresh_special_targets() -> void:
 	if not board.doc.is_empty() and not "hidden_box" in kinds:
 		kinds.append("hidden_box")
 		board.doc.special_types = kinds
+	if not board.doc.is_empty() and "linked_box" not in kinds:
+		kinds.append("linked_box")
+	pair_target.clear()
+	var previous := special_kind.text
 	special_kind.clear()
 	special_target.clear()
 	if kinds.is_empty():
@@ -1188,14 +1201,17 @@ func _refresh_special_targets() -> void:
 			var box: Dictionary = board.doc.columns[ci][bi]
 			special_target.add_item("Sütun %d · Kutu %d · renk %d" % [ci + 1, bi + 1, int(box.get("color", 0)) + 1])
 			special_target.set_item_metadata(special_target.item_count - 1, [ci, bi])
+			pair_target.add_item("Eş · sütun %d · kutu %d" % [ci + 1, bi + 1])
+			pair_target.set_item_metadata(pair_target.item_count - 1, [ci, bi])
 	for index in board.doc.get("manual_specials", []).size():
 		var placement: Dictionary = board.doc.manual_specials[index]
 		special_target.add_item("Sabit · sütun %d · kutu %d · %s" % [int(placement.column) + 1,
 			int(placement.box) + 1, str(placement.type)])
 		special_target.set_item_metadata(special_target.item_count - 1, ["manual", index])
 	special_target.disabled = special_target.item_count == 0
-	special_kind.select(0)
-	_on_special_kind_changed(0)
+	var selected := maxi(0, kinds.find(previous))
+	special_kind.select(selected)
+	_on_special_kind_changed(selected)
 
 
 func _manual_special_placements() -> Array:
@@ -1206,6 +1222,8 @@ func _manual_special_placements() -> Array:
 			if box.get("special_fixed", false) and box.has("special_type"):
 				placements.append({"column": ci, "box": bi, "color": box.color,
 					"remaining": box.remaining, "type": box.special_type})
+				if box.has("pair_id"):
+					placements.back().pair_id = box.pair_id
 	return placements
 
 
@@ -1215,6 +1233,9 @@ func _on_special_kind_changed(index: int) -> void:
 	var kind := special_kind.get_item_text(index)
 	var config: Dictionary = board.doc.get("special_blocks", {}).get(kind, {"percent": 0, "limit": 999})
 	_loading_special_settings = true
+	pair_target.visible = kind == "linked_box"
+	pair_gap.visible = pair_target.visible
+	pair_gap.value = config.get("max_gap", 0)
 	special_percent.value = int(config.get("percent", 0))
 	special_limit.value = int(config.get("limit", 999))
 	_loading_special_settings = false
@@ -1224,6 +1245,10 @@ func _on_special_kind_changed(index: int) -> void:
 			if box.get("special_type", "") == kind:
 				count += 1
 	var fixed_count := _manual_special_placements().filter(func(place): return place.type == kind).size()
+	if kind == "linked_box":
+		count >>= 1
+		fixed_count >>= 1
+		kind = "Bağlı çift"
 	special_summary.text = "%s · %d toplam, %d sabitlenmiş" % [kind, count, fixed_count]
 
 
@@ -1232,7 +1257,13 @@ func _store_special_settings(_value: float) -> void:
 		return
 	var kind := special_kind.get_item_text(special_kind.selected)
 	var settings: Dictionary = board.doc.get("special_blocks", {})
+	if kind == "linked_box" and not preload("res://src/core/special_block_rules.gd").valid_pins(_manual_special_placements(), int(pair_gap.value)):
+		pair_gap.set_value_no_signal(settings.get(kind, {}).get("max_gap", 0))
+		status.text = "Sabit çiftlerin sıra farkı bu sınırı aşıyor."
+		return
 	settings[kind] = {"percent": int(special_percent.value), "limit": int(special_limit.value)}
+	if kind == "linked_box":
+		settings[kind].max_gap = int(pair_gap.value)
 	board.doc.special_blocks = settings
 	_invalidate()
 
@@ -1260,9 +1291,25 @@ func _special_add() -> void:
 		for current_box in column:
 			if current_box.get("special_type", "") == kind:
 				current_count += 1
+	if kind == "linked_box":
+		current_count >>= 1
 	if box.get("special_type", "") != kind and current_count >= int(config.get("limit", 999)):
 		status.text = "Özel blok üst sınırına ulaşıldı."
 		return
+	if kind == "linked_box":
+		var other: Array = pair_target.get_item_metadata(pair_target.selected)
+		var mate: Dictionary = board.doc.columns[other[0]][other[1]]
+		if absi(target[0] - other[0]) != 1 or absi(target[1] - other[1]) > int(pair_gap.value):
+			status.text = "Komşu sütundan izin verilen sıra farkında bir eş seçin."
+			return
+		if box.has("special_type") or mate.has("special_type"):
+			status.text = "Bağlamak için iki normal kutu seçin."
+			return
+		box.pair_id = "manual-%d" % Time.get_ticks_usec()
+		mate.pair_id = box.pair_id
+		mate.special_type = kind
+		mate.special_fixed = true
+		config.max_gap = int(pair_gap.value)
 	settings[kind] = config
 	box.special_type = kind
 	box.special_fixed = true
@@ -1277,13 +1324,21 @@ func _special_remove() -> void:
 		return
 	var target: Array = special_target.get_item_metadata(special_target.selected)
 	if target[0] is String:
+		var id: Variant = board.doc.manual_specials[target[1]].get("pair_id")
 		board.doc.manual_specials.remove_at(int(target[1]))
+		if id != null:
+			board.doc.manual_specials = board.doc.manual_specials.filter(func(pin): return pin.get("pair_id") != id)
 		_refresh_special_targets()
 		_invalidate()
 		return
 	var box: Dictionary = board.doc.columns[target[0]][target[1]]
-	box.erase("special_type")
-	box.erase("special_fixed")
+	var id: Variant = box.get("pair_id")
+	for column in board.doc.columns:
+		for item in column:
+			if is_same(box, item) or (id != null and item.get("pair_id") == id):
+				item.erase("special_type")
+				item.erase("special_fixed")
+				item.erase("pair_id")
 	_refresh_special_targets()
 	_invalidate()
 
