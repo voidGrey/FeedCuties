@@ -373,7 +373,7 @@ func _ready() -> void:
 	_text_area(right, solutions)
 	solutions.editable = false
 	parallel_replay.text = "Paralel deneme"
-	parallel_replay.tooltip_text = "Boş slotları hemen doldurur. Farklı varış sıraları kilitlenmeye yol açabilir."
+	parallel_replay.tooltip_text = "Boş slotları hemen doldurur. Takılırsa çözüm doğrulanan sırayla baştan oynatılır."
 	right.add_child(parallel_replay)
 	var playback := _row(right)
 	replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1491,13 +1491,25 @@ func _play(automatic := false) -> void:
 	window.popup_centered(Vector2i(360, 700))
 	if automatic:
 		game.set_process_input(false)
-		for col in board.doc.solutions[replay.selected]:
-			while is_instance_valid(game) and (get_tree().paused or game.is_in_motion()):
-				if not get_tree().paused and parallel_replay.button_pressed and game.can_play_column(col):
-					break
-				await get_tree().process_frame
-			if not is_instance_valid(game):
-				return
-			if not game.play_column(col):
-				status.text = "Kayıtlı seçim uygulanamadı. Kutuları yeniden doğrulayın."
-				return
+		var order: Array = board.doc.solutions[replay.selected]
+		if await _play_order(game, order, parallel_replay.button_pressed):
+			return
+		if not is_instance_valid(game):
+			return
+		status.text = "Hedef sırası değişti. Çözüm doğrulanan sırayla baştan oynatılıyor."
+		game.restart_solver_replay()
+		if not await _play_order(game, order, false) and is_instance_valid(game):
+			status.text = "Kayıtlı seçim uygulanamadı. Kutuları yeniden doğrulayın."
+
+
+func _play_order(game, order: Array, parallel: bool) -> bool:
+	for col in order:
+		while is_instance_valid(game) and (get_tree().paused or game.is_in_motion()):
+			if not get_tree().paused and parallel and game.can_play_column(col):
+				break
+			await get_tree().process_frame
+		if not is_instance_valid(game) or not game.play_column(col):
+			return false
+	while is_instance_valid(game) and game.is_in_motion():
+		await get_tree().process_frame
+	return is_instance_valid(game) and game.has_won()

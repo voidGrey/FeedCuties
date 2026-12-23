@@ -752,3 +752,42 @@ func test_manual_key_workspace_and_generation() -> void:
 	assert_eq(result[0][0].key.y, 1)
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func test_parallel_replay_recovers_when_second_exit_misses_key() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	var doc := _key_level()
+	doc.cells = [[0, 1, 1, 0]]
+	doc.palette.append("00ff00")
+	doc.slots = 2
+	var lock: Dictionary = doc.columns[1][0]
+	lock.key.x = 1
+	lock.color = 1
+	doc.columns = [[{"color": 0, "remaining": 1}, lock], [{"color": 1, "remaining": 1}, {"color": 0, "remaining": 1}]]
+	doc.solutions = [[0, 1, 0, 1]]
+	assert_true(Generator.wins(doc, doc.solutions[0]))
+	editor.title.text = "Paralel kilit"
+	editor._finish(doc)
+	editor.parallel_replay.button_pressed = true
+	editor._play(true)
+	var preview := editor.get_child(-1)
+	var game = preview.get_child(0)
+	game.set_process(false)
+	game.get_node("FirstEncounter")._confirm_explanation()
+	var first = game.session
+	game._cycle_speed()
+	var speed: String = game.get_node("HUD/Speed").text
+	for frame in 80:
+		game._advance_carriers(1.0)
+		await get_tree().process_frame
+		if game.session.outcome == LevelOutcome.Result.WIN:
+			break
+	assert_ne(game.session, first)
+	assert_eq(game.get_node("HUD/Speed").text, speed)
+	assert_eq(game.session.outcome, LevelOutcome.Result.WIN)
+	preview.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
