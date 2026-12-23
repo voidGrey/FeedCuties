@@ -620,3 +620,56 @@ func test_manual_pair_draft_gap_and_removal() -> void:
 	assert_true(editor._manual_special_placements().is_empty())
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func test_hidden_stack_generation_replay_and_capacity() -> void:
+	var box := {"color": 0, "remaining": 1}
+	var columns := [[box.duplicate(), box.duplicate(), box.duplicate(), box.duplicate()]]
+	var config := {"percent": 100, "limit": 1, "min_size": 2, "max_size": 2, "show_count": false}
+	var options := {"special_blocks": {"hidden_stack": config}}
+	var placed := SpecialBlockRules.apply(columns, options, ["hidden_stack"], 7)
+	assert_eq(placed, SpecialBlockRules.apply(columns, options, ["hidden_stack"], 7))
+	assert_eq(placed[0][1].stack_size, 2)
+	assert_false(placed[0][1].show_count)
+	assert_eq(placed[0][3], box)
+	var doc := {"version": 1, "name": "Yığın", "palette": ["ff0000"], "cells": [[0, 0, 0, 0]], "slots": 2, "visible": 2, "columns": placed}
+	assert_false(Codec.decode(doc).is_empty())
+	for replay in 2:
+		assert_true(Generator.wins(doc, [0, 0, 0, 0]))
+	placed[0][2].special_type = "hidden_box"
+	assert_true(Codec.decode(doc).is_empty())
+	placed[0][2].erase("special_type")
+	placed[0][1].stack_size = 4
+	assert_true(Codec.decode(doc).is_empty())
+
+
+func test_manual_stack_workspace() -> void:
+	var window := Window.new()
+	add_child_autofree(window)
+	var editor := preload("res://tools/map_generator/map_generator.tscn").instantiate()
+	window.add_child(editor)
+	editor.title.text = "Yığın"
+	var box := {"color": 0, "remaining": 1}
+	editor._finish({"version": 1, "name": "Yığın", "palette": ["ff0000"], "cells": [[0, 0, 0]], "slots": 2, "visible": 2,
+		"columns": [[box.duplicate(), box.duplicate(), box.duplicate()]], "solutions": [[0, 0, 0]],
+		"special_types": ["hidden_stack"]})
+	editor.stack_min.value = 2
+	editor.stack_count.button_pressed = false
+	editor._special_add()
+	assert_true(editor._manual_special_placements().is_empty())
+	editor.special_target.select(1)
+	editor._special_add()
+	var pins: Array = editor._manual_special_placements()
+	assert_eq(pins.size(), 1)
+	assert_eq(pins[0].stack_size, 2)
+	assert_false(pins[0].show_count)
+	var path := "user://stack-%d.fcmap" % Time.get_ticks_usec()
+	editor.image_settings = editor._image_options()
+	editor._write_work(path)
+	editor._read_work(path)
+	DirAccess.remove_absolute(path)
+	assert_eq(editor._manual_special_placements().size(), 1)
+	assert_false(editor.stack_count.button_pressed)
+	assert_eq(editor.stack_min.value, 2.0)
+	await get_tree().process_frame
+	await get_tree().process_frame

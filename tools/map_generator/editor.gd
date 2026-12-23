@@ -116,6 +116,9 @@ var replay := OptionButton.new()
 var special_kind := OptionButton.new()
 var special_percent := SpinBox.new()
 var pair_gap := SpinBox.new()
+var stack_min := SpinBox.new()
+var stack_max := SpinBox.new()
+var stack_count := CheckBox.new()
 var pair_target := OptionButton.new()
 var special_limit := SpinBox.new()
 var special_target := OptionButton.new()
@@ -327,6 +330,15 @@ func _ready() -> void:
 	pair_gap.max_value = 999
 	pair_gap.value_changed.connect(_store_special_settings)
 	special_group.add_child(pair_gap)
+	for control in [stack_min, stack_max]:
+		control.min_value = 1
+		control.max_value = 999
+		control.prefix = "En az" if control == stack_min else "En çok"
+		control.value_changed.connect(_store_special_settings)
+		special_group.add_child(control)
+	stack_count.text = "Kalan sayıyı göster"
+	stack_count.toggled.connect(func(_on): _store_special_settings(0))
+	special_group.add_child(stack_count)
 	special_group.add_child(pair_target)
 	var special_actions := _row(special_group)
 	special_target.add_item("Tür bulunmuyor")
@@ -1178,6 +1190,8 @@ func _refresh_special_targets() -> void:
 		board.doc.special_types = kinds
 	if not board.doc.is_empty() and "linked_box" not in kinds:
 		kinds.append("linked_box")
+	if not board.doc.is_empty() and "hidden_stack" not in kinds:
+		kinds.append("hidden_stack")
 	pair_target.clear()
 	var previous := special_kind.text
 	special_kind.clear()
@@ -1222,6 +1236,9 @@ func _manual_special_placements() -> Array:
 			if box.get("special_fixed", false) and box.has("special_type"):
 				placements.append({"column": ci, "box": bi, "color": box.color,
 					"remaining": box.remaining, "type": box.special_type})
+				if box.has("stack_size"):
+					placements.back().stack_size = box.stack_size
+					placements.back().show_count = box.show_count
 				if box.has("pair_id"):
 					placements.back().pair_id = box.pair_id
 	return placements
@@ -1235,6 +1252,11 @@ func _on_special_kind_changed(index: int) -> void:
 	_loading_special_settings = true
 	pair_target.visible = kind == "linked_box"
 	pair_gap.visible = pair_target.visible
+	for control in [stack_min, stack_max, stack_count]:
+		control.visible = kind == "hidden_stack"
+	stack_min.set_value_no_signal(config.get("min_size", 1))
+	stack_max.set_value_no_signal(config.get("max_size", 3))
+	stack_count.set_pressed_no_signal(config.get("show_count", true))
 	pair_gap.value = config.get("max_gap", 0)
 	special_percent.value = int(config.get("percent", 0))
 	special_limit.value = int(config.get("limit", 999))
@@ -1264,8 +1286,22 @@ func _store_special_settings(_value: float) -> void:
 	settings[kind] = {"percent": int(special_percent.value), "limit": int(special_limit.value)}
 	if kind == "linked_box":
 		settings[kind].max_gap = int(pair_gap.value)
+	elif kind == "hidden_stack":
+		if stack_max.value < stack_min.value:
+			if _value == stack_min.value:
+				stack_max.set_value_no_signal(stack_min.value)
+			else:
+				stack_min.set_value_no_signal(stack_max.value)
+		settings[kind].merge({"min_size": int(stack_min.value), "max_size": int(stack_max.value), "show_count": stack_count.button_pressed})
 	board.doc.special_blocks = settings
 	_invalidate()
+
+
+func _inside_stack(target: Array) -> bool:
+	for i in range(1, int(target[1]) + 1):
+		if i + int(board.doc.columns[target[0]][i].get("stack_size", 0)) > target[1]:
+			return true
+	return false
 
 
 func _special_add() -> void:
@@ -1277,7 +1313,10 @@ func _special_add() -> void:
 	if target[0] is String:
 		status.text = "Kaydedilmiş sabit yerleşimi üretmeden yeniden atayamazsınız."
 		return
-	if kind == "hidden_box" and int(target[1]) == 0:
+	if _inside_stack(target):
+		status.text = "Önce yığını kaldırın."
+		return
+	if kind in ["hidden_box", "hidden_stack"] and int(target[1]) == 0:
 		status.text = "Gizli kutu başlangıçta ön sıraya yerleştirilemez."
 		return
 	var box: Dictionary = board.doc.columns[target[0]][target[1]]
@@ -1298,6 +1337,9 @@ func _special_add() -> void:
 		return
 	if kind == "linked_box":
 		var other: Array = pair_target.get_item_metadata(pair_target.selected)
+		if _inside_stack(other):
+			status.text = "Yığın içindeki kutu bağlanamaz."
+			return
 		var mate: Dictionary = board.doc.columns[other[0]][other[1]]
 		if absi(target[0] - other[0]) != 1 or absi(target[1] - other[1]) > int(pair_gap.value):
 			status.text = "Komşu sütundan izin verilen sıra farkında bir eş seçin."
@@ -1310,6 +1352,13 @@ func _special_add() -> void:
 		mate.special_type = kind
 		mate.special_fixed = true
 		config.max_gap = int(pair_gap.value)
+	elif kind == "hidden_stack":
+		var room := preload("res://src/core/special_block_rules.gd").stack_room(board.doc.columns[target[0]], target[1], int(stack_max.value))
+		if room < stack_min.value:
+			status.text = "Yığın için yeterli ardışık normal kutu yok."
+			return
+		box.stack_size = room
+		box.show_count = stack_count.button_pressed
 	settings[kind] = config
 	box.special_type = kind
 	box.special_fixed = true
@@ -1336,6 +1385,8 @@ func _special_remove() -> void:
 	for column in board.doc.columns:
 		for item in column:
 			if is_same(box, item) or (id != null and item.get("pair_id") == id):
+				item.erase("stack_size")
+				item.erase("show_count")
 				item.erase("special_type")
 				item.erase("special_fixed")
 				item.erase("pair_id")

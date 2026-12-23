@@ -654,3 +654,36 @@ func test_linked_pair_tutorial_and_flight_at_portrait_sizes() -> void:
 		assert_false(game.has_node("World/Slots/Slot_1"))
 		game.queue_free()
 		await get_tree().process_frame
+
+
+func test_hidden_stack_at_portrait_sizes() -> void:
+	for viewport in [Vector2(360, 640), Vector2(360, 800)]:
+		for size in [1, 2]:
+			var game := MainScene.instantiate()
+			var stack := {"color": 1, "remaining": 1, "special_type": "hidden_stack", "show_count": size == 2, "stack_size": size}
+			var box := {"color": 0, "remaining": 1}
+			game.setup_preview(preload("res://src/core/level_json.gd").to_level({
+				"name": "Yığın", "palette": ["ff7700", "0000ff"], "cells": [[0, 1, 0, 0]], "slots": 2, "visible": 3,
+				"columns": [[box, stack, box.duplicate(), box.duplicate()]]}))
+			add_child_autofree(game)
+			game._layout(viewport)
+			var panel := game.get_node("FirstEncounter")
+			assert_true(panel.visible)
+			assert_true(panel.has_node("Panel/VBox/Example/Block/Stack"))
+			if size == 2 and viewport.y == 640:
+				var example := panel.get_node("Panel/VBox/Example/Block/Stack")
+				await get_tree().create_timer(1.1).timeout
+				assert_eq(example.get_child(0).text, "×1")
+				await get_tree().create_timer(1.2).timeout
+				assert_false(example.visible)
+			panel.get_node("Panel/VBox/Confirm").pressed.emit()
+			assert_eq(game._box_presentation(0, 1).remaining, "×2" if size == 2 else "")
+			assert_eq(game._box_presentation(0, 1).color, "?")
+			assert_true(game.session.boxes.select_column(0))
+			assert_eq(game.session.boxes.columns[0][0].color, "1")
+			if size == 2:
+				assert_eq(game._box_presentation(0, 1).remaining, "×1")
+				assert_true(game.session.boxes.select_column(0))
+			assert_eq(game.session.boxes.columns[0][1], {"color": "0", "remaining": 1})
+			game.queue_free()
+			await get_tree().process_frame
