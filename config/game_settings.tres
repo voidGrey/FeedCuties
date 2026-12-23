@@ -5,3 +5,5 @@
 [resource]
 script = ExtResource("1_settings")
 spawn_ms = 180
+slot_price = 100
+max_slots = 7

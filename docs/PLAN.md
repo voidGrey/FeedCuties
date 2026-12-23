@@ -2,7 +2,7 @@
 
 [Tamamlanan görevler](COMPLETED.md) geçmiş kartların tam metinlerini ve inceleme kayıtlarını içerir.
 
-**Son tamamlanan iş** — [033 · Kilit ve anahtar](COMPLETED.md#033).
+**Son tamamlanan iş** — [034 · Ek slot jokeri](COMPLETED.md#034).
 
 [019–024 kartları](COMPLETED.md#019) arşivlendi. [025 · Kaynak mozaiği ve bölüm atölyesi](COMPLETED.md#025) tamamlandı.
 

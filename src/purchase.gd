@@ -1,10 +1,12 @@
 extends ColorRect
 
 signal bought
+signal slot_bought
 
 const Campaign := preload("res://src/level_downloads.gd")
 var account: Campaign
 var offer := {}
+var _slot := false
 @onready var rows := $Card/Rows
 
 
@@ -14,9 +16,22 @@ func _ready() -> void:
 
 
 func open(wallet: Node) -> void:
+	_present(wallet, wallet.settings.duplicate(), false, "3× Hızlandırma", "%d saniye" % wallet.settings.seconds)
+
+
+func open_slot(wallet: Node, price: int, needed: int) -> void:
+	var effect := "Bu bölüm için 1 slot"
+	if needed > 1:
+		effect = "Öndeki bağlı kutular için %d slot gerekir\n1 slot" % needed
+	_present(wallet, {"price": price}, true, "Ek slot", effect)
+
+
+func _present(wallet: Node, item: Dictionary, slot: bool, title: String, effect: String) -> void:
 	account = wallet
-	offer = account.settings.duplicate()
-	rows.get_node("Details").text = "%d saniye • %d gold\nBakiye  %d gold" % [offer.seconds, offer.price, account.gold]
+	offer = item
+	_slot = slot
+	rows.get_node("Title").text = title
+	rows.get_node("Details").text = "%s • %d gold\nBakiye  %d gold" % [effect, offer.price, account.gold]
 	rows.get_node("Buy").disabled = false
 	show()
 	rows.get_node("Cancel").grab_focus()
@@ -28,10 +43,13 @@ func _confirm() -> void:
 	var accepted := offer
 	offer = {}
 	rows.get_node("Buy").disabled = true
-	if account.buy(accepted):
+	if account.spend(accepted.price) if _slot else account.buy(accepted):
 		hide()
-		bought.emit()
-	elif account.settings != accepted:
+		if _slot:
+			slot_bought.emit()
+		else:
+			bought.emit()
+	elif not _slot and account.settings != accepted:
 		rows.get_node("Details").text = "Paket değişti. Mağazayı tekrar aç."
 	elif account.gold < accepted.price:
 		rows.get_node("Details").text = "Yetersiz gold. Bakiye  %d gold" % account.gold

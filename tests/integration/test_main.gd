@@ -150,6 +150,25 @@ func test_touch_selects_each_color_at_both_portrait_sizes() -> void:
 			assert_eq(main.display_regions, regions_before)
 
 
+func test_one_tap_with_emulated_mouse_plays_one_box() -> void:
+	var main = load("res://scenes/main.tscn").instantiate()
+	add_child_autofree(main)
+	await get_tree().process_frame
+	var before: int = main.session.boxes.columns[0].size()
+	var touch := InputEventScreenTouch.new()
+	touch.position = main.display_regions["boxes"][0].get_center()
+	touch.pressed = true
+	main._input(touch)
+	# Godot, Android'de her dokunuş için ayrıca öykünülmüş fare olayı gönderir.
+	var mouse := InputEventMouseButton.new()
+	mouse.device = InputEvent.DEVICE_ID_EMULATION
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	mouse.position = touch.position
+	main._input(mouse)
+	assert_eq(main.session.boxes.columns[0].size(), before - 1)
+
+
 func test_mouse_selects_box_and_ignores_outside_empty_and_full_slot_inputs() -> void:
 	var main = _fixed_scene()
 	add_child_autofree(main)

@@ -41,6 +41,8 @@ var _encounter_records: Dictionary = {}
 var encounter_records_path := ENCOUNTERS_PATH
 @onready var _purchase := $HUD/Purchase
 @onready var _speed: Button = $HUD/Speed
+@onready var _slot_booster: Button = $HUD/Boosters/ExtraSlot
+@onready var _slot_rescue: Button = $HUD/Result/Card/Content/ExtraSlot
 
 
 func setup_preview(level: Dictionary) -> void:
@@ -56,6 +58,10 @@ func _ready() -> void:
 		campaign = LevelDownloads
 	_purchase.bought.connect(_cycle_speed)
 	_speed.pressed.connect(_cycle_speed)
+	_purchase.slot_bought.connect(_add_slot)
+	_slot_booster.pressed.connect(_offer_slot)
+	_slot_rescue.pressed.connect(_offer_slot)
+	_slot_rescue.text = "+1 slot  •  %d gold" % GAME_SETTINGS.slot_price
 	if not level_file.is_empty():
 		var custom := preload("res://src/core/level_json.gd").load_file(level_file)
 		if custom.is_empty():
@@ -119,10 +125,29 @@ func _notification(what: int) -> void:
 			return
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")
 	if what == NOTIFICATION_RESIZED and is_node_ready():
-		_layout(size)
-		_reposition_carriers()
-		_refresh_world()
-		_sync_carriers()
+		_relayout()
+
+
+func _relayout() -> void:
+	_layout(size)
+	_reposition_carriers()
+	_refresh_world()
+	_sync_carriers()
+
+
+# Atölye önizlemesi bölümü jokersiz sınar ve oyuncunun gold'unu harcamaz.
+func _can_offer_slot() -> bool:
+	return _preview_index < 0 and session.can_add_slot(GAME_SETTINGS.max_slots)
+
+
+func _offer_slot() -> void:
+	if not _purchase.visible and _can_offer_slot():
+		_purchase.open_slot(campaign, GAME_SETTINGS.slot_price, session.boxes.missing_slots())
+
+
+func _add_slot() -> void:
+	if session.add_slot(GAME_SETTINGS.max_slots):
+		_relayout()
 
 
 func _cycle_speed() -> void:
@@ -334,7 +359,7 @@ func _input(event: InputEvent) -> void:
 	var position := Vector2(-1.0, -1.0)
 	if event is InputEventScreenTouch and event.pressed:
 		position = event.position
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		position = event.position
 	if position.x < 0.0:
 		return
@@ -625,6 +650,8 @@ func _refresh_boxes() -> void:
 	_refresh_links($World/Boxes)
 	_refresh_links($World/Slots)
 	_result.visible = _flights.is_empty() and not message.is_empty()
+	_slot_booster.disabled = not _can_offer_slot()
+	_slot_rescue.visible = session.outcome == LevelSessionModel.Outcome.Result.LOSS and _can_offer_slot()
 	_check_first_encounter()
 	_refresh_keys()
 	if not message.is_empty():
