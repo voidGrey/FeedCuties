@@ -230,7 +230,7 @@ func _advance_carriers(delta: float) -> void:
 		if flight.elapsed >= FLIGHT_SECONDS:
 			_flights.erase(slot)
 			changed = true
-			_result.visible = _flights.is_empty() and _strikes.is_empty() and not _outcome_message().is_empty()
+			_show_result()
 	if not delays.is_empty():
 		_refresh_links($World/Slots)
 	if session.carriers.is_empty() and _carrier_motion.is_empty():
@@ -486,7 +486,8 @@ func _take_refills() -> void:
 			if _incoming[cell] <= 0:
 				_incoming.erase(cell)
 			cargo.queue_free()
-			_refresh_sources())
+			_refresh_sources()
+			_show_result())
 		if event.left == 0:
 			var view := $World/Sources.get_node_or_null("Machine_%d" % event.id)
 			if view:
@@ -605,6 +606,11 @@ func _layout(view_size: Vector2) -> void:
 		"box_stacks": box_stacks, "stack_gap": Vector2.DOWN * (box_h + box_gap_y),
 		"bottom_strip": Rect2(margin, view_size.y - bottom_h, width, bottom_h),
 	}
+
+
+# Sonuç, çekiç ve generatör canlandırmaları bitince görünür.
+func _show_result() -> void:
+	_result.visible = _flights.is_empty() and _strikes.is_empty() and _incoming.is_empty() and not _outcome_message().is_empty()
 
 
 func _outcome_message() -> String:
@@ -803,7 +809,7 @@ func _refresh_boxes() -> void:
 		_pose_flight(slot)
 	_refresh_links($World/Boxes)
 	_refresh_links($World/Slots)
-	_result.visible = _flights.is_empty() and _strikes.is_empty() and not message.is_empty()
+	_show_result()
 	_slot_booster.disabled = not _can_offer_slot()
 	_slot_rescue.visible = session.outcome == LevelSessionModel.Outcome.Result.LOSS and _can_offer_slot()
 	_check_first_encounter()
