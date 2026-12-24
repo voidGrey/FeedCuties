@@ -197,3 +197,40 @@ func test_joker_buttons_fit_the_smallest_screen() -> void:
 		assert_lte(rect.end.x, 360.0)
 		assert_lte(rect.end.y, 640.0)
 		assert_gte(rect.size.x, 48.0)
+
+
+func test_finished_columns_and_unusable_slots_close_their_gap() -> void:
+	start(3)
+	var middle: float = game.display_regions.board.get_center().x
+	game.play_column(0)
+	game.play_column(0)
+	assert_true(game.session.boxes.columns[0].is_empty())
+	game._close_gaps(1.0)
+	assert_almost_eq(game.display_regions.boxes[1].get_center().x, middle, 0.01)
+	assert_almost_eq(game.get_node("World/Boxes/Box_1_0").position.x, middle, 0.01)
+	assert_eq(game.display_regions.slots.size(), 3, "Kutu beklerken boş slot yerinde kalır")
+	assert_almost_eq(game.display_regions.slots[1].get_center().x, middle, 0.01)
+	for i in 400:
+		game._process(0.05)
+		if game.session.boxes.slots.has(null):
+			game.play_column(1)
+		if not game.session.has_waiting_boxes() and game.session.boxes.slots.count(null) == 2:
+			break
+	game._close_gaps(1.0)
+	var last: int = [0, 1, 2].filter(func(i): return game.session.boxes.slots[i] != null)[0]
+	assert_almost_eq(game.display_regions.slots[last].get_center().x, middle, 0.01, "Son kutunun slotu ortaya kayar")
+
+
+func test_link_stays_visible_while_the_mate_waits_below_the_visible_rows() -> void:
+	start()
+	var columns: Array = game.session.boxes.columns
+	columns[0][0].merge({"special_type": "linked_box", "pair_id": "p"})
+	columns[1].append({"color": "0", "remaining": 1, "special_type": "linked_box", "pair_id": "p"})
+	columns[1].insert(0, {"color": "0", "remaining": 1})
+	game.display_regions.depth = 2
+	game._place_rows()
+	game._refresh_boxes()
+	var link := game.get_node("World/Boxes/Box_0_0/Link") as Line2D
+	assert_true(link.visible)
+	assert_not_null(link.gradient, "Görünmeyen eşe giden ip söner")
+	assert_gt(link.points[1].x, link.points[0].x)

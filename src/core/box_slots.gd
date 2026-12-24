@@ -81,7 +81,7 @@ func select_column(column_index: int) -> bool:
 
 
 ## PICK ile alınabilecek kutunun sütun ve satırı, bağlıysa eşininki de dahil. Alınamıyorsa boştur.
-## Zaten jokersiz seçilebilen, kilitli veya içeriği görünmeyen kutu geçerli hedef değildir.
+## Kilitli kutu alınabilir, kilidi açılır. Zaten jokersiz seçilebilen veya içeriği görünmeyen kutu geçerli hedef değildir.
 func pick_group(column: int, row: int, visible_rows: int) -> Dictionary:
 	if not _pickable(column, row, visible_rows) or row == 0 and not selection(column).is_empty():
 		return {}
@@ -117,7 +117,7 @@ func _pickable(column: int, row: int, visible_rows: int) -> bool:
 	if column < 0 or column >= columns.size() or row < 0 or row >= mini(visible_rows, columns[column].size()):
 		return false
 	var box: Dictionary = columns[column][row]
-	return box.get("remaining", 0) > 0 and not box.has("key") \
+	return box.get("remaining", 0) > 0 \
 		and (row == 0 or box.get("special_type") != "hidden_box")
 
 
@@ -146,7 +146,11 @@ func _enter(group: Dictionary) -> void:
 		var row: int = group[column]
 		entered[start] = column
 		entered_rows[start] = row
-		slots[start] = columns[column].pop_at(row)
+		var box: Dictionary = columns[column].pop_at(row)
+		if box.has("key"):
+			box.erase("key")
+			box.erase("special_type")
+		slots[start] = box
 		if row == 0:
 			_open_stack(columns[column])
 		start += 1
@@ -212,8 +216,9 @@ func _unlink(box: Dictionary) -> void:
 				if mate.get("pair_id") == box.pair_id:
 					mate.erase("pair_id")
 					mate.erase("special_type")
+	# Başka bir çiftin bekleyen ucu slotta kalır. Kalkarsa eşi hiç boşalamaz.
 	for i in slots.size():
-		if slots[i] is Dictionary and slots[i].remaining == 0:
+		if slots[i] is Dictionary and slots[i].remaining == 0 and not slots[i].has("pair_id"):
 			slots[i] = null
 
 

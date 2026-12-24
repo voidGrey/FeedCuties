@@ -73,10 +73,54 @@ func test_pick_takes_a_box_behind_the_front_and_keeps_the_order() -> void:
 	assert_false(session.boxes.can_pick(3), "Boş slot kalmadı")
 
 
-func test_pick_refuses_boxes_whose_content_or_lock_blocks_them() -> void:
-	var session := _start(["ab", "ba"], [[_box("a", 1), _box("b", 1, {"special_type": "hidden_box"})],
-		[_box("b", 1), _box("a", 1, {"special_type": "lock_box", "key": {"id": 1, "x": 1, "y": 0}})]])
-	assert_false(session.boxes.can_pick(3))
+func test_pick_refuses_hidden_boxes_and_opens_locked_ones() -> void:
+	var lock := {"special_type": "lock_box", "key": {"id": 1, "x": 1, "y": 0}}
+	var session := _start(["ab", "ba"], [[_box("a", 1), _box("b", 1, {"special_type": "hidden_box"})], [_box("b", 1), _box("a", 1, lock)]])
+	assert_false(session.pick(0, 1, 3))
+	assert_true(session.pick(1, 1, 3))
+	assert_eq(session.boxes.slots[0], {"color": "a", "remaining": 1})
+	assert_true(session.locked.is_empty())
+	var front := _start(["ab"], [[_box("a", 1, lock)], [_box("b", 1)]])
+	assert_false(front.select_column(0))
+	assert_true(front.pick(0, 0, 3), "Öndeki kilitli kutu da alınır")
+
+
+func test_jokers_that_clear_the_key_cell_open_the_lock_without_a_path() -> void:
+	# Anahtar üst sırada, yolu alttaki "b" kapatıyor.
+	var columns := [[_box("a", 1, {"special_type": "lock_box", "key": {"id": 1, "x": 0, "y": 0}})], [_box("b", 1), _box("a", 1)]]
+	for use in [func(s): return s.bomb([Vector2i(0, 0)]), func(s): return s.remove_color("a")]:
+		var session := _start(["a", "b", "a"], columns)
+		assert_eq(session.locked.size(), 1)
+		assert_true(use.call(session))
+		assert_true(session.locked.is_empty())
+	columns[1] = [_box("b", 1), _box("c", 1)]
+	var missed := _start(["a", "b", "c"], columns)
+	assert_true(missed.bomb([Vector2i(0, 2)]))
+	assert_eq(missed.locked.size(), 1, "Anahtara değmeyen bomba kilidi açmaz")
+
+
+func test_removing_a_finished_mates_color_frees_the_other_end() -> void:
+	# "a" ucu bitti ve bekliyor. Aynı renkli başka bir çift sütunda duruyor.
+	var first := {"special_type": "linked_box", "pair_id": "p"}
+	var second := {"special_type": "linked_box", "pair_id": "q"}
+	var session := _start(["ca", "ca", "bb"], [[_box("b", 2, first), _box("a", 1, second)], [_box("c", 1, first), _box("c", 1, second)], [_box("a", 1)]], 3)
+	assert_true(session.select_column(0))
+	for i in 2:
+		var id: int = session.carriers.filter(func(carrier): return not carrier.has("color"))[0].id
+		assert_true(session.depart(id))
+		assert_true(session.collect_source(id))
+	assert_eq(session.boxes.slots[0].remaining, 0)
+	assert_eq(session.boxes.slots[1].remaining, 1)
+	session.remove_color("a")
+	assert_not_null(session.boxes.slots[0], "Eşi süren uç bekler")
+	assert_eq(session.boxes.slots[1].pair_id, "p")
+	while not session.carriers.is_empty():
+		var id: int = session.carriers[0].id
+		session.depart(id)
+		session.collect_source(id)
+		session.deliver_to_pit(id)
+	assert_null(session.boxes.slots[0])
+	assert_null(session.boxes.slots[1])
 
 
 func test_pick_brings_a_linked_mate_from_another_row() -> void:
@@ -159,8 +203,8 @@ func test_jokers_at_random_moments_keep_every_color_balanced() -> void:
 		var session := _start(rows, [
 			[_box("a", 4), _box("b", 5, link), _box("c", 3), _box("d", 3)],
 			[_box("d", 6), _box("a", 3, link), _box("b", 4, {"special_type": "hidden_stack", "stack_size": 2, "show_count": false}), _box("c", 6)],
-			[_box("b", 4), {"special_type": "hammer", "target": 1}, _box("a", 3, {"special_type": "lock_box", "key": {"id": 1, "x": 4, "y": 3}}), _box("c", 6)],
-			[_box("d", 1), _box("c", 1, {"special_type": "hidden_box"}), _box("b", 2)],
+			[_box("b", 4, {"special_type": "linked_box", "pair_id": "q"}), {"special_type": "hammer", "target": 1}, _box("a", 3, {"special_type": "lock_box", "key": {"id": 1, "x": 4, "y": 3}}), _box("c", 6)],
+			[_box("d", 1, {"special_type": "linked_box", "pair_id": "q"}), _box("c", 1, {"special_type": "hidden_box"}), _box("b", 2)],
 		], 4, [{"id": 1, "hp": 1, "cells": [[0, 0], [1, 0], [2, 1]]}],
 			[{"id": 1, "x": 4, "y": 3, "color": "b", "capacity": 3, "area": [[0, 3], [1, 3], [2, 3], [3, 3]]}] if round_seed % 2 else [])
 		# Sayılar elle dengelenmez. Fark, rengin en büyük kutusunda kapatılır.
@@ -198,7 +242,12 @@ func test_jokers_at_random_moments_keep_every_color_balanced() -> void:
 				fail_test("Tohum %d, adım %d: %s" % [round_seed, step, _imbalance(session)])
 				return
 			for slot in session.boxes.slots.size():
-				if session.boxes.slots[slot] != null and not session.slot_order.has(slot):
+				var held: Variant = session.boxes.slots[slot]
+				if held != null and held.remaining == 0 and not session.boxes.slots.any(func(mate):
+						return mate != null and mate.remaining > 0 and mate.get("pair_id", "") == held.get("pair_id")):
+					fail_test("Tohum %d: biten kutu slot %d içinde kaldı" % [round_seed, slot])
+					return
+				if held != null and not session.slot_order.has(slot):
 					fail_test("Tohum %d: slot %d sırada yok" % [round_seed, slot])
 					return
 	for kind in used:

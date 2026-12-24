@@ -5,8 +5,8 @@ const KINDS := ["slot", "pick", "bomb", "color"]
 const TITLES := {"slot": "Ek slot", "pick": "Kutu seçici", "bomb": "Bomba", "color": "Renk silici"}
 const EFFECTS := {
 	"slot": "Bu bölüme 1 slot ekler",
-	"pick": "Arkadaki görünen kutulardan birini sırasını beklemeden slota alır",
-	"bomb": "Dokunduğun yerdeki kareleri her renkten patlatır",
+	"pick": "Arkadaki görünen kutulardan birini sırasını beklemeden slota alır, kilidi varsa açar",
+	"bomb": "Dokunduğun yerdeki kareleri patlatır, oradaki anahtarları da alır",
 	"color": "Seçtiğin rengi tahtadan ve kutulardan tamamen siler",
 }
 ## Hedef seçerken gösterilen yönerge.

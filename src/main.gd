@@ -29,10 +29,17 @@ const WOOD_BITS := [Color("c98a50"), Color("a56a3a"), Color("7a4a2b")]
 ## Arkada bekleyen kutular rengini korur, öndekinden küçük görünür.
 const WAITING_SCALE := 0.84
 const FLIGHT_SECONDS := 0.32
+const ROPE := Color("ffda70")
+static var ROPE_FADE := _rope_fade()
+## Biten sütunun yerini kapatma süresi.
+const CLOSE_SECONDS := 0.25
 ## Renk seçerken parmağın kaçırabileceği uzaklık.
 const TOUCH_REACH := 22.0
 const HIDDEN_BOX := preload("uid://cjsajsvpi0sdd")
 var _flights := {}
+## Slotların ve sütunların sırada kapladığı yer payı. Bitenin payı 0'a iner, kalanlar ortaya kayar.
+var _slot_room: Array[float] = []
+var _column_room: Array[float] = []
 const PIT := preload("res://art/pit.svg")
 var _level: Dictionary
 var _delivered := 0
@@ -226,6 +233,8 @@ func load_level(level: Dictionary) -> void:
 	_flights.clear()
 	_strikes.clear()
 	_incoming.clear()
+	_slot_room = _room_needed(true)
+	_column_room = _room_needed(false)
 	_layout(size)
 	if _teaches_basics():
 		_coach.start()
@@ -321,13 +330,17 @@ func _aim_joker(kind: String) -> void:
 	if kind != "pick":
 		_aim.open(kind, display_regions.board, [] as Array[Rect2], display_regions.board.end.y + 12.0, _preview_joker)
 		return
-	var region: Rect2 = display_regions.box_stacks[0][0].merge(display_regions.box_stacks[-1][-1]).grow(6)
+	var region := Rect2()
 	var targets: Array[Rect2] = []
 	for column in session.boxes.columns.size():
+		if session.boxes.columns[column].is_empty():
+			continue
+		var stack: Rect2 = display_regions.box_stacks[column][0].merge(display_regions.box_stacks[column][-1])
+		region = region.merge(stack) if region.has_area() else stack
 		for row in _visible_rows():
 			if not session.boxes.pick_group(column, row, _visible_rows()).is_empty():
 				targets.append(display_regions.box_stacks[column][row])
-	_aim.open(kind, region, targets, display_regions.board.position.y + 10.0, _preview_joker)
+	_aim.open(kind, region.grow(6), targets, display_regions.board.position.y + 10.0, _preview_joker)
 
 
 func _on_aim_cancelled() -> void:
@@ -362,7 +375,8 @@ func _preview_joker(point: Vector2) -> Dictionary:
 
 func _box_at(point: Vector2) -> Vector2i:
 	for column in display_regions.box_stacks.size():
-		for row in display_regions.box_stacks[column].size():
+		# Biten sütunun kapanan yeri komşusunun üstüne düşer.
+		for row in mini(session.boxes.columns[column].size(), _visible_rows()):
 			if display_regions.box_stacks[column][row].grow(2).has_point(point):
 				return Vector2i(column, row)
 	return Vector2i(-1, -1)
@@ -412,6 +426,7 @@ func _use_aimed_joker(point: Vector2) -> void:
 			var box := _box_at(point)
 			var before := _columns_before()
 			session.pick(box.x, box.y, _visible_rows())
+			_clear_markers()
 			_show_entry(before)
 		"bomb":
 			_bomb(session.blast_cells(_corner_at(point)))
@@ -475,6 +490,14 @@ func _after_removal() -> void:
 			_cooldowns.erase(slot)
 	_take_strikes()
 	_take_refills()
+	_clear_markers()
+	_check_free_speed()
+	_refresh_world()
+	_advance_carriers(0.0)
+
+
+## Oyundan kalkan generatörlerin ve kilidi jokerle açılan anahtarların işaretlerini siler.
+func _clear_markers() -> void:
 	var kept := {}
 	for id in session.machines:
 		kept["Machine_%d" % id] = true
@@ -486,9 +509,6 @@ func _after_removal() -> void:
 		var title := String(child.name)
 		if (title.begins_with("Machine_") or title.begins_with("Key_")) and not kept.has(title):
 			child.free()
-	_check_free_speed()
-	_refresh_world()
-	_advance_carriers(0.0)
 
 
 func _refresh_jokers() -> void:
@@ -542,6 +562,7 @@ func _process(delta: float) -> void:
 		_manual = campaign.seconds > 0
 		if before != ceili(campaign.seconds):
 			_update_speed_label()
+	_close_gaps(delta)
 	# Aynı karede birden çok çıkış ve varış olabilsin. Editörün saati değişmez.
 	var steps := 3 if boost > 0 else 1
 	if _preview_index >= 0:
@@ -576,6 +597,7 @@ func _advance_carriers(delta: float) -> void:
 			_show_result()
 	if not delays.is_empty():
 		_refresh_links($World/Slots)
+		_refresh_links($World/Boxes)
 	if session.carriers.is_empty() and _carrier_motion.is_empty():
 		return
 	for carrier in session.carriers:
@@ -735,7 +757,7 @@ func _input(event: InputEvent) -> void:
 
 	for column_index in range(session.boxes.columns.size()):
 		var rect: Rect2 = display_regions["boxes"][column_index]
-		if not rect.has_point(position):
+		if session.boxes.columns[column_index].is_empty() or not rect.has_point(position):
 			continue
 		if not play_column(column_index):
 			_refuse(column_index)
@@ -990,32 +1012,90 @@ func _layout(view_size: Vector2) -> void:
 	var slots_y := boxes_y - gap - slot_h
 	var board_h := maxf(72.0, slots_y - board_y - transition_h - 2 * gap)
 	var transition_y := board_y + board_h + gap
-	var slot_rects: Array[Rect2] = []
 	var slot_gap := minf(8.0, width * 0.16 / maxi(1, session.boxes.slots.size()))
 	var slot_width := minf(68.0, (width - slot_gap * maxi(session.boxes.slots.size() - 1, 0)) / maxf(float(session.boxes.slots.size()), 1.0))
-	var slot_left := (view_size.x + slot_gap - (slot_width + slot_gap) * session.boxes.slots.size()) / 2.0
-	for slot_index in range(session.boxes.slots.size()):
-		slot_rects.append(Rect2(slot_left + slot_index * (slot_width + slot_gap), slots_y, slot_width, slot_h))
-	var box_rects: Array[Rect2] = []
-	var box_stacks: Array[Array] = []
 	var box_gap := minf(10.0, width * 0.18 / maxi(1, session.boxes.columns.size()))
 	var box_width := minf(box_h, (width - box_gap * maxi(session.boxes.columns.size() - 1, 0)) / maxf(float(session.boxes.columns.size()), 1.0))
-	var box_left := (view_size.x + box_gap - (box_width + box_gap) * session.boxes.columns.size()) / 2.0
-	for column_index in range(session.boxes.columns.size()):
-		var top_rect := Rect2(box_left + column_index * (box_width + box_gap), boxes_y, box_width, box_h)
-		box_rects.append(top_rect)
-		var stack_rects: Array[Rect2] = []
-		for box_index in range(max_column_depth):
-			stack_rects.append(Rect2(top_rect.position + Vector2(0.0, box_index * (box_h + box_gap_y)), top_rect.size))
-		box_stacks.append(stack_rects)
 	display_regions = {
 		"board": Rect2(margin, board_y, width, board_h),
 		"transition": Rect2(margin, transition_y, width, transition_h),
-		"slots": slot_rects,
-		"boxes": box_rects,
-		"box_stacks": box_stacks, "stack_gap": Vector2.DOWN * (box_h + box_gap_y),
+		"slot_row": Rect2(0, slots_y, slot_width, slot_h), "slot_gap": slot_gap,
+		"box_row": Rect2(0, boxes_y, box_width, box_h), "box_gap": box_gap,
+		"depth": max_column_depth, "stack_gap": Vector2.DOWN * (box_h + box_gap_y),
 		"bottom_strip": Rect2(margin, view_size.y - bottom_h, width, bottom_h),
 	}
+	# Ek slot jokeri sıraya yeni bir yer katar.
+	while _slot_room.size() < session.boxes.slots.size():
+		_slot_room.append(1.0)
+	_place_rows()
+
+
+func _place_rows() -> void:
+	display_regions.slots = _centered_row(display_regions.slot_row, display_regions.slot_gap, _slot_room)
+	display_regions.boxes = _centered_row(display_regions.box_row, display_regions.box_gap, _column_room)
+	display_regions.box_stacks = display_regions.boxes.map(func(top: Rect2) -> Array:
+		return range(display_regions.depth).map(func(row: int) -> Rect2:
+			return Rect2(top.position + display_regions.stack_gap * row, top.size)))
+
+
+## İlk kutunun ölçüsünden, yer paylarına göre ortalanmış sırayı kurar.
+func _centered_row(first: Rect2, gap: float, room: Array[float]) -> Array[Rect2]:
+	var step := first.size.x + gap
+	var left: float = display_regions.board.get_center().x + gap / 2.0
+	for share in room:
+		left -= smoothstep(0.0, 1.0, share) * step / 2.0
+	var rects: Array[Rect2] = []
+	for share in room:
+		rects.append(Rect2(Vector2(left, first.position.y), first.size))
+		left += smoothstep(0.0, 1.0, share) * step
+	return rects
+
+
+## Boş slot, bekleyen kutu kaldıkça yerini korur. Kutular bitince artık kullanılamaz.
+func _room_needed(of_slots: bool) -> Array[float]:
+	var room: Array[float] = []
+	if of_slots:
+		var waiting := session.has_waiting_boxes()
+		for box in session.boxes.slots:
+			room.append(float(waiting or box != null))
+	else:
+		for queue in session.boxes.columns:
+			room.append(float(not queue.is_empty()))
+	return room
+
+
+## Biten sütunların ve kullanılmayacak slotların yerini kapatıp kalanları ortaya kaydırır.
+func _close_gaps(delta: float) -> void:
+	var slots := _room_needed(true)
+	var columns := _room_needed(false)
+	if slots == _slot_room and columns == _column_room:
+		return
+	for i in slots.size():
+		_slot_room[i] = move_toward(_slot_room[i], slots[i], delta / CLOSE_SECONDS)
+	for i in columns.size():
+		_column_room[i] = move_toward(_column_room[i], columns[i], delta / CLOSE_SECONDS)
+	_place_rows()
+	for i in slots.size():
+		_place_slot_base(i)
+		var box := $World/Slots.get_node_or_null("Slot_%d" % i) as Sprite2D
+		if box and not _flights.has(i):
+			box.position.x = display_regions.slots[i].get_center().x
+	for i in columns.size():
+		for row in _visible_rows():
+			var box := $World/Boxes.get_node_or_null("Box_%d_%d" % [i, row]) as Sprite2D
+			if box:
+				box.position.x = display_regions.boxes[i].get_center().x
+	for motion in _carrier_motion.values():
+		if not motion.departed:
+			motion.position = display_regions.slots[motion.slot].get_center()
+			motion.segment_start = motion.position
+	_refresh_links($World/Boxes)
+	_refresh_links($World/Slots)
+
+
+func _place_slot_base(slot: int) -> void:
+	var base := _sprite($World/Slots, "Base_%d" % slot, CUBE, display_regions.slots[slot], Color("fff9ee"))
+	base.scale *= smoothstep(0.0, 1.0, _slot_room[slot])
 
 
 # Sonuç, çekiç ve generatör canlandırmaları bitince görünür. Galibiyette önce resim kutlanır.
@@ -1282,6 +1362,13 @@ func _refresh_sources() -> void:
 				$World/Sources.get_node("Source_" + key).free()
 
 
+static func _rope_fade() -> Gradient:
+	var fade := Gradient.new()
+	fade.set_color(0, ROPE)
+	fade.set_color(1, Color(ROPE, 0.25))
+	return fade
+
+
 func _refresh_links(layer: Node) -> void:
 	var first := {}
 	for sprite in layer.get_children():
@@ -1294,25 +1381,46 @@ func _refresh_links(layer: Node) -> void:
 		if not first.has(id):
 			first[id] = sprite
 			continue
-		if not link:
-			link = Line2D.new()
-			link.name = "Link"
-			link.default_color = Color("ffda70")
-			link.begin_cap_mode = Line2D.LINE_CAP_ROUND
-			link.end_cap_mode = Line2D.LINE_CAP_ROUND
-			link.z_index = 1
-			sprite.add_child(link)
 		var delta: Vector2 = sprite.to_local(first[id].global_position)
 		var inset := delta.normalized() * minf(sprite.texture.get_width() * 0.34, delta.length() * 0.35)
-		link.width = sprite.texture.get_width() * 0.1
-		link.points = PackedVector2Array([inset, delta - inset])
-		link.show()
+		_draw_link(sprite, inset, delta - inset, null)
+		first[id] = null
+	if layer != $World/Boxes:
+		return
+	# Eşi görünen sıraların altında kalan kutudan, eşe doğru sönen bir ip çıkar.
+	for id in first:
+		var sprite: Sprite2D = first[id]
+		if not sprite:
+			continue
+		for column in session.boxes.columns.size():
+			var queue: Array = session.boxes.columns[column]
+			for row in range(_visible_rows(), queue.size()):
+				if queue[row].get("pair_id") == id:
+					var mate: Vector2 = display_regions.boxes[column].get_center() + display_regions.stack_gap * row
+					var way := sprite.to_local(layer.to_global(mate)).normalized() * sprite.texture.get_width()
+					_draw_link(sprite, way * 0.34, way * 1.15, ROPE_FADE)
+
+
+func _draw_link(sprite: Sprite2D, from: Vector2, to: Vector2, fade: Gradient) -> void:
+	var link := sprite.get_node_or_null("Link") as Line2D
+	if not link:
+		link = Line2D.new()
+		link.name = "Link"
+		link.default_color = ROPE
+		link.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		link.end_cap_mode = Line2D.LINE_CAP_ROUND
+		link.z_index = 1
+		sprite.add_child(link)
+	link.width = sprite.texture.get_width() * 0.1
+	link.points = PackedVector2Array([from, to])
+	link.gradient = fade
+	link.show()
 
 
 func _refresh_boxes() -> void:
 	for i in session.boxes.slots.size():
 		var rect: Rect2 = display_regions.slots[i]
-		_sprite($World/Slots, "Base_%d" % i, CUBE, rect, Color("fff9ee"))
+		_place_slot_base(i)
 		_show_box($World/Slots, "Slot_%d" % i, rect.grow(-minf(4.0, rect.size.x * 0.1)), _slot_presentation(i))
 	for i in session.boxes.columns.size():
 		for j in display_regions.box_stacks[i].size():
@@ -1428,6 +1536,8 @@ func _refresh_keys() -> void:
 	for event in session.unlocked:
 		Feedback.play("unlock")
 		var marker: Node2D = _key_marker(int(event.id), event.cell)
+		# Uçan anahtar artık tahtadaki işaretlerden sayılmaz.
+		marker.name = "OpenKey"
 		var stack: Array = display_regions.box_stacks[event.column]
 		var target: Vector2 = stack[mini(event.row, stack.size() - 1)].get_center()
 		var lock := KeyBadge.new(int(event.id), true)
