@@ -46,7 +46,7 @@
 | [board_view.gd](src/board_view.gd) | Tahtayı, kalan canı ve çatlakları oyunda ve ilk açıklamada çizer |
 | [machine_rules.gd](src/core/machine_rules.gd) · [Test](tests/unit/test_machines.gd) | Kaynak generatörü verisini gerekçesiyle denetler ve renk başına ek arı sayısını verir |
 | [machine_view.gd](src/machine_view.gd) | Generatörü, kalan kapasitesini ve besleme alanını oyunda ve ilk açıklamada çizer |
-| [src/core/box_slots.gd](src/core/box_slots.gd) | Kilitli ön kutu seçilemez. BoxSlots.select_column sütunun tepesini ilk boş slota taşır. Son birim çıktığında slot boşalır. Gizli yığın öndeki boşluğu sıradaki kutuyla doldurur. Son çıkışta paket kalkar. |
+| [src/core/box_slots.gd](src/core/box_slots.gd) | Kilitli ön kutu yalnızca Kutu seçici jokeriyle alınır. BoxSlots.select_column sütunun tepesini ilk boş slota taşır. Son birim çıktığında slot boşalır. Gizli yığın öndeki boşluğu sıradaki kutuyla doldurur. Son çıkışta paket kalkar. |
 | [tests/unit/test_box_slots.gd](tests/unit/test_box_slots.gd) | Sütun sırası, geçersiz seçim, dolu slotlar, aynı renkli kutular, teslimat ve slotun yeniden kullanımı |
 | [src/core/target_assignment.gd](src/core/target_assignment.gd) | TargetAssignment.assign_targets kaynak rezervasyonlarını ve JSON bölümlerinde her kutunun bağımsız çıkış kapasitesini gözetir. |
 | [tests/unit/test_target_assignment.gd](tests/unit/test_target_assignment.gd) | Tek hedef için yarış, slot önceliği, erişim, yüklü taşıyıcılar ve kapasite |
@@ -68,7 +68,7 @@
 | [İlk karşılaşma](scenes/first_encounter.tscn) · [Cihaz kaydı](src/core/encounter_records.gd) | Görünür türlerin sırayla anlatımı, duraklatma ve cihazdaki onaylar |
 | [Atölye](tools/map_generator/README.md) · [F6 sahnesi](tools/map_generator/map_generator.tscn) | Görsel yükleme, mozaik ve kutu düzenleme, oynama ve çözüm izleme |
 | [generator.gd](tools/map_generator/generator.gd) | Görsel oranını koruyan mozaik üretimi, palet çıkarma, kutu üretimi ve LevelSession ile çözüm arama. `solve` çözümsüzlüğü arama sınırından ayırır |
-| [box_sizes.gd](tools/map_generator/box_sizes.gd) · [trap_layout.gd](tools/map_generator/trap_layout.gd) | Renkleri 15–50 birimlik kutulara böler, çözüm sırasını bozmadan tuzak payına göre sütunlara dağıtır |
+| [box_sizes.gd](tools/map_generator/box_sizes.gd) · [trap_layout.gd](tools/map_generator/trap_layout.gd) | Renkleri 15–50 birimlik kutulara böler, çözüm sırasını bozmadan, sütun boylarını yakın tutarak tuzak payına göre dağıtır |
 | [difficulty.gd](tools/map_generator/difficulty.gd) · [Panel](tools/map_generator/difficulty_panel.gd) · [Test](tests/integration/test_difficulty.gd) | Paralel varış denemeleri, rastgele ve dikkatli yapay oyuncularla kazanma oranı, tahmini süre ve zorluk hedefleri |
 | [Eski bölüm örnekleri](tests/fixtures/levels/) | Uyumluluk, sahne ve yayınlama testleri için oyun kataloğundan bağımsız kayıtlar |
 | [job_estimate.gd](tools/map_generator/job_estimate.gd) | Uzun işlerin kalan yüzdesi ve süresi. Pencereyi [job_panel.gd](tools/map_generator/job_panel.gd) çizer |

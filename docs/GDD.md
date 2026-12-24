@@ -6,8 +6,8 @@ Android için Godot ile geliştirilir. Ekran dikeydir, temel kontrol dokunmadır
 
 ## 1. Kutu seçimi ve bölüm sonucu
 
-- **Sütun** seçilmeyi bekleyen kutu listesidir. Sütun sayısı ve görünür derinlik bölüme göre değişir. Biten sütun boş kalır.
-- **Slot** aktif bir kutunun yeridir. Bölüm temel slot sayısıyla başlar. Yalnızca Ek slot jokeri o bölüme slot ekler, kalıcı slot yoktur.
+- **Sütun** seçilmeyi bekleyen kutu listesidir. Sütun sayısı ve görünür derinlik bölüme göre değişir. Biten sütunun yeri kapanır, kalan sütunlar ortaya kayar.
+- **Slot** aktif bir kutunun yeridir. Bölüm temel slot sayısıyla başlar. Yalnızca Ek slot jokeri o bölüme slot ekler, kalıcı slot yoktur. Bekleyen kutu kalmayınca boşalan slotlar kalkar, dolu olanlar ortaya kayar.
 - Oyuncu yalnızca bir sütunun en üstündeki kutuya dokunabilir. Kutu ilk boş slota gider. Boş slot kaldıkça önceki işlemleri beklemeden seçim yapılabilir. Normal oyunda geri alma, iade ve takas yoktur.
 - Kutular tek renklidir. Her kutunun başlangıçtaki karakter sayısı bölüm tasarlanırken belirlenir. Aynı renkten birden fazla kutu aktif olabilir.
 - Hedef bulamayan kutu slotta bekler. Yeni yol açılınca bekleyen tüm kutular tekrar hedef arar. Normal akışta kutu **son karakteri teslimatı tamamladığında** kalkar.
@@ -45,9 +45,9 @@ Jokerler yalnızca mevcut bölümü etkiler. Bölüm başına kullanım kotası 
 | Joker | Etki |
 |---|---|
 | SLOT | Ekranda yer varsa bir aktif slot ekler. Kilitlenme sırasında da kullanılabilir. Sınırda devre dışıdır ve joker tüketmez. |
-| PICK | Boş slot varsa görünür kutulardan birini seçtirir. Altındaki kutular yukarı kayar. Kilitli kutu ve gizli paket seçilemez, bağlı kutu eşiyle gelir. |
-| BOMB | Dokunma noktası etrafındaki karede her renkten kaynağı siler. Kenar en az 4 hücredir, büyük resimde uzun kenarın yaklaşık altıda birine çıkar (48 hücrede 8×8). Alan harita kenarında kırpılır. |
-| COLOR REMOVE | Erişilemeyen bir kaynağa da dokunulabilir. Seçilen rengin tüm kaynaklarını, aktif ve gizli kutularını, hareket hâlindeki karakterlerini kaldırır. |
+| PICK | Boş slot varsa görünür kutulardan birini seçtirir. Altındaki kutular yukarı kayar. Kilitli kutunun kilidi açılır. Gizli paket seçilemez, bağlı kutu eşiyle gelir. |
+| BOMB | Dokunma noktası etrafındaki karede her renkten kaynağı siler. Kenar en az 4 hücredir, büyük resimde uzun kenarın yaklaşık altıda birine çıkar (48 hücrede 8×8). Alan harita kenarında kırpılır. Silinen hücredeki anahtar yol beklemeden alınır. |
+| COLOR REMOVE | Erişilemeyen bir kaynağa da dokunulabilir. Seçilen rengin tüm kaynaklarını, aktif ve gizli kutularını, hareket hâlindeki karakterlerini kaldırır. Silinen hücrelerdeki anahtarlar yol beklemeden alınır. |
 
 **BOMB** çukura veya patlama alanındaki karakterlere doğrudan zarar vermez. Silinen hedefe giden karakter nerede olursa olsun kaldırılır. Atanmamış kaynak için önce aynı renkteki aktif kutudan, sonra sütunlarda tepeye en yakın uygun kutudan bir boşta karakter düşülür. Önerilen alan hesabında merkeze dokunma noktasına en yakın ızgara kesişimi alınır ve her yönde kenarın yarısı kadar hücre sayılır. Generatör alanında silinen kaynak, toplanmış gibi generatörün kapasitesinden yenilenir.
 

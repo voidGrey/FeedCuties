@@ -68,9 +68,13 @@ func test_trap_share_moves_toward_the_request_without_changing_the_sequence() ->
 	var order := range(24).map(func(i): return i % 3)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
-	var low := TrapLayout.ratio(steps, TrapLayout.arrange(steps, order, 3, 30, rng), 3)
-	var high := TrapLayout.ratio(steps, TrapLayout.arrange(steps, order, 3, 90, rng), 3)
-	assert_almost_eq(low, 0.3, 0.05)
+	var few := TrapLayout.arrange(steps, order, 3, 50, rng)
+	var many := TrapLayout.arrange(steps, order, 3, 90, rng)
+	var low := TrapLayout.ratio(steps, few, 3)
+	var high := TrapLayout.ratio(steps, many, 3)
+	for layout in [few, many]:
+		assert_lte(TrapLayout.gap(layout, 3), 2, "Sütun boyları birbirine yakın kalır")
+	assert_almost_eq(low, 0.5, 0.05)
 	assert_gt(high, 0.8)
 
 

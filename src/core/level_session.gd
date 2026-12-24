@@ -112,8 +112,8 @@ func state_key() -> String:
 	return hash.finish().hex_encode()
 
 
-## Ön sıraya gelen çekiçleri soldan sağa birer birer çalıştırır.
-func run_hammers() -> void:
+## Ön sıraya gelen çekiçleri soldan sağa birer birer çalıştırır. `freed`, jokerin sildiği hücrelerdir.
+func run_hammers(freed: Array = []) -> void:
 	var striking := true
 	while striking:
 		striking = false
@@ -123,7 +123,7 @@ func run_hammers() -> void:
 				continue
 			striking = true
 			_strike(column, int(hammer.target))
-	_open_keys()
+	_open_keys(freed)
 
 
 ## Hedefi kalmayan çekiç etkisiz kaybolur.
@@ -140,7 +140,8 @@ func _strike(column: int, target: int) -> void:
 	strikes.append({"column": column, "target": target, "left": board.get("hp", 0), "board": board})
 
 
-func _open_keys() -> void:
+## Anahtar, hücresi boşalıp yola bağlanınca alınır. Jokerin sildiği hücredeki anahtar yol beklemez.
+func _open_keys(freed: Array = []) -> void:
 	if locked.is_empty():
 		return
 	var entry: Vector2i = exits[0]
@@ -148,7 +149,7 @@ func _open_keys() -> void:
 		_frontiers[entry] = GridPaths.Frontier.new(grid, entry)
 	for box in locked.duplicate():
 		var cell := Vector2i(box.key.x, box.key.y)
-		if grid[cell.y][cell.x] != null or not _frontiers[entry].reached(cell):
+		if not cell in freed and (grid[cell.y][cell.x] != null or not _frontiers[entry].reached(cell)):
 			continue
 		for ci in boxes.columns.size():
 			var row := boxes.columns[ci].find(box)
@@ -171,6 +172,7 @@ func select_column(column_index: int) -> bool:
 func pick(column: int, row: int, visible_rows: int) -> bool:
 	if outcome == Outcome.Result.WIN or not boxes.pick(column, row, visible_rows):
 		return false
+	_find_locks()
 	_after_entry()
 	return true
 
@@ -222,7 +224,7 @@ func bomb(cells: Array) -> bool:
 		grid[cell.y][cell.x] = null
 		if not _refill(cell, color):
 			_remaining -= 1
-	_after_removal()
+	_after_removal(hit)
 	return true
 
 
@@ -233,10 +235,12 @@ func remove_color(color: String) -> bool:
 		return false
 	carriers = carriers.filter(func(carrier):
 		return str(carrier.color if carrier.has("color") else boxes.slots[carrier.slot].color) != color)
-	for row in grid:
-		for x in row.size():
-			if row[x] is Dictionary and row[x].get("color") == color:
-				row[x] = null
+	var hit := []
+	for y in grid.size():
+		for x in grid[y].size():
+			if has_source(Vector2i(x, y)) and grid[y][x].color == color:
+				hit.append(Vector2i(x, y))
+				grid[y][x] = null
 				_remaining -= 1
 	for board in boards.values():
 		for cell in board.cells:
@@ -251,7 +255,7 @@ func remove_color(color: String) -> bool:
 		machines.erase(id)
 		grid[machine.cell.y][machine.cell.x] = null
 	boxes.remove_color(color)
-	_after_removal()
+	_after_removal(hit)
 	return true
 
 
@@ -284,11 +288,11 @@ func _drop_unit(source: Vector2i, color: String) -> void:
 	boxes.drop_waiting(color)
 
 
-func _after_removal() -> void:
+func _after_removal(freed: Array) -> void:
 	_frontiers.clear()
 	_release_slots()
 	_find_locks()
-	run_hammers()
+	run_hammers(freed)
 	_reassign_targets()
 	_update_outcome()
 

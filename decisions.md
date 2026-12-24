@@ -182,6 +182,12 @@ Kurallar `src/core/luck/` içinde sahnesizdir, benzetim ve oyun aynı kodu kulla
 Her joker renk dengesini korur: silinen kaynağın karşılığı olan birim aynı anda düşer. Aksi hâlde artan kutular slotları kilitlerdi. Joker, geçerli hedef seçilince ve kayıt başarılı olunca harcanır.
 Bomba alanı resimle büyür. 48 hücrelik resimlerde 4×4 bomba kilitlenmeyi rastgele hedefle %2–28 açabildi, 8×8 %12–75.
 Jokerler önce gold ile satılıyordu. Satış, şans makinesi gelince kalktı.
+Kilide veya anahtarına kullanılan joker kilidi açar. Aksi hâlde oyuncu jokerini harcar ama kilit yerinde kalırdı.
+
+### Sütunların dengesi ve ortalanması
+
+Tuzak payı önceden sütun boyuna bakmıyordu, kutuların çoğu tek sütunda toplanıyordu. Dengeli dağılım bölümü biraz kolaylaştırır, çünkü biten sütun oyuncunun seçeneklerini azaltıyordu.
+Sütun ve slotların yeri paylarla hesaplanır. Oturumdaki sıra numaraları değişmez, yalnızca ekrandaki yer kapanır.
 
 ## 040 · Çözüm araması
 
