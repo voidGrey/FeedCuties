@@ -11,6 +11,7 @@
 | [Anahtarlar](scenes/options.tscn) · [Kod](src/options.gd) · [preferences.gd](src/preferences.gd) | Menü ve duraklatma penceresinin ortak ses, müzik ve titreşim ayarları |
 | [Albüm](scenes/album.tscn) · [Kod](src/album.gd) · [mosaic_image.gd](src/core/mosaic_image.gd) · [Test](tests/integration/test_album.gd) | Tamamlanan bölümlerin hücrelerinden resim üretir ve sergiler. [Gölgelendirici](art/mosaic_picture.gdshader) oyundaki mozaik kenarlarını çizer |
 | [supabase.gd](src/supabase.gd) | Oyun ve atölyenin ortak proje adresi ve yayımlanabilir istemci anahtarı |
+| [Kayıt yedeği](scenes/save_backup.tscn) · [Kod](src/save_backup.gd) | Menü ayarlarından ilerlemeyi sistem dosya seçicisiyle JSON olarak yazar ve geri yükler. Kayıt biçimi LevelDownloads içindedir |
 | [Mağaza](scenes/shop.tscn) · [Kod](src/shop.gd) · [Test](tests/integration/test_shop.gd) | Giriş ekranı ve hızlandırma reyonu. Cüzdan olarak LevelDownloads kullanır |
 | [Süsleme odası](scenes/dressing_room.tscn) · [Kod](src/dressing_room.gd) · [looks.gd](src/looks.gd) · [Görseller](art/looks/) | Birim, şapka, zemin, kutu ve kutlama eşyalarının denenmesi ve satışı. Liste, fiyat ve kayıt biçimi looks.gd içindedir |
 | [Şans makinesi](scenes/luck_machine.tscn) · [Kod](src/luck_machine.gd) · [Gövde](src/luck_cabinet.gd) · [Pencere](src/luck_reel.gd) · [Görseller](src/luck_art.gd) · [Test](tests/integration/test_luck_machine.gd) | Çevirme ekranı ve ödül canlandırmaları. Bölümden sonra ve menüden açılır |

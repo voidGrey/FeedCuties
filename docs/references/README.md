@@ -1,8 +1,6 @@
 # FeedCuties mobil oyun ekranı
 
-![Dikey oyun ekranında üst bilgi, geniş oyun tahtası, çukur, aktif kutular, sütunlar ve jokerler](mobile-ui.png)
-
-Kullanıcının paylaştığı görsel, alanların sırasını ve görsel ağırlığını gösterir. Referanstaki çizimler, logo, sayılar ve simgeler oyun varlığı olarak kullanılmaz. İlk geçişte sade şekiller ve okunaklı sayaçlar yeterlidir.
+Aşağıdaki tablo alanların sırasını ve görsel ağırlığını anlatır. İlk geçişte sade şekiller ve okunaklı sayaçlar yeterlidir.
 
 | Yukarıdan aşağıya | FeedCuties’te beklenen görünüm |
 |---|---|
@@ -13,6 +11,6 @@ Kullanıcının paylaştığı görsel, alanların sırasını ve görsel ağır
 | Bekleyen kutular | Her sütunun üst kutusu belirgin, alttakiler daha soluk görünür. Yalnız üst kutu seçilebilir. |
 | Alt şerit | Dört joker düğmesi. Eldeki adedi, yoksa fiyatı gösterir. Kilitlenme penceresi aynı düğmeleri sunar. |
 
-360×640 ve 360×800 dikey ekranlarda üst bilgi ve sayaçlar okunmalı, kutular kolayca seçilebilmeli. Fazladan yükseklik öncelikle tahtaya ayrılır. Referanstaki beş slot ve dört sütun örnektir. Gerçek sayılar bölümden gelir.
+360×640 ve 360×800 dikey ekranlarda üst bilgi ve sayaçlar okunmalı, kutular kolayca seçilebilmeli. Fazladan yükseklik öncelikle tahtaya ayrılır. Slot ve sütun sayıları örnektir. Gerçek sayılar bölümden gelir.
 
-014’te sonuç mesajı tahta üzerinde görünür. Oynanış sırasında yer kaplamaz. Referans görselde sonuç ekranı bulunmuyor.
+014’te sonuç mesajı tahta üzerinde görünür. Oynanış sırasında yer kaplamaz.

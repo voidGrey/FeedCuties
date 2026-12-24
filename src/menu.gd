@@ -28,6 +28,7 @@ func _ready() -> void:
 	%Luck.closed.connect(func(_finished): _refresh())
 	%Settings.pressed.connect(_open_settings)
 	%Back.pressed.connect(_leave_page)
+	%Backup.setup(LevelDownloads)
 	%Store.title_changed.connect(func(title: String): _title.text = title)
 	Motion.bind_presses(self)
 	resized.connect(_fit_preview)
@@ -152,6 +153,7 @@ func _show_page(title: String, page_name: String) -> void:
 	_home.hide()
 	_page.show()
 	%OptionsCard.visible = page_name == "settings"
+	%Backup.visible = page_name == "settings"
 	%Store.visible = page_name == "shop"
 	%Purse.visible = page_name == "shop"
 	%Balance.visible = page_name != "shop"

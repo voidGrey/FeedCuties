@@ -393,3 +393,35 @@ func test_workshop_preview_has_no_jokers() -> void:
 	assert_false(game.can_use_joker("slot"))
 	game.choose_joker("slot")
 	assert_false(game.get_node("HUD/Purchase").visible)
+
+
+func test_backup_restores_progress_and_rejects_broken_files() -> void:
+	downloads.current = 7
+	downloads.gold = 345
+	downloads.jokers.bomb = 3
+	var text: String = downloads.export_save()
+	downloads.current = 1
+	downloads.gold = 0
+	downloads.jokers.bomb = 0
+	downloads.replies = [[]]
+	assert_true(downloads.import_save(text))
+	assert_eq([downloads.current, downloads.gold, downloads.jokers.bomb], [7, 345, 3])
+	assert_eq(FileAccess.get_file_as_string(downloads.directory + "/progress"), downloads.export_save())
+	for broken in ["", "{", "[]", '{"level":0,"gold":1,"seconds":0}']:
+		assert_false(downloads.import_save(broken))
+	downloads.fail_write = true
+	assert_false(downloads.import_save('{"level":2,"gold":9,"seconds":0}'))
+	assert_eq([downloads.current, downloads.gold], [7, 345])
+
+
+func test_backup_panel_round_trips_a_file() -> void:
+	var panel: Node = add_child_autofree(preload("res://scenes/save_backup.tscn").instantiate())
+	panel.setup(downloads)
+	DirAccess.make_dir_recursive_absolute(downloads.directory)
+	var path: String = downloads.directory + "/backup.json"
+	downloads.gold = 88
+	panel.save_to(path)
+	downloads.gold = 0
+	downloads.replies = [[]]
+	panel.load_from(path)
+	assert_eq(downloads.gold, 88)
