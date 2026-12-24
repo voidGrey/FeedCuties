@@ -198,3 +198,5 @@ Varış denemeleri ayrı oturumlarda çalışır. Deneme numarasından türetile
 
 Hazır ayarın doldurduğu tür ayarları `auto` alanı taşır, değeri kullanıcının önceki toplam sınırıdır. Böylece sonraki üretim yalnızca kendi yazdıklarını yeniler, elle verilen yüzde ve yerleşimlere dokunmaz.
 Miktarlar başlangıç değeridir. Asıl ölçü kazanma oranı olduğu için üretim bunları tuzak payı gibi hedefe doğru kaydırır.
+
+- Kayıt yedeği iki yoldan korunur: Android otomatik yedeği (`user_data_backup/allow`) ve oyuncunun seçtiği JSON dosyası. Uygulama, kaldırılıp yeniden kurulunca ortak depolamadaki kendi dosyasını izinsiz okuyamadığı için geri yükleme dosya seçiciyle elle yapılır. Dosya imzasızdır, oyuncu değiştirebilir; gold parayla satılmaya başlarsa bu karar yeniden ele alınır.

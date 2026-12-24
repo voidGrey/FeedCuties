@@ -52,22 +52,57 @@ func start() -> void:
 				current = maxi(1, saved.to_int())
 				luck = Luck.parse(null, current - 1)
 			else:
-				var state = JSON.parse_string(saved)
-				if state is Dictionary and Codec._integer(state.get("level"), 1, 2147483647) \
-						and Codec._integer(state.get("gold"), 0, 1000000000000) \
-						and (state.get("seconds") is float or state.get("seconds") is int) and state.seconds >= 0:
-					current = int(state.level)
-					gold = int(state.gold)
-					seconds = state.seconds
-					# Jokerlerden önceki kayıtlarda alan yoktur, oyuncu hediyesini alır.
-					var stock: Variant = state.get("jokers")
-					if stock is Dictionary:
-						for kind in Jokers.KINDS:
-							if Codec._integer(stock.get(kind), 0, Jokers.MAX_STOCK):
-								jokers[kind] = int(stock[kind])
-					looks = Looks.parse(state.get("looks"))
-					luck = Luck.parse(state.get("luck"), current - 1)
+				_load_state(JSON.parse_string(saved))
 	sync_levels()
+
+
+## Geçerli bir kayıt değilse hiçbir şeyi değiştirmez.
+func _load_state(state: Variant) -> bool:
+	if not (state is Dictionary and Codec._integer(state.get("level"), 1, 2147483647) \
+			and Codec._integer(state.get("gold"), 0, 1000000000000) \
+			and (state.get("seconds") is float or state.get("seconds") is int) and state.seconds >= 0):
+		return false
+	current = int(state.level)
+	gold = int(state.gold)
+	seconds = state.seconds
+	# Jokerlerden önceki kayıtlarda alan yoktur, oyuncu hediyesini alır.
+	jokers = Jokers.gift(GAME_SETTINGS.start_jokers)
+	var stock: Variant = state.get("jokers")
+	if stock is Dictionary:
+		for kind in Jokers.KINDS:
+			if Codec._integer(stock.get(kind), 0, Jokers.MAX_STOCK):
+				jokers[kind] = int(stock[kind])
+	looks = Looks.parse(state.get("looks"))
+	luck = Luck.parse(state.get("luck"), current - 1)
+	return true
+
+
+## Oyuncunun dosyaya alacağı yedek. Cihazdaki kayıtla aynı biçimdedir.
+func export_save() -> String:
+	return JSON.stringify(_state(current, gold, seconds, jokers, looks, luck))
+
+
+## Yedeği mevcut ilerlemenin üzerine yazar. Bozuk dosyada veya yazılamazsa eski kayıt kalır.
+func import_save(text: String) -> bool:
+	var parser := JSON.new()
+	if parser.parse(text) != OK:
+		return false
+	var previous := [current, gold, seconds, jokers, looks, luck]
+	if not _load_state(parser.data):
+		return false
+	if not _save(current, gold, seconds):
+		current = previous[0]
+		gold = previous[1]
+		seconds = previous[2]
+		jokers = previous[3]
+		looks = previous[4]
+		luck = previous[5]
+		return false
+	# Geri dönülen aralıktaki bölümler yeniden kontrol edilsin.
+	_checked.clear()
+	changed.emit()
+	sync_levels()
+	return true
 
 
 func _notification(what: int) -> void:
@@ -89,7 +124,7 @@ func _store(path: String, text: String) -> bool:
 
 
 func _save(level: int, balance: int, time: float, stock := jokers, style := looks, fortune := luck) -> bool:
-	var state := {"level": level, "gold": balance, "seconds": time, "jokers": stock, "looks": style, "luck": fortune}
+	var state := _state(level, balance, time, stock, style, fortune)
 	if not _store(directory + "/progress", JSON.stringify(state)):
 		return false
 	current = level
@@ -100,6 +135,10 @@ func _save(level: int, balance: int, time: float, stock := jokers, style := look
 	luck = fortune
 	_dirty = false
 	return true
+
+
+static func _state(level: int, balance: int, time: float, stock: Dictionary, style: Dictionary, fortune: Dictionary) -> Dictionary:
+	return {"level": level, "gold": balance, "seconds": time, "jokers": stock, "looks": style, "luck": fortune}
 
 
 ## Satıştaki hız paketleri, kısadan uzuna. Orta paketin fiyatı ve süresi sunucudan gelir.
